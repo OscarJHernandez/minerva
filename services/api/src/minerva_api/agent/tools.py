@@ -5861,6 +5861,8 @@ SCALAR_TOOLS = frozenset(
         "pde",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
+        # solves and substitutes commuting unknowns: a declared matrix would be read as a number
+        "solve_conditions",
     }
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
@@ -5891,6 +5893,7 @@ _FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("sample_times", "source_weights"),
     ),
     "free_field_kernel": (("mass", "gauge_parameter"), ("momentum",)),
+    "solve_conditions": ((), ("side_conditions",)),
     "field_quantization": (
         ("kinetic", "mass_squared", "gradient_coefficient", "hbar"),
         ("momentum",),
@@ -5983,6 +5986,8 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "spin_multiplets": "spins and weights are read as exact half-integers from a closed grammar; no name in the call is a matrix",
+    "finite_probability": "probabilities are exact numbers and events are arithmetic on sampled outcome values; a declared matrix name has no value to take",
     "lie_algebra": "irreps are named by dimension, Dynkin labels or spin in the tool's own closed grammar; the engine refuses any other text, so a declared matrix or vector name is never treated as an irrep",
     "group_theory": "finite groups of order at most 720 given by name or permutation generators: the engine reads a closed list of notations and refuses any other symbol, so a declared matrix or vector name is refused, never treated as a group",
     "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
@@ -6995,4 +7000,43 @@ TOOLS["random_variable_transform"] = Tool(
     "proved. Discrete or mixed laws and more than two variables are refused.",
     TransformInput,
     run_random_variable_transform,
+)
+
+
+from minerva_engine.finite_probability import FiniteProbabilityInput  # noqa: E402
+from minerva_engine.solve_conditions import SolveConditionsInput  # noqa: E402
+from minerva_engine.spin_multiplets import SpinMultipletsInput  # noqa: E402
+
+from .small_tools import (  # noqa: E402
+    run_finite_probability,
+    run_solve_conditions,
+    run_spin_multiplets,
+)
+
+TOOLS["spin_multiplets"] = Tool(
+    "spin_multiplets",
+    "Count the total-J multiplets n_J of distinguishable spins (a full tensor product). sites: each is a direct "
+    "sum of spins repeated `copies` times; or give the weight counts N(m). Exchange symmetry is not handled.",
+    SpinMultipletsInput,
+    run_spin_multiplets,
+)
+
+TOOLS["finite_probability"] = Tool(
+    "finite_probability",
+    "Exact finite probability on the user's numbers. bayes_table: hypotheses, priors and likelihoods (or success "
+    "probabilities with successes/trials or an S/F sequence), posterior and next-success predictive. "
+    "random_pairing: people paired at random, type_a of one type. matching: fixed points of a random "
+    "permutation. enumerate: independent draws (dice, coins, cards) with arithmetic conditions as event and "
+    "given. Never invent priors or whether draws are replaced.",
+    FiniteProbabilityInput,
+    run_finite_probability,
+)
+
+TOOLS["solve_conditions"] = Tool(
+    "solve_conditions",
+    "Solve several equations for up to 5 unknowns at once (linear or small polynomial systems, parameters "
+    "allowed), e.g. constants fixed by continuity and normalisation conditions. Solutions are substituted back; "
+    "the result says whether the list is complete. side_conditions filter (a > 0).",
+    SolveConditionsInput,
+    run_solve_conditions,
 )

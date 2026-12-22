@@ -473,6 +473,44 @@
         N: [integer, positive]
   expect_card: {status: ok}
   source: Minerva capability examples and agent tool contracts
+- id: registry-spin-multiplets
+  category: symbolic
+  prompt: Decompose four spin-1/2 particles into total spin multiplets.
+  expected_tool: spin_multiplets
+  reference:
+    tool: spin_multiplets
+    arguments:
+      sites:
+        - spins: [{spin: '1/2'}]
+          copies: 4
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-finite-probability
+  category: symbolic
+  prompt: 100 people, 20 of them women, are paired uniformly at random. What is the probability that no two women are
+    paired?
+  expected_tool: finite_probability
+  reference:
+    tool: finite_probability
+    arguments:
+      action: random_pairing
+      people: 100
+      type_a: 20
+      label_a: woman
+      label_b: man
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-solve-conditions
+  category: symbolic
+  prompt: Find a, b, c with a+b+c=1, a-b=0 and a+b-c=0.
+  expected_tool: solve_conditions
+  reference:
+    tool: solve_conditions
+    arguments:
+      equations: [a + b + c = 1, a - b = 0, a + b - c = 0]
+      unknowns: [a, b, c]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
 - id: registry-curve-motion
   category: physics
   prompt: Set up the time integral from rest along x=u,y=-u for u from 0 to 1 in Euclidean space with potential

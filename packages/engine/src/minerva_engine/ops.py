@@ -299,6 +299,25 @@ def op_lie_algebra(payload: dict[str, Any]) -> dict[str, Any]:
     return lie_algebra(LieAlgebraInput(**payload["input"])).model_dump(mode="json")
 
 
+# --- spin multiplets, finite probability, simultaneous conditions ---------------------------
+def op_spin_multiplets(payload: dict[str, Any]) -> dict[str, Any]:
+    from .spin_multiplets import SpinMultipletsInput, spin_multiplets
+
+    return spin_multiplets(SpinMultipletsInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_finite_probability(payload: dict[str, Any]) -> dict[str, Any]:
+    from .finite_probability import FiniteProbabilityInput, finite_probability
+
+    return finite_probability(FiniteProbabilityInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_solve_conditions(payload: dict[str, Any]) -> dict[str, Any]:
+    from .solve_conditions import SolveConditionsInput, solve_conditions
+
+    return solve_conditions(SolveConditionsInput(**payload["input"])).model_dump(mode="json")
+
+
 # --- integral transforms -----------------------------------------------------------------
 def op_integral_transform(payload: dict[str, Any]) -> dict[str, Any]:
     from .integral_transform import IntegralTransformInput
@@ -1426,6 +1445,9 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "galois": op_galois,
     "groups": op_groups,
     "lie_algebra": op_lie_algebra,
+    "spin_multiplets": op_spin_multiplets,
+    "finite_probability": op_finite_probability,
+    "solve_conditions": op_solve_conditions,
     "limit": op_limit,
     "integral_transform": op_integral_transform,
     "differentiate": op_differentiate,

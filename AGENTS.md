@@ -1020,6 +1020,15 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   dimension, Casimir and Klimyk only propose; a result needs Freudenthal's weight multiset (exact convolution against the constituents'),
   the Weyl character formula at random points, the index sum rule and the Casimir read from the weights. Normalisation is stated on the card.
   Wrong twins (a multiplicity, a Casimir off by 2): `test_lie_algebra.py`. No branching rules.
+- Spin multiplets (`spin_multiplets.py`, tool `spin_multiplets`, group `groups`): distinguishable spins, sites as sums of species or
+  given weight counts; `n_J = N(J) - N(J+1)` is shown only if repeated Clebsch-Gordan coupling, the dimension and `Tr J_z^2` agree.
+  Exchange symmetry is refused. Wrong twins: `test_spin_multiplets.py`.
+- Finite probability (`finite_probability.py`, tool in group `statistics`): Bayes tables, random pairing, fixed points, enumeration
+  of independent draws. Exact fractions recomputed by a second route. Priors are normalised only with `normalise`, replacement has
+  no default, events are read by the strict parser. Wrong twins: `test_finite_probability.py`.
+- Simultaneous conditions (`solve_conditions.py`, tool in group `algebraic`): polynomial or rational equations, up to 5 unknowns.
+  SymPy only proposes; every solution is substituted back, and "all solutions" is said only when a separate count establishes it,
+  otherwise "these solutions were verified; others may exist". Do not loosen either. Wrong twins: `test_solve_conditions.py`.
 - Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
   over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
   numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one

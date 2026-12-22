@@ -3633,6 +3633,63 @@ capabilities:
         action: irrep
         algebra: su(3)
         irreps: ["3"]
+      - id: spin-four-sites
+        title: >-
+          Four sites, each a spin 1/2 or one of two spin-0 states: the 256 states split into total-spin
+          multiplets, counted two ways
+        op: spin_multiplets
+        sites:
+          - spins: [{ spin: "1/2" }, { spin: "0", multiplicity: 2 }]
+            copies: 4
+
+  - id: finite-probability
+    title: Exact finite probability
+    status: available
+    group: math
+    where: [chat]
+    summary: >-
+      Bayes tables from the user's priors, the distribution of mixed and same-type pairs in a uniformly
+      random pairing, fixed points of a random permutation, and enumeration of independent draws with an
+      arithmetic event and condition. Exact fractions, recomputed by a second route. Priors are never
+      normalised silently.
+    examples:
+      - id: probability-pairing
+        title: 100 people, 20 of them women, paired at random, with no two women together
+        op: finite_probability
+        action: random_pairing
+        people: 100
+        type_a: 20
+        label_a: woman
+        label_b: man
+      - id: probability-dice
+        title: Two dice summing to 7, given that the first shows more than 3
+        op: finite_probability
+        action: enumerate
+        draws: [{ names: [a, b], low: 1, high: 6, replacement: true }]
+        event: [a + b = 7]
+        given: [a > 3]
+
+  - id: simultaneous-conditions
+    title: Simultaneous conditions
+    status: available
+    group: math
+    where: [chat]
+    summary: >-
+      Several linear or small polynomial equations solved for up to five unknowns at once, with parameters
+      and inequality side conditions. Every solution is substituted back; the answer says whether the list
+      is complete, and an inconsistent linear system comes with a certificate.
+    examples:
+      - id: conditions-side
+        title: x^2 + y^2 = 5 and x y = 2 with x > 0, the other two solutions rejected
+        op: solve_conditions
+        equations: ["x^2 + y^2 = 5", "x y = 2"]
+        unknowns: [x, y]
+        side_conditions: ["x > 0"]
+      - id: conditions-inconsistent
+        title: An inconsistent pair of equations, with the combination that proves it
+        op: solve_conditions
+        equations: ["x + y = 1", "2x + 2y = 3"]
+        unknowns: [x, y]
 
   - id: limits
     title: Limits
