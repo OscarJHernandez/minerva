@@ -235,6 +235,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   offset, a symbol the integrand has, or any constant on a definite integral stays unchecked. The call's restrictions (own,
   inherited, an integral's convergence conditions) travel with the match; it is `symbolic` only if the tool's check was a
   symbolic zero (an antiderivative's) and the link was one, otherwise numerical (derivative and definite checks never are).
+  A chain `\int f = \int g = V` is linked only if each operator is its own verified result with the value V.
   A wrong value, variable, expression, order or bounds, and a call that was not verified, stay unchecked, never
   contradicted. A step with `unverified_inputs` registers no record. Wrong twins: `test_claim_evidence.py`,
   `services/api/tests/test_operation_claims_agent.py`.
@@ -1420,7 +1421,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `L=T`, `F=ma`, `m\ddot x=-kx`) is a *relation*, not an identity, and is never tested by independent sampling. Definitions
   stated earlier in the conversation (`symbol = expression`, from the user or the model, not verified by Minerva) are
   substituted into it; a result that used them names them (`given`), and one that disagrees with them after
-  substitution is `fails` ("does not agree with …"), not "false". A new definition is never a contradiction, and a
+  substitution is `fails` ("does not agree with …"), not "false". If it does agree once the symbols with no declared
+  assumption are real or positive (`\ln y = a - \ln S` given `y = e^{a}/S`: only the branch differs) it is `conditional`. A new definition is never a contradiction, and a
   stale definition never rescues a false identity. A later definition of a symbol replaces the earlier one and the
   definitions made in terms of it are rebuilt, so they follow the new value (they used to keep the old one: `K = 48 M^2 / r^6`
   learned while `r = 0` held contradicted the correct `K` at `r = 2M`); a definition that is undefined where it was

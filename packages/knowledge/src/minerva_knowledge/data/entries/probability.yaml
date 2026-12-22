@@ -144,3 +144,48 @@
     - {name: "σ", meaning: "Noise amplitude"}
     - {name: "J", meaning: "Probability current"}
     - {name: "p", meaning: "Probability density of X"}
+
+- id: prob.random_sum.mean_variance
+  title: Mean and variance of a sum of a random number of terms
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\mathbb{E}[S]=\mathbb{E}[N]\,\mathbb{E}[X],\qquad \operatorname{Var}(S)=\mathbb{E}[N]\operatorname{Var}(X)+\operatorname{Var}(N)\,\mathbb{E}[X]^{2},\qquad S=\sum_{i=1}^{N}X_i'
+  validity: "X₁, X₂, … are independent with the same distribution and finite variance. N takes the values 0, 1, 2, … with finite variance and is independent of all the X_i."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "Chapter 3 (conditional expectation; sums of a random number of random variables)"}
+  keywords: [random sum, compound distribution, random number of terms, law of total variance, conditional variance formula, variance of a random sum, compound random variable, compound poisson]
+  notes: "The second variance term is the part that is easy to forget: it comes from the spread of N itself. Both follow by conditioning on N, because E[S | N] = N E[X] and Var(S | N) = N Var(X). For N Poisson with mean λ, the variance is λ E[X²]."
+  symbols:
+    - {name: "N", meaning: "Random number of terms"}
+    - {name: "S", meaning: "Sum of the first N terms"}
+
+- id: prob.random_sum.geometric_exponential
+  title: Geometric sum of exponential variables is exponential
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'X_1+\dots+X_N\sim\mathrm{Exponential}(\lambda p),\qquad \mathbb{E}\left[\mathrm{e}^{-sS}\right]=\frac{\lambda p}{\lambda p+s}'
+  validity: "X₁, X₂, … are independent exponential variables with rate λ > 0. N is geometric on {1, 2, …}, P(N = n) = p(1 − p)^{n−1} with 0 < p ≤ 1, and is independent of the X_i. The transform holds for s ≥ 0."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "§5.3 (the Poisson process; keeping each event with probability p)"}
+  keywords: [geometric sum, geometric number of exponential variables, random sum of exponentials, thinning, thinned poisson process, sum of exponentials until success]
+  notes: "Read the X_i as gaps of a Poisson process of rate λ, and mark each arrival independently with probability p. The marked arrivals form a Poisson process of rate λp, and S is the time of the first one. The transform confirms it: average (λ/(λ + s))ⁿ over the geometric distribution of N."
+  symbols:
+    - {name: "S", meaning: "The sum of the first N terms"}
+    - {name: "p", meaning: "Success probability of the geometric variable N"}
+
+- id: prob.counting_process.partial_sums
+  title: Distribution of a count from its waiting times
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'P(N(t)\ge k)=P(S_k\le t),\qquad P(N(t)=k)=P(S_k\le t)-P(S_{k+1}\le t),\qquad \mathbb{E}[N(t)]=\sum_{k\ge 1}P(S_k\le t)'
+  validity: "S_k = X₁ + … + X_k is the time of the k-th event, the gaps X_i are nonnegative, S₀ = 0, and N(t) counts the events up to time t. The first two relations need neither independence nor a common distribution."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "§7.2 (distribution of N(t))"}
+  keywords: [renewal process, counting process, renewal function, number of renewals, uniform interarrival times, at least k events, sum of uniforms, waiting times]
+  notes: "P(S_k ≤ t) is the probability of at least k events, not of exactly k. For independent gaps uniform on (0, 1) and 0 ≤ t ≤ 1, P(S_k ≤ t) = t^k/k!. Then P(N(t) = k) = t^k/k! − t^{k+1}/(k+1)! and E[N(t)] = e^t − 1."
+  symbols:
+    - {name: "S_k", meaning: "Time of the k-th event"}
+    - {name: "N(t)", meaning: "Number of events up to time t"}

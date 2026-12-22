@@ -201,6 +201,13 @@ def _call_inputs(trace: Iterable[Any]) -> set[tuple[str, Fraction | str]]:
         arguments = step.arguments
         if step.name == "evaluate_numeric" and isinstance(arguments.get("values"), Mapping):
             found |= {(_name(str(k)), _value(str(v))) for k, v in arguments["values"].items()}
+        if step.name == "evaluate_numeric" and isinstance(arguments.get("columns"), Mapping):
+            found |= {
+                (_name(str(k)), _value(str(v)))
+                for k, column in arguments["columns"].items()
+                if isinstance(column, (list, tuple))
+                for v in column
+            }
         variable = arguments.get("variable")
         if not isinstance(variable, str) or step.name not in _NAMED_PLACES:
             continue
@@ -379,11 +386,31 @@ def _pair(formula: str) -> tuple[str, Fraction | str] | None:
     return (_name(match[1]), value) if isinstance(value, Fraction) else None
 
 
+# "for $t > 0$", "given $N = n$": where a statement holds or what it is conditioned on, not a result.
+_CONDITION_LEAD = re.compile(
+    r"(?:\b(?:for|when|with|if|where|given|on|assuming|provided|conditional on|conditioned on))\s+$",
+    re.IGNORECASE,
+)
+_BARE_CONDITION = re.compile(
+    rf"\s*{_SYMBOL.pattern}\s*(?:=\s*{_SYMBOL.pattern}|(?:<|>|\\[lg]eq?(?![A-Za-z])|\\neq?(?![A-Za-z]))\s*0)\s*[.,;]?\s*"
+)
+
+
+def _is_bare_condition(segments: Sequence[Any], index: int) -> bool:
+    """A bare `symbol = symbol`, or the sign of a symbol, right after a word that makes it a condition."""
+    if index == 0 or segments[index - 1].type != "text":
+        return False
+    return (
+        _BARE_CONDITION.fullmatch(segments[index].value) is not None
+        and _CONDITION_LEAD.search(segments[index - 1].value) is not None
+    )
+
+
 def stated_inputs(
     segments: Sequence[Any], user_messages: Iterable[Iterable[Any]], trace: Iterable[Any]
 ) -> set[int]:
     """The positions of `symbol = number` formulas that only repeat an input: a value the user gave, a value an
-    accepted call was made with, and to an equation or condition an accepted differential-equation call was given.
+    accepted call was made with, a condition ("for $t > 0$", "given $N = n$"), and an equation or condition an accepted differential-equation call was given.
     Any other value of the same symbol, and any other equation, is not among them."""
     trace = list(trace)
     given = _user_values(user_messages) | _call_inputs(trace)
@@ -391,7 +418,11 @@ def stated_inputs(
         index
         for index, segment in enumerate(segments)
         if segment.type != "text"
-        and (_pair(segment.value) in given or _restates_problem(segment.value, trace))
+        and (
+            _pair(segment.value) in given
+            or _is_bare_condition(segments, index)
+            or _restates_problem(segment.value, trace)
+        )
     }
 
 

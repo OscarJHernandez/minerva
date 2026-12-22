@@ -613,3 +613,16 @@ def test_a_wrong_statement_about_eulers_number_is_still_contradicted(formula: st
 )
 def test_a_constant_and_its_rounded_decimal(latex: str, status: str) -> None:
     assert check_claims([latex], {}, [], budget_limits())[0].status == status
+
+
+def test_a_branch_of_the_logarithm_is_not_a_conflict_with_a_definition() -> None:
+    """QA 2026-12-22: `ln y_j = a_j - ln S` after `y_j = e^{a_j}/S` was called a conflict (complex a_j)."""
+    softmax = [r"y_j=e^{a_j}/S"]
+    good = check_claims([r"\ln y_j = a_j-\ln S"], {}, softmax, L)[0]
+    assert good.status == "conditional" and good.given == softmax
+    assert good.detail.endswith("are positive")
+    for wrong in (r"\ln y_j = a_j+\ln S", r"\ln y_j = a_j-1.000001\ln S", r"\ln y_j = a_j - S"):
+        assert check_claims([wrong], {}, softmax, L)[0].status == "fails", wrong
+    # a declared assumption is not replaced: with S negative the statement stays a disagreement
+    declared = check_claims([r"\ln y_j = a_j-\ln S"], {"S": ["negative"]}, softmax, L)[0]
+    assert declared.status == "fails"

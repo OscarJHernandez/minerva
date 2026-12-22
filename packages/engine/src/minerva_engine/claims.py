@@ -1159,6 +1159,18 @@ class ClaimChecker:
                 given=given,
             )
         if outcome == "fails" and _definition(parsed) is None:
+            # `\\ln y = a - \\ln S` given `y = e^a/S`: only the branch of the logarithm differs for complex values. A
+            # statement that is true for real or positive values is not a conflict (QA 2026-12-22, softmax).
+            label = self._holds_when_relaxed(substituted)
+            if label is not None:
+                return ClaimCheck(
+                    status="conditional",
+                    detail="holds given "
+                    + "; ".join(given)
+                    + f", when the symbols without a stated assumption are {label}",
+                    kind="relation",
+                    given=given,
+                )
             return ClaimCheck(
                 status="fails",
                 detail="does not agree with " + "; ".join(given) + f" ({detail})",
@@ -1166,6 +1178,27 @@ class ClaimChecker:
                 given=given,
             )
         return unchecked
+
+    def _holds_when_relaxed(self, parsed: list[sp.Expr]) -> str | None:
+        """`real` or `positive` if the sides agree once every symbol is that, as `_relaxed` does for an identity:
+        only symbols with no declared assumption (or, for `positive`, declared only `real`) are changed."""
+        symbols = sorted({s for p in parsed for s in p.free_symbols}, key=lambda s: s.name)
+        for label in ("real", "positive"):
+            free = [
+                s
+                for s in symbols
+                if s.is_commutative
+                and (
+                    not self.assumptions.get(s.name)
+                    or (label == "positive" and set(self.assumptions[s.name]) == {"real"})
+                )
+            ]
+            if not free:
+                continue
+            swap = {s: sp.Symbol(s.name, **{label: True}) for s in free}
+            if _compare([p.xreplace(swap) for p in parsed])[0] == "holds":
+                return label
+        return None
 
 
 INCOMPLETE_DETAIL = (

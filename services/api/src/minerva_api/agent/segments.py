@@ -168,6 +168,10 @@ _TYPESET_BEFORE = re.compile(r".*[\u2212\u2013\u00d7\u00b7\u00f7\u00b1]")
 _TYPESET_AFTER = re.compile(r"[\u2212\u00d7\u00b7\u00f7\u00b1].*")
 
 
+def _unmatched_close(body: str) -> bool:
+    return body.count(")") > body.count("(")
+
+
 def _bare_equations(text: str) -> list[tuple[int, int]]:
     """Spans of equations written without $...$, e.g. `x^3 + x^2 + 1 = 0`.
 
@@ -209,6 +213,9 @@ def _bare_equations(text: str) -> list[tuple[int, int]]:
         lead = len(run) - len(run.lstrip("*_"))
         trail = len(run) - len(run.rstrip("*_.,;:"))
         start, end = start + lead, end - trail
+        # "(with S = a + b)": the bracket that closes the sentence's own aside is not part of the equation.
+        while end > start and text[end - 1] == ")" and _unmatched_close(text[start:end]):
+            end -= 1
         body = text[start:end]
         parts = body.split("=")
         if (

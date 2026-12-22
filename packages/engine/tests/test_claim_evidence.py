@@ -662,3 +662,33 @@ def test_a_result_with_its_letters_exchanged_is_not_said_to_differ() -> None:
 def test_exchanged_letters_do_not_hide_a_wrong_result(wrong: str) -> None:
     (result,) = run([wrong], Z_TWO_LEVELS)
     assert result.status == "unverified" and result.evidence_rule == "mismatch"
+
+
+MOMENTS = [
+    OperationEvidence(
+        source=f"r{k}",
+        kind="integral",
+        expression_latex=rf"x^{{{k}}} \cos{{\left(\pi x \right)}}",
+        variable="x",
+        definite=True,
+        lower_latex="0",
+        upper_latex="1",
+        result_latex=r"- \frac{2}{\pi^{2}}",
+        restrictions=[f"c_{k}"],
+    )
+    for k in (1, 2)
+]
+
+
+def test_a_chain_of_two_verified_integrals_with_one_value_is_supported() -> None:
+    first, second = r"\int_0^1 x\cos(\pi x)\,dx", r"\int_0^1 x^2\cos(\pi x)\,dx"
+    (chain,) = runo([rf"{first}={second}=-\frac{{2}}{{\pi^2}}"], MOMENTS)
+    assert chain.status == "supported" and chain.evidence_source == "r1, r2"
+    assert chain.restrictions == ["c_1", "c_2"]
+    wrong = [
+        rf"{first}={second}=\frac{{2}}{{\pi^2}}",  # sign
+        rf"{first}=\int_0^1 x^3\cos(\pi x)\,dx=-\frac{{2}}{{\pi^2}}",  # one integral nobody computed
+        rf"{first}={second}",  # no value: nothing a call established by itself
+    ]
+    for claim in wrong:
+        assert runo([claim], MOMENTS)[0].status not in {"supported", "fails"}, claim

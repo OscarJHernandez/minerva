@@ -136,3 +136,25 @@ def test_a_changed_equation_or_condition_is_still_a_claim() -> None:
         r"$s(0) = \dot n(0) = 0$ and $x(0) = 0$."
     )
     assert _inputs(reply, trace=(_ode_call(),)) == []
+
+
+def test_a_condition_is_not_an_unchecked_equation() -> None:
+    reply = "Given $N=n$, the sum is Gamma. The density is $f = g$ for $t > 0$, and so $N = n$ and $t>0$."
+    assert _inputs(reply) == ["N=n", "t > 0"]
+    assert _inputs("It holds for $t > 1$ and with $f = 2g$.") == []
+
+
+def test_the_rows_of_a_table_call_are_inputs() -> None:
+    accepted = SimpleNamespace(accepted=True)
+    step = SimpleNamespace(
+        name="evaluate_numeric",
+        status="ok",
+        evidence=accepted,
+        arguments={"action": "evaluate_rows", "columns": {"y": ["0.01", "1"]}},
+    )
+    assert _inputs("It is 4.57 at $y=0.01$ and $y=3$.", trace=(step,)) == ["y=0.01"]
+
+
+def test_the_bracket_of_an_aside_is_not_part_of_a_bare_equation() -> None:
+    assert _formulas("The log-likelihood (with S = a + b) falls.") == ["S = a + b"]
+    assert _formulas("Then f(x) = g(x) holds.") == ["f(x) = g(x)"]
