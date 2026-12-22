@@ -1670,6 +1670,13 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   which requirement fails, and is a check of that candidate, not a uniqueness proof. Do not loosen the agreement
   tolerances (the tests include a 5% perturbed relaxation). Fourier and Laplace transform methods, retarded Green's
   functions, FEM, FDTD and general PDE solving are planned and not implemented: say so, never improvise them.
+- Perturbation series in time (`perturbation_series/`, operation and tool `perturbation_series` in the group `ode`, generic
+  `field_tool` card, `docs/ode.md`): actions `equations` (each order's equation, unsolved), `solve` and `check` (the user's own
+  terms: names the first order that fails and never the right term), `method` `regular` or `lindstedt` (solvability rows, limit
+  cycles). Small parameter, order and conditions are the USER's, no default. The hierarchy is checked by a Cauchy integral in the
+  small parameter of the original equation, a solution by per-order residuals, conditions and residual decay at 60 digits,
+  a solvability condition by quadrature. A zeroth order that is not linear with constant coefficients lists the equations and
+  solves nothing. Do not loosen the decay test; wrong twins (a sign, a factor, 1e-6) are in `test_perturbation_series.py`.
 - Ordinary differential equations (`ode/`, tools and endpoints `ode_analyze`, `ode_solve_symbolic`, `ode_solve_numerical`;
   overview `docs/ode.md`). Derivative notation is read only in `ode/reading.py`. A closed form is shown only if it,
   put into the original equation with derivatives taken numerically, leaves a residual at round-off scale (and the

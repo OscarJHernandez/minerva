@@ -726,6 +726,16 @@ def op_expand_motion(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- perturbation series, order by order -----------------------------------------------------
+def op_perturbation_series(payload: dict[str, Any]) -> dict[str, Any]:
+    from .perturbation_series.models import PerturbationSeriesInput
+    from .perturbation_series.run import perturbation_series
+
+    return perturbation_series(
+        PerturbationSeriesInput(**payload["input"]), Limits(**payload["limits"])
+    ).model_dump(mode="json")
+
+
 # --- perturbation solution -------------------------------------------------------------------
 def op_perturbation_solve(payload: dict[str, Any]) -> dict[str, Any]:
     from .perturbation import CompareRequest, perturbation_solve
@@ -1443,6 +1453,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "lagrangian": op_lagrangian,
     "expand_motion": op_expand_motion,
     "perturbation_solve": op_perturbation_solve,
+    "perturbation_series": op_perturbation_series,
     "search_invariants": op_search_invariants,
     "discover_invariants": op_discover_invariants,
     "integrate_motion": op_integrate_motion,

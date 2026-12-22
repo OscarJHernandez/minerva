@@ -29,6 +29,8 @@ def measured_inputs(bench, rows):
     for now, then in REWORDED_SINCE.items():
         assert sum(now in d for d in index.documents) == 1, "no longer needed: remove this entry"
         index.documents = [d.replace(now, then) for d in index.documents]
+    kept = zip(index.names, index.documents, strict=True)
+    index.documents = [d for name, d in kept if name not in bench.UNMEASURED]
     return bench.inputs(index, rows)
 
 
@@ -36,13 +38,20 @@ def measured_inputs(bench, rows):
 def bench():
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(ROOT / "scripts"))
+        import bench_tool_discovery
         import bench_tool_fusion
 
+        patch.setattr(
+            bench_tool_fusion, "UNMEASURED", bench_tool_discovery.UNMEASURED, raising=False
+        )
         yield bench_tool_fusion
 
 
 def test_fusion_split_and_report(bench):
-    suites = bench.datasets()
+    suites = {
+        k: [(p, e) for p, e in rows if not e & bench.UNMEASURED]
+        for k, rows in bench.datasets().items()
+    }
     audit = bench.core_audit()
     prompts = [p for rows in {**suites, **audit}.values() for p, _ in rows]
     assert len(set(prompts)) == len(prompts) == 425

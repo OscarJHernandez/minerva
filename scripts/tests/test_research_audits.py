@@ -84,11 +84,11 @@ def test_local_selector_snapshot_accounts_for_every_prompt():
     stored = json.loads(
         (Path(__file__).resolve().parents[2] / "docs/benchmarks/tool-choice.json").read_text()
     )
-    cases = load_suite("registry")
+    cases = [c for c in load_suite("registry") if c.expected_tool not in bench.UNMEASURED]
     assert stored["registry_digest"] == cases_digest(cases)
     for suite, targets in (
         ("registry", [c.expected_tool for c in cases]),
-        ("paraphrases", [next(iter(t)) for _, t, _ in bench.intents()]),
+        ("paraphrases", [next(iter(t)) for _, t, _ in bench.intents() if not t & bench.UNMEASURED]),
         ("challenge", [next(iter(t), "none") for _, t, _ in bench.probes()]),
     ):
         result = stored[suite]

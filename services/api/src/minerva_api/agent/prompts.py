@@ -277,6 +277,15 @@ For an ordinary differential equation or system call `ode_analyze` first, with t
    a condition as the string `y1(0) = 1` or as an object with every key, {"unknown": "y1", "at": "0",
    "value": "1"}. A Lagrangian goes to `analyze_lagrangian`, not to these tools.\
 """,
+        """\
+Perturbation theory for a motion, x = x_0 + \\lambda x_1 + ...: call `perturbation_series` with the user's
+   equations (or Lagrangian and coordinates), never expand by hand. The small parameter, the order and the
+   initial conditions are the USER's: ask for a missing parameter or order; without conditions the
+   constants stay general. Follow the user's pace: `equations` when they want to solve the orders themselves,
+   `check` with all their terms so far (x_0 first) when they propose one, `solve` only when they ask for the solution. If a
+   check fails, name the order that fails and do not reveal the right term unless asked. Secular terms limit
+   the result to small \\lambda t: say so and offer `method: lindstedt`. `compare` needs the user's numbers.\
+""",
     ),
     "variation": (
         """\
@@ -995,7 +1004,7 @@ GROUP_ROUTER: dict[str, str] = {
     "stochastic": "a linear Itô process, Ornstein-Uhlenbeck dynamics, free-space heat kernel or Fokker-Planck density/current: `stochastic_process`.",
     "quantum_fields": "quadratic field modes, canonical quantization or Euclidean kernels: `field_quantization`; finite Gaussian generating functionals, connected correlators or Wick contractions: `gaussian_functional`; free-field vacuum kernels: `free_field_kernel`.",
     "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
-    "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
+    "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`; x = x_0 + lambda x_1 + ... order by order: `perturbation_series`.",
     "green": "the Green's function of a linear second-order operator: `green_function`; heat, wave and Laplace PDEs, characteristics: `pde`.",
     "variation": "an action functional, its variations and boundary terms: `variation`.",
     "matrix": "matrices: `matrix_calculus`.",
@@ -1085,7 +1094,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
         "search_invariants",
         "find_conserved_quantities",
     ),
-    "ode": ("ode_analyze", "ode_solve_symbolic", "ode_solve_numerical"),
+    "ode": ("ode_analyze", "ode_solve_symbolic", "ode_solve_numerical", "perturbation_series"),
     "green": ("green_function", "pde"),
     "variation": ("variation",),
     "matrix": ("matrix_calculus",),
@@ -1137,7 +1146,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|fresnel|oscillatory (?:gaussian|path|integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|feynman rules?|vertex factors?|\bwick\b",
     "mechanics": "lagrangian|\\bl\\s*=[^=$]{0,200}\\\\dot|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "green": "inverse kernel[^.?!\\n]{0,100}(?:laplacian|second[- ]order|dirichlet|neumann|d²/d[a-z]²|d\\^2/d[a-z]\\^2)|(?:dirichlet|neumann)[^.?!\\n]{0,100}inverse kernel|green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution|eigenfunction expansion|sturm[- ]liouville|eigenfunctions",
-    "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
+    "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|perturbation (?:theory|series|expansion|method)|perturbative|small parameter|lindstedt|poincar[eé][- \\u2013]lindstedt|secular|van der pol|duffing|order by order|limit cycle|x_\\{?0\\}?(?:\\(t\\))? *\\+|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?|\\baction\\b[^.?!\\n]{0,40}\\b(?:paths?|trajector(?:y|ies))\\b|\\b(?:path|trajectory)\\b[^.?!\\n]{0,40}\\b(?:into|in) (?:the |this |my )?(?:action|lagrangian)",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|^(?:gauss|ampere|faraday|gauss_d) si:|(?:electric|magnetic) (?:field|potential)|grounded (?:edges?|sides?)|(?:edges?|sides?) (?:are |is )?grounded|poynting|gauge|flux|line integral|surface integral|poisson(?! bracket)|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",

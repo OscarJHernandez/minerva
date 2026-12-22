@@ -98,6 +98,9 @@ are preserved at `c3d1bb0e`. Treat the refresh as a development diagnostic.
   along paths the user gives, where that was left to the card's form. The scores and votes were not
   repeated. The test restores the measured sentences before it compares the input digest, so any
   other change of a description still fails.
+- `perturbation_series` was registered after the measurement. `UNMEASURED` in
+  `scripts/bench_tool_discovery.py` names it, and the tests of the committed local-model reports leave its
+  description and its two prompts out until the next run.
 
 ## Reproduce
 

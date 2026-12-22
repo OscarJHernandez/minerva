@@ -107,6 +107,7 @@ from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
+from minerva_engine.perturbation_series.models import PerturbationSeriesInput
 from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.qft.nuclear import NuclearForcesInput
@@ -880,6 +881,19 @@ def four_vectors(
     """Boosts, Wigner-Thomas rotation, invariants, Mandelstam variables, decays and thresholds, each checked."""
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("four_vectors", engine.four_vectors(body), user)
+
+
+@router.post("/perturbation-series", response_model=FieldToolReport)
+def perturbation_series(
+    body: PerturbationSeriesInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """The perturbation series of equations of motion, order by order: equations, solutions, or a check of the user's terms."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("perturbation_series", engine.perturbation_series(body), user)
 
 
 @router.post("/quantum-perturbation", response_model=FieldToolReport)

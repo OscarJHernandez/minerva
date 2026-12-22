@@ -1343,6 +1343,55 @@ capabilities:
         op: four_vectors
         request: { action: decay, parent_mass: "3", daughter_masses: ["1", "1/2"] }
 
+  - id: perturbation-series
+    title: Perturbation theory in classical mechanics, order by order
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      The expansion x(t) = x_0(t) + lambda x_1(t) + ... of one to three equations of motion, or of a Lagrangian, in a
+      small parameter the user names. It writes the equation of each order without solving it, solves the orders one
+      after another, or checks the user's own x_0, x_1, ... and names the first order that fails without giving the
+      right term. Terms that grow with time are marked secular, and the Lindstedt method expands the frequency as well,
+      with the condition that removes the secular term at each order, which also finds a limit cycle and its amplitude.
+      The equations are compared with the coefficients of the original equation taken numerically around a circle in
+      lambda. A solution is shown only if each term leaves a zero residual, the initial conditions hold at each order,
+      and the residual of the sum in the original equation falls at the claimed rate.
+    limits:
+      - The small parameter, the order and the initial conditions are the user's. Without conditions the constants stay general.
+      - The orders are solved only when the zeroth order is linear with constant coefficients. Otherwise the equations are listed and nothing is solved.
+      - Lindstedt is for one autonomous second order oscillator, started from rest at a turning point or without conditions. Several limit cycles are refused.
+      - Multiple scales, averaging, boundary layers (lambda on the highest derivative) and terms without a power series, such as |v| v or sqrt(lambda), are refused.
+      - Three coupled equations with nonlinear terms, or many symbolic constants, can reach the time limit. The equations of each order are still returned.
+      - The checks are numerical. The series is formal, and nothing is claimed about its convergence or about long times.
+    examples:
+      - id: perturbation-series-hierarchy
+        title: The equation of each order for the Duffing oscillator, unsolved
+        op: perturbation_series
+        request:
+          action: equations
+          equations: ["\\ddot{x} + x + \\lambda x^3 = 0"]
+          small_parameter: lambda
+          order: 2
+      - id: perturbation-series-secular
+        title: The first order from rest, with its secular term
+        op: perturbation_series
+        request:
+          action: solve
+          equations: ["\\ddot{x} + x + \\lambda x^3 = 0"]
+          small_parameter: lambda
+          order: 1
+          conditions: ["x(0) = A", "\\dot{x}(0) = 0"]
+      - id: perturbation-series-limit-cycle
+        title: The amplitude of the van der Pol limit cycle from the solvability condition
+        op: perturbation_series
+        request:
+          action: solve
+          method: lindstedt
+          equations: ["\\ddot{x} - \\lambda (1 - x^2) \\dot{x} + x = 0"]
+          small_parameter: lambda
+          order: 1
+
   - id: quantum-perturbation
     title: Perturbation theory for energies, degenerate levels and transitions
     status: available

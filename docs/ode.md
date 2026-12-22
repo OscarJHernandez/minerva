@@ -72,10 +72,34 @@ numbers.
 | Numerical IVP (SciPy RK45, DOP853, Radau, BDF, LSODA; `auto`) | every parameter, every initial value, the end time | initial values reproduced; a second, independent integrator agrees (Minerva's own Dormand–Prince, or BDF for stiff runs); a tighter tolerance changes the answer by less; the integral-form defect is small; a verified first integral does not drift | At most 12 states, 20 000 numbers, 400 samples, evaluation and time budgets. Always an approximation on the given interval; blow-up and step collapse are reported, not smoothed over |
 | Boundary-value (`solve_bvp`) | every parameter, both boundary conditions | boundary conditions hold; the residual on a fine grid is small; a refined mesh agrees; shooting from the left end reaches the right-end value | A solution, not claimed unique. Guesses: zero, linear, one |
 | Taylor series | all initial values, a regular point | the residual falls like h^(N+1-n) when the step is halved twice; conditions hold | A singular point is `unsupported` (no Frobenius). The error table is a measurement, not a bound |
-| Perturbation | the small parameter named by the user | regular: order-by-order solution whose residual falls like ε^(N+1). With an equilibrium: Poincaré–Lindstedt (existing `perturbation_solve`) | Scalar equations, order at most 4; secular terms are flagged and validity is not claimed for all times. Multiple scales is **not implemented** |
+| Perturbation | the small parameter named by the user | regular: order-by-order solution whose residual falls like ε^(N+1). With an equilibrium: Poincaré–Lindstedt (existing `perturbation_solve`) | Scalar equations, order at most 4; secular terms are flagged and validity is not claimed for all times. Multiple scales is **not implemented**. For the equations of each order, systems, or the user's own terms, see `perturbation_series` below |
 | Equilibria and linearisation | autonomous system, at most 3 states | each equilibrium substituted back; the Jacobian matches a numerical Jacobian; eigenvalues match the characteristic polynomial | "Equilibria found", complete only for one polynomial equation. Classification is local, from the linearisation; a zero real part is "the linearisation does not decide". Nothing says "globally stable" |
 | Phase plane | two states, a window the user chooses | direction field on a 15x15 grid; trajectories are verified numerical runs | Autonomous only |
 | Cross-method comparison | a verified closed form and a numerical run | the closed form is evaluated on the numerical grid | The difference is a measurement, not a bound |
+
+## Perturbation series, order by order
+
+`perturbation_series` (engine `perturbation_series/`, tool in the `ode` group, `POST /v1/compute/perturbation-series`)
+builds `x(t) = x_0(t) + \lambda x_1(t) + ...` for one to three equations of motion, or for a Lagrangian. The small
+parameter, the order (at most 6) and the initial conditions are the user's, with no default.
+
+| Action | Result | Shown only if |
+| --- | --- | --- |
+| `equations` | the equation and initial conditions of each order, unsolved, for the user to solve | the coefficients of the original equation, read by a Cauchy integral around a small circle in `\lambda` on random smooth functions, agree |
+| `solve` | each `x_k(t)`, with secular terms marked | each order leaves a zero residual, the conditions hold order by order, and the residual of the sum in the original equation falls like `\lambda^{N+1}` |
+| `check` | whether the user's own `x_k` hold, and the first order that fails | the same checks on the user's terms. The right term is not given |
+
+`method: lindstedt` uses `\tau = \omega t` and expands `\omega` too. Each order lists its solvability condition (no
+`\cos\tau` or `\sin\tau` forcing), which fixes `\omega_k` and, for a limit cycle such as van der Pol's, the amplitude.
+The projection onto the resonant harmonics is repeated by quadrature. `compare` measures the difference from a
+numerical integration, only with numbers the user gave.
+
+Orders are solved with an exact algebra of `t^n e^{at}`, so the zeroth order must be linear with constant
+coefficients. Otherwise the equations are listed and nothing is solved. Refused with a reason: `\lambda` on the
+highest derivative (a boundary layer), terms without a power series (`|v|v`, `\sqrt{\lambda}`), an incomplete set of
+initial conditions, Lindstedt for a system, a driven or damped oscillator or one not started from rest, and more
+than one limit cycle. Multiple scales and averaging are not implemented. Three coupled nonlinear equations, or
+many symbolic constants, can reach the time limit; the equations of each order are still returned.
 
 ## Green's functions of a linear second-order operator
 
