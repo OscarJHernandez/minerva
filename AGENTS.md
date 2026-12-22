@@ -1730,7 +1730,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   which requirement fails, and is a check of that candidate, not a uniqueness proof. Do not loosen the agreement
   tolerances (the tests include a 5% perturbed relaxation). Fourier and Laplace transform methods, retarded Green's
   functions, FEM, FDTD and general PDE solving are planned and not implemented: say so, never improvise them.
-- Perturbation series in time (`perturbation_series/`, operation and tool `perturbation_series` in the group `ode`, generic
+- Perturbation series in time (`perturbation_series/`, operation and tool `perturbation_series` in the group `motion_series`, generic
   `field_tool` card, `docs/ode.md`): actions `equations` (each order's equation, unsolved), `solve` and `check` (the user's own
   terms: names the first order that fails and never the right term), `method` `regular` or `lindstedt` (solvability rows, limit
   cycles). Small parameter, order and conditions are the USER's, no default. The hierarchy is checked by a Cauchy integral in the

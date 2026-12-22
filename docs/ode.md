@@ -79,7 +79,7 @@ numbers.
 
 ## Perturbation series, order by order
 
-`perturbation_series` (engine `perturbation_series/`, tool in the `ode` group, `POST /v1/compute/perturbation-series`)
+`perturbation_series` (engine `perturbation_series/`, tool in the `motion_series` group, `POST /v1/compute/perturbation-series`)
 builds `x(t) = x_0(t) + \lambda x_1(t) + ...` for one to three equations of motion, or for a Lagrangian. The small
 parameter, the order (at most 6) and the initial conditions are the user's, with no default.
 
