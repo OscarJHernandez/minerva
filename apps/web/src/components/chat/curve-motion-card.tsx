@@ -14,7 +14,7 @@ const VERDICT: Record<NonNullable<CurveMotionReport["verdict"]>, string> = {
   consistent_with_isochrony:
     "Consistent with isochrony on these starts: the times agree. This is evidence on these starts, not a proof.",
   not_isochronous: "Not isochronous: the times differ between these starts.",
-  undecided: "Undecided: the times could not all be verified.",
+  undecided: "Undecided: the checked times do not settle it.",
   fastest_of_these_candidates:
     "The fastest of these candidates only. Nothing is said about curves not listed, and no curve is called optimal.",
 };

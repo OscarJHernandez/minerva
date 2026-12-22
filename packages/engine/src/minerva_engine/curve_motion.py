@@ -36,10 +36,12 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from typing import Any, Literal
 
 import mpmath
@@ -192,6 +194,7 @@ class CurveMotionResult(InputAware):
 
 PARAMETER_NOTE = "parameter read as "
 MASS_NOTE = "potential read as "
+ENDS_NOTE = "ends equal within the rounding of the typed decimals: "
 MASS_NAMES = ("m", "M", "mass")
 EUCLIDEAN_NOTE = "Euclidean metric in Cartesian coordinates (no metric given)"
 
@@ -759,7 +762,7 @@ def _point(c: _Curve, i: int, at: sp.Expr, inside: sp.Expr) -> Any:
 
 def _check_endpoints(c: _Curve, lo: sp.Expr, hi: sp.Expr, ends: tuple[sp.Expr, sp.Expr]) -> None:
     ctx = c.ctx
-    for given, at in ((ctx.data.start_point, ends[0]), (ctx.data.end_point, ends[1])):
+    for side, given in enumerate((ctx.data.start_point, ctx.data.end_point)):
         if not given:
             continue
         if set(given) != set(ctx.coords):
@@ -768,16 +771,132 @@ def _check_endpoints(c: _Curve, lo: sp.Expr, hi: sp.Expr, ends: tuple[sp.Expr, s
                 "input_incomplete",
                 "an endpoint must give every coordinate",
             )
-        for name, text in given.items():
-            want = _value(ctx, text, "endpoint coordinate")
-            got = _point(c, ctx.coords.index(name), at, ends[1] if at is ends[0] else ends[0])
-            with mpmath.workdps(40):
-                if got is None or abs(got - _mpf(want)) > mpmath.mpf(10) ** -25:
+        points = _end_points(c, ends)
+        with mpmath.workdps(40):
+            wants = [_mpf(_value(ctx, given[name], "endpoint coordinate")) for name in ctx.coords]
+            gap = _gap(points[side], wants)
+            if gap is None or gap > EXACT_END:
+                data = ctx.data
+                spec = None
+                if len(data.starts) + len(data.start_range) == 0 and data.curve:
+                    spec = CurveSpec(
+                        label="curve", curve=data.curve, start=data.start or "", end=data.end or ""
+                    )
+                slack = _rounding(c, spec, ends, points)[side] if spec and gap is not None else 0
+                if gap is None or gap > slack:
                     raise _Stop(
                         Status.CONDITIONS_NOT_SATISFIED,
                         "curve_misses_endpoint",
-                        "the curve does not pass through the given endpoint at the given parameter value",
+                        "the curve does not pass through the given endpoint at the given parameter value: "
+                        f"it is at {_shown_point(points[side])} there, and the given point is "
+                        f"{_shown_point(wants)}",
                     )
+                ctx.notes.append(
+                    f"{ENDS_NOTE}the curve is at {_shown_point(points[side])} and the given point is "
+                    f"{_shown_point(wants)}; they differ by {_digits(gap, 2)}, and rounding explains up "
+                    f"to {_digits(slack, 2)}. The curve is used as typed"
+                )
+
+
+EXACT_END = mpmath.mpf(10) ** -25  # two ends given exactly are the same point below this
+ROUNDED_DIGITS = 4  # a shorter decimal (0.5, 1.01) is a choice, not a rounding
+MAX_ROUNDED = 8  # decimals varied for one curve
+ROUNDING_SHARE = (
+    1e-3  # and rounding never explains more than this share of the distance between the ends
+)
+_DECIMAL = re.compile(r"(?<![\d.])\d*\.\d+(?![\d.]|[eE][-+]?\d)")
+
+
+def _end_points(c: _Curve, ends: tuple[sp.Expr, sp.Expr]) -> tuple[list[Any], list[Any]]:
+    return (
+        [_point(c, i, ends[0], ends[1]) for i in range(len(c.q))],
+        [_point(c, i, ends[1], ends[0]) for i in range(len(c.q))],
+    )
+
+
+def _gap(a: list[Any], b: list[Any]) -> Any | None:
+    """The largest difference of a coordinate, or None where a point does not exist."""
+    if any(x is None or not mpmath.isfinite(x) for x in (*a, *b)):
+        return None
+    return max(abs(x - y) for x, y in zip(a, b, strict=True))
+
+
+def _shown_point(point: list[Any]) -> str:
+    return "(" + ", ".join("undefined" if x is None else _digits(x, 9) for x in point) + ")"
+
+
+def _is_rounded(literal: str) -> bool:
+    return len(literal.replace(".", "").lstrip("0")) >= ROUNDED_DIGITS
+
+
+def _rounding(
+    c: _Curve, spec: CurveSpec, ends: tuple[sp.Expr, sp.Expr], points: tuple[list[Any], list[Any]]
+) -> tuple[Any, Any]:
+    """How far the start and the end of a curve can move when each decimal the user typed for it (in the curve, its
+    ends or `values`) moves by half a unit of its last digit. 0 for exact input: a curve without such a decimal must
+    join exactly. A decimal of fewer than four digits is taken as exact."""
+    ctx = c.ctx
+    zero = mpmath.mpf(0)
+    fields = {**{("curve", k): v for k, v in spec.curve.items()}, ("end", "0"): spec.start}
+    fields[("end", "1")] = spec.end
+    names = {s.name for e in c.raw_q for s in _read_symbols(ctx, spec, e)}
+    fields |= {("values", k): str(v) for k, v in ctx.data.values.items() if k in names}
+    found = [
+        (key, m)
+        for key, text in fields.items()
+        for m in _DECIMAL.finditer(text)
+        if _is_rounded(m[0])
+    ]
+    if not found or len(found) > MAX_ROUNDED:
+        return zero, zero
+    total = [zero, zero]
+    for key, match in found:
+        _check_time(ctx)
+        typed = Decimal(match[0])
+        half = Decimal(5).scaleb(int(typed.as_tuple().exponent) - 1)
+        moved = [zero, zero]
+        for value in (typed - half, typed + half):
+            text = fields[key][: match.start()] + format(value, "f") + fields[key][match.end() :]
+            try:
+                other = _varied(c, spec, ends, key, text)
+            except (MinervaMathError, _Stop, ArithmeticError, ValueError, TypeError):
+                continue  # the curve does not exist there: that side explains nothing
+            for side in (0, 1):
+                step = _gap(other[side], points[side])
+                moved[side] = max(moved[side], step if step is not None else zero)
+        total = [a + b for a, b in zip(total, moved, strict=True)]
+    span = _gap(points[0], points[1]) or zero
+    return min(total[0], ROUNDING_SHARE * span), min(total[1], ROUNDING_SHARE * span)
+
+
+def _read_symbols(ctx: _Context, spec: CurveSpec, expr: sp.Expr) -> set[sp.Symbol]:
+    """The symbols of the curve and its ends before `values` were put in."""
+    found = set(expr.free_symbols)
+    for text in (*spec.curve.values(), spec.start, spec.end):
+        found |= _read(ctx, text, path=True).free_symbols
+    return found
+
+
+def _varied(
+    c: _Curve, spec: CurveSpec, ends: tuple[sp.Expr, sp.Expr], key: tuple[str, str], text: str
+) -> tuple[list[Any], list[Any]]:
+    """The ends of the curve with one of its texts replaced."""
+    ctx, (kind, name) = c.ctx, key
+    if kind == "end":
+        at = _value(ctx, text, "end value")
+        return _end_points(c, (at, ends[1]) if name == "0" else (ends[0], at))
+    if kind == "values":
+        ctx = replace(ctx, values={**ctx.values, name: sp.Rational(text)})
+        ends = (_value(ctx, spec.start, "start value"), _value(ctx, spec.end, "end value"))
+    q = []
+    for coordinate, old in zip(ctx.coords, c.q, strict=True):
+        if coordinate not in spec.curve:
+            q.append(old)
+            continue
+        source = text if key == ("curve", coordinate) else spec.curve[coordinate]
+        expr = _by_name(_read(ctx, source, path=True), ctx.values)
+        q.append(_by_name(expr, {c.parameter: c.p}))
+    return _end_points(replace(c, q=q), ends)
 
 
 @dataclass
@@ -1795,6 +1914,55 @@ def _naming(label: str) -> Iterator[None]:
         raise
 
 
+def _check_shared_ends(
+    ctx: _Context, built: list[tuple[CurveSpec, _Curve, sp.Expr, sp.Expr]]
+) -> tuple[float, float]:
+    """The candidates join the same two points: exactly, or within the rounding of the decimals the user typed.
+    Returned: the largest difference of the starts and of the ends, relative to the distance between them."""
+    points = [_end_points(c, (p0, p1)) for _, c, p0, p1 in built]
+    slack: dict[int, tuple[Any, Any]] = {}
+    worst = [0.0, 0.0]
+    with mpmath.workdps(40):
+        for k in range(1, len(built)):
+            gaps = [_gap(points[0][side], points[k][side]) for side in (0, 1)]
+            if all(g is not None and g <= EXACT_END for g in gaps):
+                continue
+            if None not in gaps:
+                for n in (0, k):
+                    if n not in slack:
+                        spec, c, p0, p1 = built[n]
+                        slack[n] = _rounding(c, spec, (p0, p1), points[n])
+            allowed = [slack[0][i] + slack[k][i] if slack else mpmath.mpf(0) for i in (0, 1)]
+            names = [built[0][0].label, built[k][0].label]
+            for side, gap in enumerate(gaps):
+                if gap is None or gap > max(allowed[side], EXACT_END):
+                    routes = "; ".join(
+                        f"{name!r} goes from {_shown_point(points[n][0])} to {_shown_point(points[n][1])}"
+                        for name, n in zip(names, (0, k), strict=True)
+                    )
+                    raise _Stop(
+                        Status.CONDITIONS_NOT_SATISFIED,
+                        "curves_do_not_share_endpoints",
+                        f"the curve {names[1]!r} does not join the same two points as {names[0]!r}: {routes}"
+                        + (
+                            ". The difference is more than the rounding of the typed decimals explains"
+                            if gap is not None and allowed[side]
+                            else ""
+                        ),
+                    )
+                if gap > EXACT_END:
+                    where = "starts" if side == 0 else "ends"
+                    ctx.notes.append(
+                        f"{ENDS_NOTE}the {where} of {names[0]!r} and {names[1]!r} are "
+                        f"{_shown_point(points[0][side])} and {_shown_point(points[k][side])}; they differ by "
+                        f"{_digits(gap, 2)}, and rounding explains up to {_digits(allowed[side], 2)}. Each "
+                        "curve is timed as typed"
+                    )
+                    span = _gap(points[0][0], points[0][1])
+                    worst[side] = max(worst[side], float(gap / span))
+    return worst[0], worst[1]
+
+
 def _action_compare(ctx: _Context) -> CurveMotionResult:
     data = ctx.data
     if len(data.curves) < 2:
@@ -1805,26 +1973,10 @@ def _action_compare(ctx: _Context) -> CurveMotionResult:
             c = _build(ctx, spec.parameter or data.parameter, spec.curve, True)
             p0, p1 = _value(ctx, spec.start, "start value"), _value(ctx, spec.end, "end value")
         built.append((spec, c, p0, p1))
-    # shared endpoints
-    first = built[0]
-    with mpmath.workdps(40):
-        for spec, c, p0, p1 in built[1:]:
-            for ref, mine in (
-                ((first[1], first[2], first[3]), (c, p0, p1)),
-                ((first[1], first[3], first[2]), (c, p1, p0)),
-            ):
-                for i in range(len(ctx.coords)):
-                    a = _point(ref[0], i, ref[1], ref[2])
-                    b = _point(mine[0], i, mine[1], mine[2])
-                    if a is None or b is None or abs(a - b) > mpmath.mpf(10) ** -25:
-                        raise _Stop(
-                            Status.CONDITIONS_NOT_SATISFIED,
-                            "curves_do_not_share_endpoints",
-                            f"the curve {spec.label!r} does not join the same two points as "
-                            f"{first[0].label!r}",
-                        )
+    blur = _check_shared_ends(ctx, built)
     entries: list[tuple[Any, TimeEntry]] = []
     checks: list[CurveMotionCheck] = []
+    turning = False
     for spec, c, p0, p1 in built:
         _check_time(ctx)
         local: list[CurveMotionCheck] = []
@@ -1841,7 +1993,26 @@ def _action_compare(ctx: _Context) -> CurveMotionResult:
                 detail="quadrature and equation of motion agree for this curve",
             )
         )
+        turning = turning or t.turning
     entries.sort(key=lambda e: e[0])
+    # Ends that agree only within rounding move a time a little: about in proportion where the mass moves, and like
+    # the square root of the difference where it is at rest.
+    at_rest = [blur[0], *([blur[1]] if turning else [])]
+    unsure = max(10 * blur[1], *(math.sqrt(b) for b in at_rest))
+    lead = float((entries[1][0] - entries[0][0]) / entries[1][0])
+    if unsure and lead <= unsure:
+        return CurveMotionResult(
+            status=Status.OK,
+            action="compare",
+            result_kind="verdict",
+            verdict="undecided",
+            metric_note=_metric_note(ctx),
+            times=[e for _, e in entries],
+            conditions=list(ctx.premises),
+            checks=checks,
+            message=f"The times of {entries[0][1].label!r} and {entries[1][1].label!r} are closer than the rounding "
+            "of the typed ends allows to tell apart: which one is faster is undecided. Exact ends would decide it.",
+        )
     return CurveMotionResult(
         status=Status.OK,
         action="compare",
@@ -2053,6 +2224,8 @@ def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
             message=str(exc),
         )
     if ctx is not None:
-        result.notes = [n for n in ctx.notes if n.startswith((PARAMETER_NOTE, MASS_NOTE))]
+        result.notes = [
+            n for n in ctx.notes if n.startswith((PARAMETER_NOTE, MASS_NOTE, ENDS_NOTE))
+        ]
     result.duration_ms = int((time.monotonic() - started) * 1000)
     return result

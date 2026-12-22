@@ -825,3 +825,86 @@ def test_the_formulation_with_a_mass_is_the_speed_of_that_mass():
 def test_a_mass_that_is_not_a_positive_constant_is_refused(mass, status):
     r = run(action="time", mass=mass, **INCLINE)
     assert r.status.value == status and not r.times
+
+
+# --- ends that agree within the rounding of the typed decimals ------------------------------------
+LINE_AND = {"label": "line", "curve": {"x": "u", "y": "-u"}, "start": "0", "end": "1"}
+
+
+def _against_line(**spec):
+    other = {"label": "cycloid", "parameter": "t", "start": "0", **spec}
+    return run(
+        action="compare",
+        coordinates=["x", "y"],
+        parameter="u",
+        potential="9.81*y",
+        curves=[LINE_AND, other],
+    )
+
+
+def test_compare_accepts_a_cycloid_whose_typed_numbers_are_rounded():
+    r = _against_line(
+        curve={"x": "0.572917*(t - sin(t))", "y": "-0.572917*(1 - cos(t))"}, end="2.41201"
+    )
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "fastest_of_these_candidates" and r.times[0].label == "cycloid"
+    note = next(n for n in r.notes if "within the rounding" in n)
+    assert "differ by" in note and "(1.0, -1.0)" in note
+
+
+def test_compare_reads_the_rounded_radius_from_the_values():
+    curves = [
+        LINE_AND,
+        {
+            "label": "cycloid",
+            "parameter": "t",
+            "curve": {"x": "R*(t - sin(t))", "y": "-R*(1 - cos(t))"},
+            "start": "0",
+            "end": "2.41201",
+        },
+    ]
+    shared = {"action": "compare", "coordinates": ["x", "y"], "parameter": "u", "potential": "y"}
+    r = run(**shared, curves=curves, values={"R": "0.572917"})
+    assert r.status is Status.OK, r.message
+    # an end two units of the last digit away in R is another curve
+    r = run(**shared, curves=curves, values={"R": "0.572937"})
+    assert r.reason == "curves_do_not_share_endpoints"
+
+
+@pytest.mark.parametrize(
+    ("curve", "end", "shown"),
+    [
+        ({"x": "1.01*t", "y": "-t"}, "1", "(1.01, -1.0)"),
+        ({"x": "1.010000*t", "y": "-t"}, "1", "(1.01, -1.0)"),
+        ({"x": "1.0*t", "y": "-t**2"}, "1.01", "(1.01, -1.0201)"),
+        ({"x": "t*(1 + 1/1000000)", "y": "-t"}, "1", "(1.000001, -1.0)"),  # exact input
+        ({"x": "1.000001*t", "y": "-t"}, "1", "(1.000001, -1.0)"),  # typed to that digit
+    ],
+)
+def test_compare_refuses_ends_that_rounding_does_not_explain_and_shows_both(curve, end, shown):
+    r = _against_line(curve=curve, end=end)
+    assert r.reason == "curves_do_not_share_endpoints"
+    assert shown in r.message and "(1.0, -1.0)" in r.message
+
+
+def test_a_lead_smaller_than_the_rounding_of_the_ends_is_undecided():
+    r = _against_line(curve={"x": "0.9999*t", "y": "-0.9999*t"}, end="1.0001")
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "undecided" and "undecided" in r.message
+
+
+def test_a_given_end_point_is_met_within_the_rounding_too():
+    shared = {
+        "action": "time",
+        "coordinates": ["x", "y"],
+        "parameter": "t",
+        "curve": {"x": "0.572917*(t - sin(t))", "y": "-0.572917*(1 - cos(t))"},
+        "potential": "9.81*y",
+        "start": "0",
+        "end": "2.41201",
+    }
+    r = run(**shared, end_point={"x": "1", "y": "-1"})
+    assert r.status is Status.OK, r.message
+    assert any("within the rounding" in n for n in r.notes)
+    r = run(**shared, end_point={"x": "1.01", "y": "-1"})
+    assert r.reason == "curve_misses_endpoint" and "(1.01, -1.0)" in r.message
