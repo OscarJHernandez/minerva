@@ -19,7 +19,9 @@ def test_transfer_inputs_are_frozen_and_distinct():
     cases = load_suite("research_transfer")
     assert cases_digest(cases) == "dfa6fcf7097b"
     assert len({c.prompt for c in cases}) == len(cases) == 40
-    assert {group_of(c.expected_tool) for c in cases} == set(GROUPS) | {None}
+    # the study is frozen; these groups were added after it
+    added_later = {"motion_series", "trajectory"}
+    assert {group_of(c.expected_tool) for c in cases} == (set(GROUPS) - added_later) | {None}
     old = {c.prompt for s in ("hybrid_probes", "registry") for c in load_suite(s)}
     for c in cases:
         assert c.prompt not in old

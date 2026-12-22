@@ -315,7 +315,13 @@ def test_another_left_side_is_not_dropped(value: str) -> None:
 
 
 def test_variation_never_advises_a_format_it_has_no_field_for(ctx: ToolContext) -> None:
-    for path in ("abs(t)", "sin(t)", "theta*t", "sqrt(t)*sin(t)"):
+    # a path in text syntax is read as text; one that neither syntax reads is refused without that advice
+    for path, status in (
+        ("abs(t)", "ok"),
+        ("theta*sqrt(t)*sin(t)", "ok"),
+        ("sin(t", "parse_error"),
+        ("theta**(t", "parse_error"),
+    ):
         out = execute(
             "variation",
             {
@@ -325,7 +331,8 @@ def test_variation_never_advises_a_format_it_has_no_field_for(ctx: ToolContext) 
                 "lower": "0",
                 "upper": "1",
                 "paths": [{"analytic": {"x": path}}],
+                "values": {"theta": "2"} if "theta" in path else {},
             },
             ctx,
         )
-        assert out.status == "parse_error" and "format text" not in out.for_model, path
+        assert out.status == status and "format text" not in out.for_model, path

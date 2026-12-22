@@ -44,7 +44,9 @@ class TrajectoryInput(BaseModel):
         description="L as an expression (velocity \\dot{x}, text x_dot). Either this or hamiltonian",
     )
     hamiltonian: str | None = Field(
-        default=None, max_length=8000, description="H(q, p, t) as an expression"
+        default=None,
+        max_length=8000,
+        description="H(q, p, t) as an expression, in the syntax of format",
     )
     coordinates: list[Name] = Field(min_length=1, max_length=MAX_COORDINATES)
     momenta: list[Name] = Field(
