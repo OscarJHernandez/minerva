@@ -133,3 +133,47 @@ def test_paths_and_values_are_ignored_by_the_other_actions(tools: Any) -> None:
 )
 def test_the_group_is_loaded_when_a_path_is_plugged_in(text: str, found: bool) -> None:
     assert bool(re.search(GROUP_KEYWORDS["variation"], text, re.IGNORECASE)) is found
+
+
+TIME = r"\sqrt{\frac{1+\dot{x}^2}{2 g y}}"
+
+
+def test_first_integrals_judge_the_users_own_path(tools: Any) -> None:
+    said = ["Is x(y) = y stationary for the fall time from y = 0 to 2 with g = 9.81?"]
+    out = call(
+        tools,
+        said,
+        action="first_integrals",
+        integrand=TIME,
+        variable="y",
+        paths=[{"label": "my line", "analytic": {"x": "y"}}],
+        lower="0",
+        upper="2",
+        values={"g": 9.81},
+    )
+    assert out.status == "ok"
+    assert out.card.data["report"]["along"][0]["verdict"] == "not_stationary"
+    assert "my line: not stationary" in out.for_model
+    assert "not say minimum" in out.for_model
+    assert "arccos" not in out.for_model and "values_chosen_by" not in out.card.data
+
+
+def test_a_path_the_user_never_gave_is_labelled_for_first_too(tools: Any) -> None:
+    out = call(
+        tools,
+        ["Is my curve stationary?"],
+        action="first",
+        paths=[{"analytic": {"x": "2t"}}],
+        lower="0",
+        upper="1",
+        values={"m": 2},
+    )
+    assert out.card.data["values_chosen_by"] == "assistant"
+    assert "x(t) = 2t" in out.card.data["assistant_values"]
+    assert out.for_model.count("Assumed by the assistant") <= 1
+
+
+def test_without_paths_the_values_stay_out_of_first(tools: Any) -> None:
+    out = call(tools, ["Vary it"], action="first", values={"m": 2})
+    assert out.status == "ok" and out.card.data["report"]["along"] is None
+    assert "values_chosen_by" not in out.card.data

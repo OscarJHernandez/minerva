@@ -46,6 +46,14 @@ ZERO_REL = mp.mpf("1e-9")
 def second(problem: Problem, data: VariationInput, deadline: float) -> VariationReport:
     form = second_form(problem)
     check = check_second_variation(problem, form, deadline=deadline)
+    if check.verdict == "inconclusive":
+        return VariationReport(
+            status=Status.NOT_VERIFIED,
+            action="second",
+            message="The second variation could not be checked: the second differences of the action were "
+            "inconclusive (the integrand may be singular, not real or too large on the paths tried). Nothing was "
+            "contradicted and nothing is shown.",
+        )
     if not check.passed:
         return VariationReport(
             status=Status.NOT_VERIFIED,

@@ -29,6 +29,7 @@ def _analyze(problem: Problem, data: VariationInput, deadline: float) -> Variati
 def _first(problem: Problem, data: VariationInput, deadline: float) -> VariationReport:
     from . import report as rep
     from .firstvar import first_variation
+    from .integrals import judge_paths
     from .verify import (
         VariationForm,
         check_el_pointwise,
@@ -66,14 +67,23 @@ def _first(problem: Problem, data: VariationInput, deadline: float) -> Variation
             message="The first variation could not be checked: the finite-difference comparison "
             "with the action was inconclusive on every interval tried (the integrand may be singular, "
             "not real or too large there). Nothing was contradicted and nothing is shown. Give bounds "
-            "(for example 1 and 2) or assumptions such as 0 < a < b, and ask again.",
+            "(for example 1 and 2) or assumptions such as 0 < a < b, and ask again"
+            + (
+                "; `first_integrals` tests a path without the boundary terms."
+                if data.paths
+                else "."
+            ),
         )
+    notes: list[str] = []
+    along = judge_paths(problem, data, derived, [], deadline, notes)
     first = rep.build(problem, derived, check, pointwise, stage_checks, crosscheck)
     return VariationReport(
         status=Status.OK,
         action="first",
         analysis=analyze(problem),
         first=first,
+        along=along,
+        notes=notes,
         message="First variation derived; every integration by parts is listed and nothing is dropped.",
         diagnostics=Diagnostics(stages=len(derived.stages)),
     )
@@ -139,6 +149,11 @@ def variation(data: VariationInput, limits: Limits) -> VariationReport:
         if constraints is not None:
             constraints.augmented_latex = problem.latex(problem.lagrangian)
             report.constraints = constraints
+            if report.along:
+                report.notes.append(
+                    "With the constraints the paths are judged for the augmented integrand and the multiplier you "
+                    "gave; whether a path satisfies the constraint itself is not checked here."
+                )
     except MissingValues as exc:
         report = VariationReport(
             status=Status.CONDITIONS_NOT_SATISFIED, action=data.action, message=str(exc)

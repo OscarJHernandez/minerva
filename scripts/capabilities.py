@@ -929,6 +929,12 @@ def run_variation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         if r.second is not None:
             outputs.append({"label": "Second variation", "latex": r.second.quadratic_form_latex})
             checks.append(r.second.checks.statement)
+        if r.along:
+            for i in r.first_integrals or []:
+                outputs.append({"label": "First integral", "latex": f"{i.name_latex} = {i.latex}"})
+            for p in r.along:
+                outputs.append({"label": p.label, "text": p.verdict.replace("_", " ")})
+            notes.extend(r.notes)
         if r.evaluation is not None:
             for t in r.evaluation.trials:
                 outputs.append({"label": f"Action of {t.label}", "text": t.action})

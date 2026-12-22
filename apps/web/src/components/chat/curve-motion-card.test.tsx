@@ -66,6 +66,41 @@ describe("CurveMotionCard", () => {
     expect(screen.getByTestId("curve-verdict").textContent).toContain("not a proof");
   });
 
+  it("names no winner when the times are equal to the accuracy of the check", () => {
+    render(
+      <CurveMotionCard
+        report={{
+          ...base,
+          action: "compare",
+          result_kind: "verdict",
+          value_latex: null,
+          verdict: "equal_within_the_check",
+          notes: ["'back' was given backwards", "Assumed by the assistant: g = 9.81."],
+        }}
+      />,
+    );
+    expect(screen.getByTestId("curve-verdict").textContent).toContain("none of these candidates");
+    expect(screen.getByTestId("curve-verdict").textContent).not.toContain("fastest");
+    expect(screen.getByLabelText("How the input was read").textContent).toBe(
+      "'back' was given backwards",
+    );
+  });
+
+  it("shows where the mass comes to rest when the end is out of reach", () => {
+    render(
+      <CurveMotionCard
+        report={{
+          ...base,
+          status: "conditions_not_satisfied",
+          reason: "energy_not_sufficient",
+          message: "the mass comes to rest at u = 0.5",
+          value_latex: null,
+        }}
+      />,
+    );
+    expect(screen.getByText(/comes to rest at u = 0.5/)).toBeTruthy();
+  });
+
   it("never calls a curve optimal in a comparison", () => {
     render(
       <CurveMotionCard

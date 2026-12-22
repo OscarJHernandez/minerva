@@ -38,7 +38,7 @@ import itertools
 import math
 import re
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
@@ -46,7 +46,7 @@ from typing import Any, Literal
 
 import mpmath
 import sympy as sp
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from .clock import TimeUp, stop_at
 from .errors import (
@@ -69,6 +69,7 @@ from .nonsmooth import (
     narrow_points,
     shown,
     split,
+    uncovered_breaks,
     zeros_inside,
 )
 from .notation.models import InputAware
@@ -82,20 +83,28 @@ AGREE_TOL = 1e-8  # the two legs of a time agree to this relative difference
 QUAD_ERROR_MAX = 1e-12  # relative error estimate of the quadrature
 ADMISSIBILITY_SAMPLES = 240
 ISOCHRONOUS_BELOW = 1e-9  # relative spread of the times: consistent with isochrony below this
-NOT_ISOCHRONOUS_ABOVE = 1e-6  # ... and clearly not above this
+NOT_ISOCHRONOUS_ABOVE = (
+    10 * AGREE_TOL
+)  # ... and clearly not above ten times what each time is checked to
 TIME_SHARE = 0.85
 SINGULAR_DPS = 150  # ... and next to a cusp or a vertical tangent
 W_FLOOR = mpmath.mpf(10) ** -30  # nearest approach to a singular end, in the coordinate w
 MAX_STARTS = 12
-MAX_CURVES = 4
+MAX_CURVES = 6
+SYMBOLIC_SECONDS = 2.0  # the optional closed form of an isochrony question
 
 Action = Literal["arc_length", "time_integral", "time", "isochrony", "compare"]
 ResultKind = Literal["closed_form", "representation", "numeric", "verdict"]
 Verdict = Literal[
-    "consistent_with_isochrony", "not_isochronous", "undecided", "fastest_of_these_candidates"
+    "consistent_with_isochrony",
+    "not_isochronous",
+    "undecided",
+    "fastest_of_these_candidates",
+    "equal_within_the_check",
 ]
 Reason = Literal[
     "value_missing",
+    "value_unused",
     "input_incomplete",
     "curve_incomplete",
     "unreadable_input",
@@ -125,7 +134,9 @@ Reason = Literal[
 class CurveSpec(BaseModel):
     """One candidate for `compare`: its own parameter and range, the shared coordinates, metric and potential."""
 
-    label: str = Field(min_length=1, max_length=60)
+    model_config = ConfigDict(extra="forbid")  # a dropped field would be a dropped condition
+
+    label: str = Field(default="", max_length=60)  # left out: "curve 1", "curve 2", ...
     parameter: str | None = Field(default=None, max_length=40)
     curve: dict[str, str] = Field(max_length=3)
     start: str = Field(max_length=200)
@@ -135,6 +146,8 @@ class CurveSpec(BaseModel):
 class CurveMotionInput(BaseModel):
     """Every field is the user's. `values` gives numbers to the remaining symbols of numeric actions."""
 
+    model_config = ConfigDict(extra="forbid")
+
     action: Action
     coordinates: list[str] = Field(min_length=1, max_length=8)
     metric: list[list[str]] | None = None
@@ -143,6 +156,8 @@ class CurveMotionInput(BaseModel):
     # Potential energy per unit mass, or the potential energy itself when `mass` is given.
     potential: str | None = Field(default=None, max_length=4000)
     mass: str | None = Field(default=None, max_length=200)
+    # Speed at the start, along the direction of travel; left out: released from rest.
+    start_speed: str | None = Field(default=None, max_length=200)
     start: str | None = Field(default=None, max_length=200)
     end: str | None = Field(default=None, max_length=200)
     starts: list[str] = Field(default_factory=list, max_length=MAX_STARTS)
@@ -195,7 +210,14 @@ class CurveMotionResult(InputAware):
 PARAMETER_NOTE = "parameter read as "
 MASS_NOTE = "potential read as "
 ENDS_NOTE = "ends equal within the rounding of the typed decimals: "
+READ_NOTE = "read "  # "9,81" read as 9.81
 MASS_NAMES = ("m", "M", "mass")
+SPEED_NAMES = re.compile(
+    r"v_?(0|i|start|init|initial)|(initial|start|starting|launch)_?(speed|velocity)|speed|velocity"
+)
+FRICTION_NAMES = re.compile(
+    r"mu(_?[a-z]+)?|friction\w*|(friction|drag|damping)_?\w*|air_?resistance"
+)
 EUCLIDEAN_NOTE = "Euclidean metric in Cartesian coordinates (no metric given)"
 
 
@@ -225,7 +247,10 @@ class _Context:
     potential: sp.Expr | None
     values: dict[str, sp.Expr]
     mass: sp.Expr | None = None  # as given; `potential` is already divided by it
+    start_speed: sp.Expr = sp.S.Zero
+    seen: set[str] = field(default_factory=set)  # every name some field of the input contains
     notes: list[str] = field(default_factory=list)
+    label: str = ""  # the candidate being read, for its notes
     premises: list[str] = field(default_factory=list)  # e.g. the speed kept through a corner
 
 
@@ -242,14 +267,94 @@ class _Curve:
 
 
 def _read(ctx: _Context, text: str, *, path: bool = False) -> sp.Expr:
-    """One field of the input; only the curve itself (`path`) may be piecewise."""
+    """One field of the input; only the curve itself (`path`) may be piecewise.
+
+    A field its own syntax cannot read is read by the other strict parser when that one can (`2gy` beside `g*y`)."""
     from .ops import parse_expression
 
-    return parse_expression(
-        ExpressionInput(input=text, format=ctx.data.format, assumptions=ctx.assumptions),
-        ctx.limits,
-        allow_piecewise=path,
-    )
+    def parse(syntax: Literal["latex", "text"], source: str) -> sp.Expr:
+        source = source.replace("π", "\\pi " if syntax == "latex" else "pi")
+        return parse_expression(
+            ExpressionInput(input=source, format=syntax, assumptions=ctx.assumptions),
+            ctx.limits,
+            allow_piecewise=path,
+        )
+
+    form = ctx.data.format
+    try:
+        expr = parse(form, text)
+    except ParseError:
+        other: Literal["latex", "text"] = "text" if form == "latex" else "latex"
+        # in LaTeX `x1` is x times 1 and `speed` is five letters: neither is what a text field means
+        if other == "latex" and re.search(r"[A-Za-z]\d|(?<!\\)\b[A-Za-z]{3,}", text):
+            raise
+        try:
+            expr = parse(other, text)
+        except MinervaMathError:
+            pass
+        else:
+            ctx.seen |= {s.name for s in expr.free_symbols}
+            _note(
+                ctx, f"{READ_NOTE}{text} as {'LaTeX' if other == 'latex' else 'plain text'}: {expr}"
+            )
+            return expr
+        raise
+    ctx.seen |= {s.name for s in expr.free_symbols}
+    return expr
+
+
+def _note(ctx: _Context, note: str) -> None:
+    if note not in ctx.notes:
+        ctx.notes.append(note)
+
+
+_NUMBER = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)"
+_DEGREES = re.compile(rf"({_NUMBER})\s*(?:°|\^\s*\{{?\s*\\circ\s*\}}?|\\degree|deg(?:rees?)?)")
+_COMMA = re.compile(r"[-+]?\d+,\d+")
+_WITH_UNIT = re.compile(rf"({_NUMBER}(?:[eE][-+]?\d+)?)(.+)")
+_COHERENT = {"m", "kg", "s", "rad", "J", "J/kg", "m/s", "m/s2", "ms-1", "ms-2"}
+_OTHER_UNITS = re.compile(
+    r"(?:cm|mm|km|dm|g|mg|t|ms|min|h|ft|in|lb|yd|inch(?:es)?|gauss|erg|kJ|eV)(?:/(?:s|ms|h|min)2?)?"
+)
+
+
+def _plain_number(ctx: _Context, text: str, names: set[str]) -> str:
+    """A number as people write it, rewritten so that the parser reads it: a decimal comma, degrees, an SI unit.
+
+    Only a text that is one such number as a whole is touched, and a unit only if it is not one of `names`."""
+    raw = text.strip().strip("$").strip()
+    as_pi = "\\pi" if ctx.data.format == "latex" else "pi"
+    if _COMMA.fullmatch(raw):
+        whole, digits = raw.lstrip("+-").split(",")
+        if len(digits) == 3 and whole != "0":
+            raise _Stop(
+                Status.PARSE_ERROR,
+                "unreadable_input",
+                f"{raw} can be a decimal comma or a thousands separator: write {raw.replace(',', '.')} or "
+                f"{raw.replace(',', '')}",
+            )
+        _note(ctx, f"{READ_NOTE}{raw} as {raw.replace(',', '.')} (a decimal comma)")
+        return raw.replace(",", ".")
+    if m := _DEGREES.fullmatch(raw):
+        _note(ctx, f"{READ_NOTE}{raw} as {m[1]} degrees, that is {m[1]}*pi/180")
+        return f"({m[1]})*{as_pi}/180" if as_pi == "pi" else f"({m[1]})\\cdot\\pi/180"
+    if m := _WITH_UNIT.fullmatch(raw):
+        unit = re.sub(r"\\(?:text|mathrm)|\\[ ,;]|\*\*|[\s{}^~]", "", m[2].replace("²", "2"))
+        if unit in names:
+            return text
+        if unit in _COHERENT:
+            _note(
+                ctx,
+                f"{READ_NOTE}{raw} as {m[1]} in SI units: every other number must be in SI units too",
+            )
+            return m[1]
+        if _OTHER_UNITS.fullmatch(unit):
+            raise _Stop(
+                Status.PARSE_ERROR,
+                "unreadable_input",
+                f"{raw}: units are not converted here; give every number in SI units (metres, kilograms, seconds)",
+            )
+    return text
 
 
 def _check_time(ctx: _Context) -> None:
@@ -263,7 +368,7 @@ def _by_name(expr: sp.Expr, mapping: dict[str, sp.Expr]) -> sp.Expr:
 
 def _value(ctx: _Context, text: str, what: str) -> sp.Expr:
     """A number the user gave (an expression free of symbols once `values` are put in)."""
-    expr = _by_name(_read(ctx, text), ctx.values)
+    expr = _by_name(_read(ctx, _plain_number(ctx, text, set(ctx.values))), ctx.values)
     if expr.free_symbols or not expr.is_real:
         raise _Stop(
             Status.CONDITIONS_NOT_SATISFIED,
@@ -333,7 +438,7 @@ def _context(data: CurveMotionInput, limits: Limits, deadline: float) -> _Contex
             number: sp.Expr = sp.Rational(str(raw))
         except (TypeError, ValueError):
             try:
-                number = _read(ctx, str(raw))
+                number = _read(ctx, _plain_number(ctx, str(raw), set()))
             except MinervaMathError as exc:
                 raise _Stop(
                     Status.PARSE_ERROR,
@@ -359,7 +464,62 @@ def _context(data: CurveMotionInput, limits: Limits, deadline: float) -> _Contex
     if data.potential is not None:
         ctx.potential = _read(ctx, data.potential)
         _per_unit_mass(ctx)
+    if data.start_speed is not None:
+        _read_start_speed(ctx, data.start_speed)
     return ctx
+
+
+def _read_start_speed(ctx: _Context, text: str) -> None:
+    data = ctx.data
+    if data.action == "arc_length":
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "input_incomplete",
+            "an arc length does not depend on a speed: leave `start_speed` out, or ask for the time",
+        )
+    speed = _by_name(_read(ctx, _plain_number(ctx, text, set(ctx.values))), ctx.values)
+    moving = {*ctx.coords, data.parameter, *(c.parameter for c in data.curves)}
+    if any(s.name in moving for s in speed.free_symbols) or speed.is_real is False:
+        raise _Stop(
+            Status.PARSE_ERROR, "unreadable_input", "the starting speed must be one real number"
+        )
+    if speed.free_symbols and data.action != "time_integral":
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "value_missing",
+            f"the starting speed needs a value for {_names(sorted(speed.free_symbols, key=str))}",
+        )
+    if speed.is_negative:
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "unsupported_form",
+            "the starting speed is taken along the curve towards the end, so it cannot be negative: a mass that "
+            "first moves away from the end is not supported",
+        )
+    if data.action == "isochrony" and speed != 0:
+        raise _Stop(
+            Status.UNSUPPORTED,
+            "unsupported_form",
+            "isochrony compares releases from rest: with a starting speed the times from different starts are not "
+            "that question. Leave the speed out, or ask for the time from one start (action `time`)",
+        )
+    ctx.start_speed = speed
+
+
+def argument_hint(names: Iterable[str]) -> str:
+    """What to do with names that nothing here uses: a starting speed has its own field, friction has none."""
+    names = list(names)
+    said = []
+    if found := [n for n in names if FRICTION_NAMES.fullmatch(n.lower())]:
+        said.append(
+            f"{', '.join(found)}: friction and drag are not supported (the mass slides without friction), so no time "
+            "with friction can be given"
+        )
+    if speeds := [n for n in names if n not in found and SPEED_NAMES.fullmatch(n.lower())]:
+        said.append(f"{', '.join(speeds)}: a starting speed is given as `start_speed`")
+    if rest := [n for n in names if n not in found and n not in speeds]:
+        said.append(f"{', '.join(rest)}: nothing here uses {'it' if len(rest) == 1 else 'them'}")
+    return "; ".join(said)
 
 
 def _per_unit_mass(ctx: _Context) -> None:
@@ -371,11 +531,20 @@ def _per_unit_mass(ctx: _Context) -> None:
     if ctx.potential is None:
         return
     if data.mass is None:
-        named = {s.name for s in ctx.potential.free_symbols} | set(ctx.values)
-        if found := [n for n in MASS_NAMES if n in named]:
+        inside = [s for s in ctx.potential.free_symbols if s.name in MASS_NAMES]
+        for symbol in inside:
+            # V = m g y: proportional to m, which a potential per unit mass never is (M in -G M/r is another mass)
+            if symbol.name != "M" and not sp.cancel(ctx.potential / symbol).has(symbol):
+                raise _Stop(
+                    Status.PARSE_ERROR,
+                    "input_incomplete",
+                    f"V is proportional to {symbol.name}, so it looks like the potential energy of a mass {symbol.name}: "
+                    f'then give mass = "{symbol.name}". If V is already per unit mass, give mass = "1"',
+                )
+        if inside:
             ctx.notes.append(
-                f"{MASS_NOTE}potential energy per unit mass, and {found[0]} appears: if V is the potential "
-                f"energy itself (such as m g y), divide it by the mass or give `mass`"
+                f"{MASS_NOTE}potential energy per unit mass, and {inside[0].name} appears: if V is the potential "
+                "energy itself (such as m g y), divide it by the mass or give `mass`"
             )
         return
     name = _bare(data.mass.strip())
@@ -383,7 +552,7 @@ def _per_unit_mass(ctx: _Context) -> None:
         # A mass is positive by what the word means; the potential was read before this was known.
         ctx.assumptions.setdefault(name, ["positive"])
         ctx.potential = _read(ctx, data.potential or "")
-    mass = _read(ctx, data.mass)
+    mass = _read(ctx, _plain_number(ctx, data.mass, set(ctx.values)))
     moving = {*ctx.coords, data.parameter, *(c.parameter for c in data.curves)}
     if any(s.name in moving for s in mass.free_symbols):
         raise _Stop(
@@ -403,6 +572,10 @@ def _per_unit_mass(ctx: _Context) -> None:
         f"{MASS_NOTE}the potential energy of the mass {to_latex(mass)}: the speed is "
         "sqrt(2 (V(start) - V)/mass)"
     )
+
+
+def _of(ctx: _Context) -> str:
+    return f"{ctx.label!r}: " if ctx.label else ""
 
 
 def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
@@ -429,7 +602,7 @@ def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
         name = candidates[0]
         ctx.assumptions.setdefault(name, ["real"])
         ctx.notes.append(
-            f"{PARAMETER_NOTE}{name} (the only free symbol of the curve that is not a coordinate, "
+            f"{_of(ctx)}{PARAMETER_NOTE}{name} (the only free symbol of the curve that is not a coordinate, "
             "a given value, or a symbol of the potential or metric)"
         )
         return name
@@ -494,7 +667,7 @@ def _build(
         if len(missing) == 1:
             parameter = missing[0]
             ctx.notes.append(
-                f"{PARAMETER_NOTE}{parameter} (the curve is given as a graph over {parameter})"
+                f"{_of(ctx)}{PARAMETER_NOTE}{parameter} (the curve is given as a graph over {parameter})"
             )
         elif not missing:
             parameter = _infer_parameter(ctx, curve)
@@ -948,6 +1121,12 @@ def _segments(c: _Curve, p0: sp.Expr, p1: sp.Expr) -> list[_Segment]:
             "form_check_failed",
             "the smooth pieces did not reproduce the curve as written, so nothing is shown",
         )
+    if missing := uncovered_breaks(c.q, pieces, c.p):
+        _note(
+            ctx,
+            f"{_of(ctx)}no piece of the curve covers {c.p} = {', '.join(shown(x) for x in missing[:4])}; the "
+            "neighbouring pieces meet there, and that point is used",
+        )
     out: list[_Segment] = []
     for piece in pieces:
         _check_time(ctx)
@@ -1027,6 +1206,7 @@ class _Chart:
     leaving: bool  # travel goes away from the anchor
     singular: bool
     rest: bool = False  # the bead is at rest at the anchor
+    stop: Any = 0  # the motion ends here, short of an anchor just past the end of the curve
     cuts: list[Any] = field(default_factory=list)  # values of w: ends of the panels, increasing
 
     def __post_init__(self) -> None:
@@ -1054,7 +1234,8 @@ class _Chart:
             found = panels(rate, c.p, lo, hi, lambda: _check_time(c.ctx)) or []
         except Unresolved as exc:
             raise _Stop(Status.NOT_VERIFIED, "quadrature_failed", str(exc)) from None
-        self.cuts = sorted((abs(p - self.anchor) / abs(self.reach)) ** self.power for p in found)
+        cuts = sorted((abs(p - self.anchor) / abs(self.reach)) ** self.power for p in found)
+        self.cuts = [w for w in cuts if w > self.stop]
 
     def length_rate(self, w: Any) -> Any:
         """ds/dw"""
@@ -1100,8 +1281,26 @@ def _length_power(c: _Curve, anchor: Any, far: Any) -> tuple[Any, bool]:
         return power, True
 
 
-def _charts(segments: list[_Segment], start_rest: bool, end_rest: bool) -> list[_Chart]:
-    """The pieces as charts in the order of travel; a piece with something at both ends is halved."""
+def _just_beyond(s: _Segment, level: Any) -> Any | None:
+    """A cusp or a turning point just past the end, within a thousandth of the piece: the integrand is nearly singular
+    at the end, and measured from that point it is not."""
+    c = s.curve
+    a, b = _mpf(s.a), _mpf(s.b)
+    far = b + (b - a) / 1000
+    lo, hi = (sp.Float(str(x), EVAL_DPS) for x in sorted((b, far)))
+    found = zeros_inside(c.G, c.p, lo, hi, touching=True)
+    if level is not None:
+        found += zeros_inside(
+            _need_potential(c) - sp.Float(str(level), EVAL_DPS), c.p, lo, hi, touching=True
+        )
+    return min((_mpf(z) for z in found), key=lambda z: abs(z - b), default=None)
+
+
+def _charts(
+    segments: list[_Segment], start_rest: bool, end_rest: bool, level: Any = None
+) -> list[_Chart]:
+    """The pieces as charts in the order of travel; a piece with something at both ends is halved. `level` is given
+    for a motion that is still going at the end: something singular just past the end then has its own chart."""
     out: list[_Chart] = []
     for k, s in enumerate(segments):
         a, b = _mpf(s.a), _mpf(s.b)
@@ -1109,7 +1308,20 @@ def _charts(segments: list[_Segment], start_rest: bool, end_rest: bool) -> list[
         power_b, singular_b = _length_power(s.curve, b, a)
         rest_a = start_rest and k == 0
         rest_b = end_rest and k == len(segments) - 1
-        if singular_b or rest_b:
+        beyond = None
+        if level is not None and k == len(segments) - 1:
+            beyond = _just_beyond(s, level)
+        if beyond is not None:
+            middle = (a + b) / 2
+            power, singular = _length_power(s.curve, beyond, a)
+            stop = (abs(b - beyond) / abs(middle - beyond)) ** power
+            out.append(_Chart(s.curve, a, middle - a, power_a, True, singular_a, rest_a))
+            at_rest = abs(level - (_real(_call(_fn(s.curve.U, s.curve.p), beyond)) or 0))
+            rest = bool(at_rest <= mpmath.mpf(10) ** -40 * (1 + abs(level)))
+            out.append(
+                _Chart(s.curve, beyond, middle - beyond, power, False, singular, rest, stop=stop)
+            )
+        elif singular_b or rest_b:
             middle = (a + b) / 2
             out.append(_Chart(s.curve, a, middle - a, power_a, True, singular_a, rest_a))
             out.append(_Chart(s.curve, b, middle - b, power_b, False, singular_b, rest_b))
@@ -1182,7 +1394,7 @@ def _infinite_time_at(s: _Segment, *, at_start: bool) -> bool:
 
 def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -> _Timed:
     """The verified descent time from rest at p0 to p1 (both legs), or a refusal."""
-    U = _need_potential(c)
+    _need_potential(c)
     ctx = c.ctx
     if c.free:
         raise _Stop(
@@ -1197,7 +1409,7 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
     with mpmath.workdps(EVAL_DPS):
         p0m, p1m = _mpf(p0), _mpf(p1)
         delta = p1m - p0m
-        U_fn = _fn(U, c.p)
+        v0 = _mpf(ctx.start_speed)
         U0 = _one_sided(segments[0], at_start=True)
         ue = _one_sided(segments[-1], at_start=False)
         for value, where in ((U0, "start"), (ue, "end")):
@@ -1208,8 +1420,10 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
                     f"the potential is not real at the {where}",
                 )
         scale = 1 + abs(U0)
+        level = U0 + v0**2 / 2  # the mass is at rest where U reaches this
+        tol = mpmath.mpf(10) ** -40 * scale
         decided, push = _force_near(segments[0], True)
-        if decided != "value":
+        if v0 == 0 and decided != "value":
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "start_is_equilibrium",
@@ -1227,33 +1441,34 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
         fractions += [mpmath.mpf(10) ** -e for e in (2, 4, 6)]
         fractions += [1 - mpmath.mpf(10) ** -e for e in (2, 4, 6)]
         points = [p0m + delta * t for t in fractions]
-        for s in segments:
+        levels = []
+        for s in (
+            segments
+        ):  # each piece by its own expression: the path itself may be undefined at a break
+            _check_time(ctx)
             lo, hi = sorted((_mpf(s.a), _mpf(s.b)))
-            points += [
-                x for x in narrow_points(_need_potential(s.curve), c.p, lo, hi) if lo < x < hi
-            ]
-        levels = [_real(_call(U_fn, x)) for x in points]
-        levels += [_one_sided(s, at_start=False) for s in segments[:-1]]
-        if any(u is None for u in levels):
+            U_s = _need_potential(s.curve)
+            near = [x for x in (*points, *narrow_points(U_s, c.p, lo, hi)) if lo < x < hi]
+            f = _fn(U_s, c.p)
+            levels += [_real(_call(f, x)) for x in near]
+        breaks = [_one_sided(s, at_start=False) for s in segments[:-1]]
+        if any(u is None for u in (*levels, *breaks)):
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "speed_not_real",
                 "the potential is not real at a sample point of the curve",
             )
-        if push < 0 or any(u >= U0 for u in levels):
+        end_margin = level - ue
+        if (
+            (v0 == 0 and push < 0)
+            or any(u >= level for u in levels)
+            or any(u >= level - tol for u in breaks)
+            or end_margin < -tol
+        ):
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "energy_not_sufficient",
-                "released from rest at the start the mass cannot reach every point of the interval: "
-                "V(q(p)) is not below V(q(start)) there",
-            )
-        end_margin = U0 - ue
-        tol = mpmath.mpf(10) ** -40 * scale
-        if end_margin < -tol:
-            raise _Stop(
-                Status.CONDITIONS_NOT_SATISFIED,
-                "energy_not_sufficient",
-                "the end is higher than the start in the potential: the mass cannot get there from rest",
+                _why_not_there(segments, U0, level, levels, bool(v0 == 0 and push < 0)),
             )
         turning = abs(end_margin) <= tol
         if (
@@ -1271,15 +1486,17 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
             CurveMotionCheck(
                 name="energy_admissible",
                 passed=True,
-                detail="V(q(p)) is below V(q(start)) at every sampled interior point"
+                detail="V(q(p)) is below V(q(start))"
+                + (" + (starting speed)^2/2" if v0 else "")
+                + " at every sampled interior point"
                 + ("; the end is a turning point (zero speed)" if turning else ""),
             )
         )
-        charts = _charts(segments, True, turning)
+        charts = _charts(segments, v0 == 0, turning, None if turning else level)
         for chart in charts:
-            chart.resolve(U0)
+            chart.resolve(level)
     # leg 1: tanh-sinh quadrature of the formulation, chart by chart
-    value, err = _quadrature(charts, U0, ctx, "time")
+    value, err = _quadrature(charts, level, ctx, "time")
     checks.append(
         CurveMotionCheck(
             name="quadrature_of_formulation",
@@ -1290,7 +1507,7 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
         )
     )
     # leg 2: the equation of motion
-    t_motion = _integrate_motion(charts, float(value), turning)
+    t_motion = _integrate_motion(charts, float(value), turning, float(v0))
     if t_motion is None:
         raise _Stop(
             Status.NOT_VERIFIED,
@@ -1303,7 +1520,9 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
             name="equation_of_motion",
             passed=ok,
             relative_difference=rel,
-            detail="arrival time of the integrated equation of motion from rest, against the quadrature",
+            detail="arrival time of the integrated equation of motion"
+            + (" with the starting speed" if v0 else " from rest")
+            + ", against the quadrature",
         )
     )
     if not ok:
@@ -1314,6 +1533,44 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
         )
     _check_time(ctx)
     return _Timed(value, float(err / abs(value)), t_motion, rel, turning)
+
+
+def _why_not_there(
+    segments: list[_Segment], U0: Any, level: Any, levels: list[Any], pushed_back: bool
+) -> str:
+    """Why the mass does not get to the end: where it comes to rest, or that it does not set off towards it."""
+    p = segments[0].curve.p
+    if pushed_back:
+        said = "released from rest at the start the mass does not move towards the end: V increases along the curve there"
+        if all(u > U0 for u in levels):
+            said += (
+                ". V is above its starting value everywhere on the curve, as when the sign of V does not fit the axis: "
+                "with y measured downwards gravity is V = -g y"
+            )
+        return said
+    first = None
+    for s in segments:
+        lo, hi = (s.a, s.b) if bool(s.a < s.b) else (s.b, s.a)
+        gap = _need_potential(s.curve) - sp.Float(str(level), EVAL_DPS)
+        zeros = zeros_inside(gap, s.curve.p, lo, hi, touching=True)
+        near = mpmath.mpf(10) ** -12 * abs(_mpf(segments[-1].b) - _mpf(segments[0].a))
+        zeros = [z for z in zeros if abs(_mpf(z) - _mpf(segments[0].a)) > near]
+        there = _one_sided(s, at_start=False)
+        if (
+            s is not segments[-1]
+            and there is not None
+            and there >= level - mpmath.mpf(10) ** -40 * (1 + abs(U0))
+        ):
+            zeros.append(s.b)
+        if zeros:
+            first = min(zeros, key=lambda z: abs(_mpf(z) - _mpf(s.a)))
+            break
+    if first is None:
+        return "the mass cannot reach every point up to the end: V is not below its starting value there"
+    return (
+        f"the mass comes to rest at {p} = {shown(first)}, before the end {p} = {shown(segments[-1].b)}: V is back "
+        "at the level its energy allows there. For the time to that point give it exactly as the end"
+    )
 
 
 def _falls_away(s: _Segment) -> bool:
@@ -1361,13 +1618,14 @@ def _quadrature(
             _check_time(ctx)
             with mpmath.workdps(QUAD_DPS):
                 part, err = mpmath.mpf(0), mpmath.inf
+                first = mpmath.sqrt(chart.stop) if chart.rest else mpmath.mpf(chart.stop)
                 if not chart.cuts:
-                    part, err = mpmath.quad(integrand(chart), [0, 1], error=True, maxdegree=9)
+                    part, err = mpmath.quad(integrand(chart), [first, 1], error=True, maxdegree=9)
                 if err > QUAD_ERROR_MAX * abs(part):  # narrow features or many oscillations
                     _check_time(ctx)
                     got = adaptive_gauss(
                         integrand(chart),
-                        mpmath.mpf(0),
+                        first,
                         mpmath.mpf(1),
                         QUAD_ERROR_MAX / 2,
                         orders=(12, 18),
@@ -1471,32 +1729,40 @@ def _speed_as_written(c: _Curve) -> Any:
     return speed
 
 
-def _integrate_motion(charts: list[_Chart], t_hint: float, turning: bool) -> float | None:
-    """Arrival time of a bead released from rest: `dw/dt = v / (ds/dw)`, `dv/dt = ` the force along the curve.
+def _integrate_motion(
+    charts: list[_Chart], t_hint: float, turning: bool, start_speed: float = 0.0
+) -> float | None:
+    """Arrival time of a bead released from rest, or with a speed along the curve: `dw/dt = v / (ds/dw)`, `dv/dt = ` the force along the curve.
 
     v is the speed along the curve. It comes from the force alone (never from U0 - U) and is carried from one
     chart to the next, so it is kept through a corner. In w both rates are finite at a cusp and at a vertical
-    tangent, so the motion starts from rest itself, not from a point next to it.
+    tangent, so the motion starts from the start itself, not from a point next to it.
     """
     import numpy as np
     from scipy.integrate import solve_ivp
+    from scipy.optimize import brentq
 
-    clock, speed = 0.0, 0.0
+    clock, speed = 0.0, start_speed
+    calls = itertools.count(1)
     for k, chart in enumerate(charts):
         rates = _rates(chart)
         way = 1.0 if chart.leaving else -1.0
         goals = [*(float(w) for w in chart.cuts), 1.0]
         w = 0.0
         if not chart.leaving:
-            w, goals = 1.0, [*goals[-2::-1], 0.0]
+            w, goals = 1.0, [*goals[-2::-1], float(chart.stop)]
 
         def rhs(_t: float, y: Any, rates: Any = rates, way: float = way) -> list[float]:
+            if next(calls) % 2000 == 0:
+                _check_time(charts[0].curve.ctx)
             ds, force = rates(y[0])
             return [way * y[1] / ds, force]
 
         for goal in goals:
             _check_time(chart.curve.ctx)
-            last = turning and k == len(charts) - 1 and goal == 0.0
+            # an end this close to the point of rest is below the drift of the integration in w
+            near_rest = bool(chart.rest and 0 < chart.stop < 1e-10 and goal == float(chart.stop))
+            last = near_rest or (turning and k == len(charts) - 1 and goal == 0.0)
 
             def arrives(_t: float, y: Any, goal: float = goal) -> float:
                 return float(y[0] - goal)
@@ -1504,9 +1770,13 @@ def _integrate_motion(charts: list[_Chart], t_hint: float, turning: bool) -> flo
             def stops(_t: float, y: Any) -> float:
                 return float(y[1])
 
-            event: Any = stops if last else arrives
-            event.terminal = True
-            event.direction = -1.0 if last else way
+            arrives.terminal = stops.terminal = True  # type: ignore[attr-defined]
+            arrives.direction, stops.direction = way, -1.0  # type: ignore[attr-defined]
+            events: Any = [stops] if last else [arrives]
+            # it may stop within rounding of the end
+            close = chart.stop and goal == float(chart.stop) and not near_rest
+            if close:
+                events.append(stops)
             with np.errstate(all="ignore"):
                 sol = solve_ivp(
                     rhs,
@@ -1516,14 +1786,38 @@ def _integrate_motion(charts: list[_Chart], t_hint: float, turning: bool) -> flo
                     rtol=1e-13,
                     atol=1e-16,
                     max_step=_longest_step(rates, w, goal, speed) if chart.cuts else np.inf,
-                    events=event,
+                    events=events,
+                    dense_output=bool(close),
                 )
-            if sol.status != 1 or len(sol.t_events[0]) == 0:
+            hit = next((n for n, times in enumerate(sol.t_events) if len(times)), None)
+            if sol.status != 1 or hit is None:
                 return None
-            clock = float(sol.t_events[0][0])
-            w, speed = (float(x) for x in sol.y_events[0][0])
+            clock = float(sol.t_events[hit][0])
+            w, speed = (float(x) for x in sol.y_events[hit][0])
+            if close and hit == 1 and w < goal:  # it stopped just past the end, in the same step
+                before = float(sol.t[-2])
+                return (
+                    float(
+                        brentq(
+                            lambda t, at=goal, y=sol.sol: y(t)[0] - at,
+                            before,
+                            clock,
+                            xtol=1e-300,
+                            rtol=1e-15,
+                        )
+                    )
+                    if sol.y[0][-2] > goal
+                    else None
+                )
+            if close:
+                return clock if abs(w - goal) < 1e-14 else None
             if last and abs(w) > 1e-6:
                 return None
+            if (
+                near_rest
+            ):  # before the rest w = (|dv/dt| / (ds/dw)) t^2 / 2, t being the time still to go
+                ds, force = rates(goal)
+                return clock - math.sqrt(2 * goal * ds / -force) if force < 0 else None
             if not last and speed <= 0:
                 return None
     return clock
@@ -1547,8 +1841,11 @@ def _rates(chart: _Chart) -> Any:
     sign = -1.0 if (reach > 0) == chart.leaving else 1.0
     special = chart.singular or _real(_call(chart.dU, chart.anchor)) is None
 
+    # on a short piece a float cannot tell its points from the anchor to enough digits
+    near = math.inf if abs(reach) < 1e-2 * max(1.0, abs(start)) else 0.02
+
     def rates(w: float) -> tuple[float, float]:
-        if special and w < 0.02:
+        if special and w < near:
             with mpmath.workdps(SINGULAR_DPS):
                 x = max(abs(mpmath.mpf(w)), mpmath.mpf(10) ** -24)
                 try:
@@ -1622,14 +1919,50 @@ def _float_fn(expr: sp.Expr, p: sp.Symbol, at: float) -> Any:
 
 
 # --- actions -------------------------------------------------------------------------------------
-def _ends(ctx: _Context, start: str | None, end: str | None) -> tuple[sp.Expr, sp.Expr]:
+def _ends(c: _Curve, start: str | None, end: str | None) -> tuple[sp.Expr, sp.Expr]:
     if start is None or end is None:
         raise _Stop(
             Status.PARSE_ERROR,
             "input_incomplete",
             "the start and end values of the parameter are the user's: give both",
         )
-    return _value(ctx, start, "start value"), _value(ctx, end, "end value")
+    return _parameter_value(c, start, "start value"), _parameter_value(c, end, "end value")
+
+
+_NAMED = re.compile(r"\s*(\\?\w+|[^\W\d_])\s*=(.+)")
+_TUPLE = re.compile(r"\s*\(([^()]+,[^()]+)\)\s*")
+
+
+def _parameter_value(c: _Curve, text: str, what: str) -> sp.Expr:
+    """An end of the curve: a value of its parameter, also written `u = 0`, or as a point of a graph over a coordinate."""
+    ctx = c.ctx
+    point = _TUPLE.fullmatch(text)
+    graph = point and c.parameter in ctx.coords and point[1].count(",") == len(ctx.coords) - 1
+    if (m := _NAMED.fullmatch(text)) and _bare(m[1]) == c.parameter:
+        text = m[2]
+    elif m or (point and not graph):
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "unreadable_input",
+            f"the {what} is a value of the curve's parameter {c.parameter}, and {text.strip()} is not one: give the "
+            f"value of {c.parameter} there (a point goes in `start_point` or `end_point`)",
+        )
+    elif point:  # a graph y(x): the point (x, y) is at the parameter value x, if it is on the curve
+        given = [_value(ctx, part, what) for part in point[1].split(",")]
+        at = given[ctx.coords.index(c.parameter)]
+        with mpmath.workdps(40):
+            there = [_real(_call(_fn(e, c.p), _mpf(at))) for e in c.q]
+            wants = [_mpf(v) for v in given]
+            gap = _gap(there, wants)
+            if gap is None or gap > EXACT_END:
+                raise _Stop(
+                    Status.CONDITIONS_NOT_SATISFIED,
+                    "curve_misses_endpoint",
+                    f"the curve does not pass through the given point: at {c.parameter} = {shown(at)} it is at "
+                    f"{_shown_point(there)}, and the given point is {_shown_point(wants)}",
+                )
+        return at
+    return _value(ctx, text, what)
 
 
 def _energy_difference(c: _Curve, u0: sp.Expr, U: sp.Expr) -> str:
@@ -1678,7 +2011,7 @@ def _formulation(c: _Curve, p0: sp.Expr, p1: sp.Expr) -> str:
     return (
         "T = \\int_{" + to_latex(lo) + "}^{" + to_latex(hi) + "} "
         "\\frac{\\sqrt{" + to_latex(c.G) + "}}"
-        "{\\sqrt{" + _energy_difference(c, u0, U) + "}}\\,d" + p
+        "{\\sqrt{" + _energy_difference(c, u0 + c.ctx.start_speed**2 / 2, U) + "}}\\,d" + p
     )
 
 
@@ -1693,18 +2026,25 @@ def _action_time_integral(ctx: _Context) -> CurveMotionResult:
         )
     p0 = _symbolic_end(ctx, data.start, "start value")
     p1 = _symbolic_end(ctx, data.end, "end value")
+    v0 = ctx.start_speed
     end_symbols = sorted(
-        (p0.free_symbols | p1.free_symbols) - set(c.free) - {c.p}, key=lambda s: s.name
+        (p0.free_symbols | p1.free_symbols | v0.free_symbols) - set(c.free) - {c.p},
+        key=lambda s: s.name,
     )
     if end_symbols:
         c.free = sorted(set(c.free) | set(end_symbols), key=lambda s: s.name)
     checks: list[CurveMotionCheck] = []
+    kinetic = " + (starting speed)^2/2" if v0 != 0 else ""
+    how = "starts from rest" if v0 == 0 else f"starts with the speed {to_latex(v0)} towards the end"
     conditions = [
-        "the integrand is real on the interval: V(q(p)) < V(q(p_start)) for p strictly between "
-        "the start and the end (the mass starts from rest); at the end V(q(p_end)) <= V(q(p_start))",
+        f"the integrand is real on the interval: V(q(p)) < V(q(p_start)){kinetic} for p strictly between "
+        f"the start and the end (the mass {how}); at the end V(q(p_end)) <= V(q(p_start)){kinetic}",
         "g(q', q') > 0 on the interval (a real length element)",
-        "the start is not an equilibrium of the motion along the curve (U'(p_start) != 0)",
     ]
+    if v0 == 0:
+        conditions.append(
+            "the start is not an equilibrium of the motion along the curve (U'(p_start) != 0)"
+        )
     if not _ordered(p0, p1)[2]:
         conditions.append(
             "the bounds are written start to end; the declared assumptions do not decide which is "
@@ -1721,9 +2061,10 @@ def _action_time_integral(ctx: _Context) -> CurveMotionResult:
         )
     else:
         _check_endpoints(c, p0, p1, (p0, p1))
-        _check_segments(_segments(c, p0, p1), checks)
+        segments = _segments(c, p0, p1)
+        _check_segments(segments, checks)
         conditions += ctx.premises
-        _admissibility_only(c, p0, p1, checks)
+        _admissibility_only(segments, checks)
     return CurveMotionResult(
         status=Status.OK,
         action="time_integral",
@@ -1737,41 +2078,49 @@ def _action_time_integral(ctx: _Context) -> CurveMotionResult:
     )
 
 
-def _admissibility_only(
-    c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]
-) -> None:
-    U = _need_potential(c)
+def _admissibility_only(segments: list[_Segment], checks: list[CurveMotionCheck]) -> None:
+    ctx = segments[0].curve.ctx
+    count = max(8, ADMISSIBILITY_SAMPLES // len(segments))
     with mpmath.workdps(60):
-        p0m, p1m = _mpf(p0), _mpf(p1)
-        U_fn = _fn(U, c.p)
-        U0 = _real(_call(U_fn, p0m))
+        U0 = _one_sided(segments[0], at_start=True)
         if U0 is None:
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "speed_not_real",
                 "the potential is not real at the start",
             )
-        for k in range(1, ADMISSIBILITY_SAMPLES):
-            u = _real(_call(U_fn, p0m + (p1m - p0m) * k / ADMISSIBILITY_SAMPLES))
-            if u is None or U0 - u <= 0:
-                raise _Stop(
-                    Status.CONDITIONS_NOT_SATISFIED,
-                    "energy_not_sufficient",
-                    "released from rest at the start the mass cannot reach every point of the interval: "
-                    "V(q(p)) is not below V(q(start)) there",
-                )
-        ue = _real(_call(U_fn, p1m))
-        if ue is None or U0 - ue < -(mpmath.mpf(10) ** -40) * (1 + abs(U0)):
+        level = U0 + _mpf(ctx.start_speed) ** 2 / 2
+        levels = []
+        for s in segments:
+            f, a, b = _fn(_need_potential(s.curve), s.curve.p), _mpf(s.a), _mpf(s.b)
+            levels += [_real(_call(f, a + (b - a) * k / count)) for k in range(1, count)]
+        breaks = [_one_sided(s, at_start=False) for s in segments[:-1]]
+        ue = _one_sided(segments[-1], at_start=False)
+        if ue is None or None in levels or None in breaks:
+            raise _Stop(
+                Status.CONDITIONS_NOT_SATISFIED,
+                "speed_not_real",
+                "the potential is not real at a sample point of the curve",
+            )
+        tol = mpmath.mpf(10) ** -40 * (1 + abs(U0))
+        if (
+            any(u >= level for u in levels)
+            or any(u >= level - tol for u in breaks)
+            or ue > level + tol
+        ):
+            back = ctx.start_speed == 0 and levels[0] > U0
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "energy_not_sufficient",
-                "the end is higher than the start in the potential: the mass cannot get there from rest",
+                _why_not_there(segments, U0, level, levels, bool(back)),
             )
     checks.append(
         CurveMotionCheck(
             name="energy_admissible",
             passed=True,
-            detail="V(q(p)) is below V(q(start)) at every sampled interior point",
+            detail="V(q(p)) is below V(q(start))"
+            + (" + (starting speed)^2/2" if ctx.start_speed != 0 else "")
+            + " at every sampled interior point",
         )
     )
 
@@ -1783,7 +2132,7 @@ def _metric_note(ctx: _Context) -> str:
 def _action_time(ctx: _Context) -> CurveMotionResult:
     data = ctx.data
     c = _build(ctx, data.parameter, data.curve, True)
-    p0, p1 = _ends(ctx, data.start, data.end)
+    p0, p1 = _ends(c, data.start, data.end)
     _check_endpoints(c, p0, p1, (p0, p1))
     checks: list[CurveMotionCheck] = []
     t = _time(c, p0, p1, checks)
@@ -1796,9 +2145,67 @@ def _action_time(ctx: _Context) -> CurveMotionResult:
         times=[TimeEntry(start=to_latex(p0), value=_digits(t.value, 20))],
         conditions=list(ctx.premises),
         checks=checks,
-        message="Descent time from rest, checked numerically by two legs "
+        message=(
+            "Descent time from rest"
+            if ctx.start_speed == 0
+            else "Travel time with the given starting speed"
+        )
+        + ", checked numerically by two legs "
         "(quadrature of the formulation and the integrated equation of motion).",
     )
+
+
+def _lowest_end(c: _Curve, end: sp.Expr, typed: str, starts: list[sp.Expr]) -> tuple[sp.Expr, str]:
+    """The end of an isochrony question, and what to say when it is not the lowest point of the curve.
+
+    An end typed as a decimal is the lowest point when that point lies within half a unit of its last digit (`3.14159`
+    for pi): times to a point next to the lowest one differ from start to start however good the curve is."""
+    ctx = c.ctx
+    if c.free or any(s == end for s in starts):
+        return end, ""  # refused by the timing, with its own message
+    U = _need_potential(c)
+    slope = sp.diff(U, c.p)
+    reach = sp.Integer(0)
+    for m in _DECIMAL.finditer(typed):
+        half = Decimal(5).scaleb(int(Decimal(m[0]).as_tuple().exponent) - 1)
+        moved = [
+            _parameter_value(c, typed[: m.start()] + format(v, "f") + typed[m.end() :], "end value")
+            for v in (Decimal(m[0]) - half, Decimal(m[0]) + half)
+        ]
+        reach += max(abs(v - end) for v in moved)
+    far = min(abs(s - end) for s in starts)
+    with mpmath.workdps(60):
+        at = _real(_call(_fn(slope, c.p), _mpf(end)))
+        size = max((abs(_real(_call(_fn(slope, c.p), _mpf(s))) or 0) for s in starts), default=0)
+        if at is not None and abs(at) <= mpmath.mpf(10) ** -40 * (1 + size):
+            return end, ""
+        lowest = None
+        if reach > 0 and bool(reach < far):
+            curvature = _fn(sp.diff(slope, c.p), c.p)
+            found = [
+                z
+                for z in zeros_inside(slope, c.p, end - reach, end + reach)
+                if (_real(_call(curvature, _mpf(z))) or 0) > 0
+            ]
+            lowest = found[0] if len(found) == 1 else None
+    if lowest is None:
+        return end, (
+            f" The end {c.p} = {shown(end)} is not the lowest point of the curve (there is still a force along the "
+            "curve there), and only times to the lowest point can be equal."
+        )
+    exact = _as_multiple_of_pi(lowest)
+    _note(
+        ctx,
+        f"end read as the lowest point {c.p} = {shown(lowest) if exact is None else exact}: the typed end "
+        f"{typed.strip()} is that point rounded",
+    )
+    return (lowest if exact is None else exact), ""
+
+
+def _as_multiple_of_pi(x: sp.Expr) -> sp.Expr | None:
+    """A simple fraction of pi equal to x to 60 digits, for display and exact arithmetic."""
+    guess = sp.Rational(str(sp.N(x / sp.pi, 40))).limit_denominator(60) * sp.pi
+    return guess if guess != 0 and abs(sp.N(guess - x, 80)) < sp.Rational(1, 10**60) else None
 
 
 def _action_isochrony(ctx: _Context) -> CurveMotionResult:
@@ -1806,9 +2213,9 @@ def _action_isochrony(ctx: _Context) -> CurveMotionResult:
     c = _build(ctx, data.parameter, data.curve, True)
     if data.end is None:
         raise _Stop(Status.PARSE_ERROR, "input_incomplete", "the end value (the user's) is needed")
-    end = _value(ctx, data.end, "end value")
+    end = _parameter_value(c, data.end, "end value")
     if data.starts:
-        starts = [_value(ctx, s, "start value") for s in data.starts]
+        starts = [_parameter_value(c, s, "start value") for s in data.starts]
     elif len(data.start_range) == 2 and data.count:
         lo = _value(ctx, data.start_range[0], "start range limit")
         hi = _value(ctx, data.start_range[1], "start range limit")
@@ -1821,6 +2228,7 @@ def _action_isochrony(ctx: _Context) -> CurveMotionResult:
         )
     if len(starts) < 2:
         raise _Stop(Status.PARSE_ERROR, "input_incomplete", "at least two start values are needed")
+    end, off = _lowest_end(c, end, data.end, starts)
     entries: list[TimeEntry] = []
     checks: list[CurveMotionCheck] = []
     values: list[Any] = []
@@ -1853,13 +2261,13 @@ def _action_isochrony(ctx: _Context) -> CurveMotionResult:
         verdict = "not_isochronous"
         message = (
             f"The times differ: relative spread {spread:.3e}, from {_digits(tmin, 10)} to "
-            f"{_digits(tmax, 10)}. This curve is not isochronous for these starts and this end."
+            f"{_digits(tmax, 10)}. This curve is not isochronous for these starts and this end.{off}"
         )
     else:
         verdict = "undecided"
         message = (
             f"The relative spread {spread:.3e} is between the two thresholds "
-            f"({ISOCHRONOUS_BELOW:.0e} and {NOT_ISOCHRONOUS_ABOVE:.0e}): undecided."
+            f"({ISOCHRONOUS_BELOW:.0e} and {NOT_ISOCHRONOUS_ABOVE:.0e}): undecided.{off}"
         )
     symbolic = (
         "not_run"
@@ -1888,7 +2296,7 @@ def _symbolic_isochrony(
     U = _need_potential(c)
     a = sp.Symbol("a_start", positive=True)
     try:
-        with stop_at(min(c.ctx.deadline, time.monotonic() + 6.0)):
+        with stop_at(min(c.ctx.deadline, time.monotonic() + SYMBOLIC_SECONDS)):
             u0 = U.xreplace({c.p: a})
             integrand = sp.sqrt(c.G) / sp.sqrt(2 * (u0 - U))
             lo, hi = (end, a) if bool(end < min(starts)) else (a, end)
@@ -1963,16 +2371,80 @@ def _check_shared_ends(
     return worst[0], worst[1]
 
 
+def _labelled(curves: list[CurveSpec]) -> list[CurveSpec]:
+    """Every candidate with a name of its own: a missing or repeated label gets its number."""
+    names = [spec.label.strip() or f"curve {k}" for k, spec in enumerate(curves, 1)]
+    return [
+        spec.model_copy(
+            update={
+                "label": name if names.count(name) == 1 else f"{name} ({names[:k].count(name) + 1})"
+            }
+        )
+        for k, (spec, name) in enumerate(zip(curves, names, strict=True))
+    ]
+
+
+_Built = tuple[CurveSpec, _Curve, sp.Expr, sp.Expr]
+
+
+def _same_direction(ctx: _Context, built: list[_Built]) -> list[_Built]:
+    """A candidate given from the common end to the common start is timed the other way round, and a note says so."""
+    points = [_end_points(c, (p0, p1)) for _, c, p0, p1 in built]
+    with mpmath.workdps(40):
+        span = _gap(*points[0])
+        if span is None or span == 0:
+            return built
+
+        def backwards(k: int) -> bool:
+            crossed = [_gap(points[0][side], points[k][1 - side]) for side in (0, 1)]
+            return all(g is not None and g <= ROUNDING_SHARE * span for g in crossed)
+
+        turned = {k for k in range(1, len(built)) if backwards(k)}
+        # the first candidate sets the direction, unless from its start the mass would have to climb
+        _, c, p0, p1 = built[0]
+        first, last = (
+            (_real(_call(_fn(_need_potential(c), c.p), _mpf(p))) for p in (p0, p1))
+            if not (c.free)
+            else (None, None)
+        )
+        if (
+            turned
+            and first is not None
+            and last is not None
+            and first < last
+            and ctx.start_speed == 0
+        ):
+            turned = {k for k in range(len(built)) if k not in turned}
+    out = []
+    for k, (spec, c, p0, p1) in enumerate(built):
+        if k in turned:
+            _note(
+                ctx,
+                f"{spec.label!r} was given backwards, from the end of the others to their start: it is timed from "
+                f"{c.p} = {shown(p1)} to {c.p} = {shown(p0)}",
+            )
+            spec, p0, p1 = spec.model_copy(update={"start": spec.end, "end": spec.start}), p1, p0
+        out.append((spec, c, p0, p1))
+    return out
+
+
 def _action_compare(ctx: _Context) -> CurveMotionResult:
     data = ctx.data
     if len(data.curves) < 2:
         raise _Stop(Status.PARSE_ERROR, "input_incomplete", "give at least two candidate curves")
     built: list[tuple[CurveSpec, _Curve, sp.Expr, sp.Expr]] = []
-    for spec in data.curves:
+    for spec in _labelled(data.curves):
         with _naming(spec.label):
+            ctx.label = spec.label
             c = _build(ctx, spec.parameter or data.parameter, spec.curve, True)
-            p0, p1 = _value(ctx, spec.start, "start value"), _value(ctx, spec.end, "end value")
+            p0, p1 = _ends(c, spec.start, spec.end)
         built.append((spec, c, p0, p1))
+    ctx.label = ""
+    built = _same_direction(ctx, built)
+    if data.start_point or data.end_point:
+        spec, c, p0, p1 = built[0]
+        with _naming(spec.label):
+            _check_endpoints(c, p0, p1, (p0, p1))
     blur = _check_shared_ends(ctx, built)
     entries: list[tuple[Any, TimeEntry]] = []
     checks: list[CurveMotionCheck] = []
@@ -2000,6 +2472,22 @@ def _action_compare(ctx: _Context) -> CurveMotionResult:
     at_rest = [blur[0], *([blur[1]] if turning else [])]
     unsure = max(10 * blur[1], *(math.sqrt(b) for b in at_rest))
     lead = float((entries[1][0] - entries[0][0]) / entries[1][0])
+    if lead <= AGREE_TOL and not unsure:
+        tied = [e.label for t, e in entries if float((t - entries[0][0]) / t) <= AGREE_TOL]
+        return CurveMotionResult(
+            status=Status.OK,
+            action="compare",
+            result_kind="verdict",
+            verdict="equal_within_the_check",
+            metric_note=_metric_note(ctx),
+            times=[e for _, e in entries],
+            conditions=list(ctx.premises),
+            checks=checks,
+            message=f"The times of {', '.join(repr(n) for n in tied)} are equal to the accuracy of the check (relative "
+            f"difference below {AGREE_TOL:.0e}): none of them is shown to be faster than the other"
+            + ("s" if len(tied) > 2 else "")
+            + (". The remaining candidates are slower." if len(tied) < len(entries) else "."),
+        )
     if unsure and lead <= unsure:
         return CurveMotionResult(
             status=Status.OK,
@@ -2030,7 +2518,7 @@ def _action_compare(ctx: _Context) -> CurveMotionResult:
 def _action_arc_length(ctx: _Context) -> CurveMotionResult:
     data = ctx.data
     c = _build(ctx, data.parameter, data.curve, False)
-    p0, p1 = _ends(ctx, data.start, data.end)
+    p0, p1 = _ends(c, data.start, data.end)
     _check_endpoints(c, p0, p1, (p0, p1))
     lo, hi = (p0, p1) if bool(p0 < p1) else (p1, p0)
     checks: list[CurveMotionCheck] = []
@@ -2162,13 +2650,35 @@ _ACTIONS = {
 }
 
 
+def _unused(ctx: _Context) -> list[str]:
+    return [n for n in ctx.values if n not in ctx.seen]
+
+
+def _refuse_unused(ctx: _Context, result: CurveMotionResult) -> CurveMotionResult:
+    """A number the user gave and nothing used is a condition the result would silently leave out."""
+    unused = _unused(ctx)
+    if masses := [n for n in unused if n in MASS_NAMES]:
+        ctx.notes.append(
+            f"the mass {', '.join(masses)} is not used: V is read per unit mass and contains none, and without friction "
+            "the time does not depend on it"
+        )
+    if rest := [n for n in unused if n not in MASS_NAMES]:
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "value_unused",
+            f"a value was given that nothing uses, so nothing is shown. {argument_hint(rest)}. Give the condition "
+            "in its own field, or leave the value out",
+        )
+    return result
+
+
 def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
     started = time.monotonic()
     deadline = started + TIME_SHARE * limits.timeout_seconds
     ctx: _Context | None = None
     try:
         ctx = _context(data, limits, deadline)
-        result = _ACTIONS[data.action](ctx)
+        result = _refuse_unused(ctx, _ACTIONS[data.action](ctx))
     except _Stop as stop:
         result = CurveMotionResult(
             status=stop.status, action=data.action, reason=stop.reason, message=stop.message
@@ -2224,8 +2734,10 @@ def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
             message=str(exc),
         )
     if ctx is not None:
-        result.notes = [
-            n for n in ctx.notes if n.startswith((PARAMETER_NOTE, MASS_NOTE, ENDS_NOTE))
-        ]
+        result.notes = [n for n in dict.fromkeys(ctx.notes) if n != EUCLIDEAN_NOTE]
+        if result.reason in ("energy_not_sufficient", "start_is_equilibrium", "time_diverges") and (
+            unused := _unused(ctx)
+        ):
+            result.message += f". Also: {argument_hint(unused)}"
     result.duration_ms = int((time.monotonic() - started) * 1000)
     return result

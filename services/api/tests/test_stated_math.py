@@ -218,6 +218,49 @@ def test_another_curve_stays_labelled(ctx: ToolContext, sent: dict[str, Any], sa
     assert any(m.startswith("y = ") for m in mine) or any(m.startswith("x = ") for m in mine)
 
 
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("0.5", "a wire of length 50 cm"),
+        ("0.5", r"$R = 50\,\text{cm}$"),
+        ("1500", "1.5 km away"),
+        ("pi/6", "released from 30°"),
+        (r"\pi/4", r"at $45^\circ$"),
+        ("0.5236", "an angle of 30 degrees"),
+        ("0.25", "mass 250 grams"),
+    ],
+)
+def test_a_quantity_in_another_unit_is_stated(text: str, said: str) -> None:
+    assert states_number(text, [said])
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("0.05", "a wire of length 50 cm"),
+        ("0.500001", "a wire of length 50 cm"),
+        ("pi/3", "released from 30°"),
+        ("-pi/6", "released from 30°"),
+        ("0.5237", "an angle of 30 degrees"),
+        ("9.8", "9.81 m/s^2"),
+        ("0.02", "2 cm^2"),
+    ],
+)
+def test_another_quantity_is_not_stated(text: str, said: str) -> None:
+    assert not states_number(text, [said])
+
+
+def test_a_radius_in_centimetres_and_a_start_at_the_origin_are_the_users(ctx: ToolContext) -> None:
+    said = "bead from the origin on x=R(t-sin t), y=-R(1-cos t), R = 50 cm, down to t = 2, g=9.81"
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    half = _path("0.5*(u - sin(u))", "-0.5*(1 - cos(u))", "2")
+    assert curve_provenance(CurveMotionArgs(**half), chat) == ("user", [])
+    other = _path("0.05*(u - sin(u))", "-0.05*(1 - cos(u))", "2")
+    assert curve_provenance(CurveMotionArgs(**other), chat)[0] == "assistant"
+    late = {**half, "start": "1.5"}
+    assert "start = 1.5" in curve_provenance(CurveMotionArgs(**late), chat)[1]
+
+
 def test_a_plain_gravity_run_asks_for_no_confirmation(ctx: ToolContext) -> None:
     said = "How long does a bead take down the wire y = -x from (0,0) to (1,-1)? g = 9.81"
     chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])

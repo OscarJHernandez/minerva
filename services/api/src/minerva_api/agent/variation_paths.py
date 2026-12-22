@@ -1,4 +1,5 @@
-"""The action of a functional along paths the user gives: the arguments of `variation` action `evaluate`.
+"""Paths the user gives to `variation`: their action (`evaluate`), or whether they satisfy the Euler-Lagrange
+equations (`first`, `first_integrals`).
 
 The paths, the bounds and the parameter values are the user's. The model may pass them on; whatever no message of
 the user states is labelled "assumed by the assistant" on the card and in the tool text (a label, never a refusal;
@@ -32,9 +33,15 @@ class VariationPathArg(BaseModel):
     )
 
 
+def takes_paths(args: VariationArgs) -> bool:
+    return args.action == "evaluate" or (
+        args.action in ("first", "first_integrals") and bool(args.paths)
+    )
+
+
 def path_payload(args: VariationArgs) -> dict[str, Any]:
     """`values` and `paths` for the engine; empty for every action the model's numbers have no part in."""
-    if args.action != "evaluate":
+    if not takes_paths(args):
         return {"values": {}, "paths": []}
     return {
         "values": {k: str(v) for k, v in args.values.items()},
@@ -44,7 +51,7 @@ def path_payload(args: VariationArgs) -> dict[str, Any]:
 
 def path_provenance(args: VariationArgs, ctx: ToolContext) -> tuple[str, list[str]]:
     """`user`, `assistant` or `assistant_delegated`, and the bounds, values and paths no user message states."""
-    if args.action != "evaluate" or ctx.user_messages is None:
+    if not takes_paths(args) or ctx.user_messages is None:
         return "user", []
     numbers = [(f"{k} = {v}", str(v)) for k, v in args.values.items()]
     numbers += [

@@ -106,6 +106,11 @@ has them in its own form. Missing values are asked for (`conditions_not_satisfie
   arbitrary paths. First-order integrands only (`first_integrals_higher_order`); an empty list means "none of the
   two kinds searched", never "none exists". Where the integrand is not real near zero the numerical paths are
   shifted by a constant (stated in the result).
+* **The user's own path** (`first`, `first_integrals` with `paths` and `values`): each Euler-Lagrange residual and first
+  integral is evaluated along the path, piece by piece, at 60 digits. A residual is used only if a second evaluation
+  (numerical derivatives of the momenta along the path) agrees. The verdict is `stationary`, `not_stationary` or
+  `undecided`; a momentum that jumps at a corner makes a path not stationary. It concerns the path given and
+  variations that vanish at its ends: no other path is stated, and stationary never means minimum.
 * **Constraints** (`first`, `second`, `first_integrals`, `analyze`): `integral_constraints` (`∫G dt`, constant
   multiplier) and `pointwise_constraints` (holonomic `g(x, t) = 0`, multiplier function `λ(t)`, which becomes one
   more unknown whose Euler-Lagrange equation is the constraint). Minerva forms `L + Σ λ_k G_k + Σ λ_j(t) g_j`,

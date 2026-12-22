@@ -17,32 +17,48 @@ integrand with the outer derivative taken numerically. The symbolic zero test is
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import mpmath as mp
 import sympy as sp
 
-from ..errors import LimitError, ParseError
+from ..errors import LimitError, ParseError, UnsupportedInput
 from ..models import Status
-from .firstvar import first_variation
+from .along import describe, paths_along
+from .firstvar import FirstVariationData, first_variation
 from .models import (
+    ALONG_STATEMENT,
     Diagnostics,
     FirstIntegral,
     IntegralCheckOut,
+    PathAlong,
     VariationInput,
     VariationReport,
 )
+from .numeric_setup import MissingValues
 from .reasons import UnsupportedReason
 from .setup import Problem
-from .verify import VariationForm, check_first_variation, regular_numerics
+from .verify import (
+    OFFSETS,
+    VariationForm,
+    check_first_variation,
+    quadrature_error,
+    regular_numerics,
+)
 
 TOLERANCE = 1e-12
-OFFSETS = (0.0, 3.0, -3.0)
 NONE_FOUND = (
     "none of the two kinds searched (the energy integral of an integrand free of the variable, "
     "and the momentum of a function absent from the integrand); this does not say that no "
     "first integral exists"
+)
+
+
+TRIVIAL = (
+    "The energy integral H is identically zero for every path, stationary or not: the integrand is homogeneous of "
+    "degree one in the derivatives (it does not depend on how the path is parametrised). H = 0 therefore says "
+    "nothing about a path; the momenta and the Euler-Lagrange equations do."
 )
 
 
@@ -143,6 +159,66 @@ def _symbolic_zero(
         return None
 
 
+def _verified_offset(
+    problem: Problem, derived: FirstVariationData, deadline: float, tries: slice = slice(None)
+) -> tuple[float | None, bool]:
+    """The shift of the random path at which the derived variation passed, and whether anything disagreed."""
+    form = VariationForm.of(derived)
+    # Where the integrand is not real near zero (1/sqrt(y)) the path is shifted by a constant.
+    # The most accurate action first; one that is not regular is known to be inconclusive and costs no comparison.
+    errors = {offset: quadrature_error(problem, offset) for offset in OFFSETS}
+    regular = [(e, k) for k, e in enumerate(errors.values()) if e is not None]
+    for offset in [OFFSETS[k] for _, k in sorted(regular)][tries]:
+        try:
+            check = check_first_variation(problem, form, deadline=deadline, offset=offset)
+        except (ArithmeticError, ValueError, ParseError, UnsupportedInput):
+            continue
+        if check.verdict == "failed":
+            return None, True
+        if check.passed:
+            return offset, False
+    return None, False
+
+
+def _free_ends(problem: Problem) -> Problem:
+    taken = {s.name for s in (*problem.parameters, *problem.lagrangian.free_symbols)} | set(
+        problem.jets.names
+    )
+    low, high = (next(n for n in (c, f"{c}_0", f"{c}_1") if n not in taken) for c in "ab")
+    lower, upper = sp.Symbol(low, real=True), sp.Symbol(high, real=True)
+    return replace(
+        problem,
+        lower=lower,
+        upper=upper,
+        parameters=(*problem.parameters, lower, upper),
+        lower_term=sp.S.Zero,
+        upper_term=sp.S.Zero,
+    )
+
+
+def judge_paths(
+    problem: Problem,
+    data: VariationInput,
+    derived: FirstVariationData,
+    integrals: list[tuple[str, sp.Expr]],
+    deadline: float,
+    notes: list[str],
+) -> list[PathAlong] | None:
+    """The user's paths against the verified expressions; None without paths, or with a note when a number is missing."""
+    if not data.paths:
+        return None
+    try:
+        along = paths_along(problem, data, derived, integrals, deadline)
+        for path in along:
+            notes.extend(describe(path))
+        if along:
+            notes.append(ALONG_STATEMENT)
+        return along
+    except (MissingValues, ParseError) as exc:
+        notes.append(f"The path was not tested. {exc}")
+        return None
+
+
 def first_integrals(problem: Problem, data: VariationInput, deadline: float) -> VariationReport:
     jets = problem.jets
     if max(jets.orders) > 1:
@@ -160,19 +236,19 @@ def first_integrals(problem: Problem, data: VariationInput, deadline: float) -> 
             "no energy or momentum to form: " + NONE_FOUND + ".",
         )
     derived = first_variation(problem)
-    form = VariationForm.of(derived)
-    # Where the integrand is not real near zero (1/sqrt(y)) the path is shifted by a constant.
-    chosen: float | None = None
-    for offset in OFFSETS:
-        try:
-            check = check_first_variation(problem, form, deadline=deadline, offset=offset)
-        except (ArithmeticError, ValueError, ParseError):
-            continue
-        if check.verdict == "failed":
-            break
-        if check.passed:
-            chosen = offset
-            break
+    checked = problem
+    best = slice(1) if problem.bounds_numeric else slice(None)
+    chosen, failed = _verified_offset(problem, derived, deadline, best)
+    if chosen is None and not failed and problem.bounds_numeric:
+        # No boundary term is shown here and the Euler-Lagrange expressions do not contain the bounds, so where the
+        # integrand is singular at the user's bounds the same expressions are checked on an interval of its own.
+        checked = _free_ends(problem)
+        generic = first_variation(checked)
+        if generic.euler == derived.euler:
+            chosen, failed = _verified_offset(checked, generic, deadline)
+        if chosen is None and not failed:
+            checked = problem
+            chosen, failed = _verified_offset(problem, derived, deadline, slice(1, None))
     if chosen is None:
         return VariationReport(
             status=Status.NOT_VERIFIED,
@@ -181,9 +257,14 @@ def first_integrals(problem: Problem, data: VariationInput, deadline: float) -> 
             "verified against finite differences of the action, so nothing is shown.",
         )
     results: list[FirstIntegral] = []
+    tested: list[tuple[str, sp.Expr]] = []
+    trivial = False
     t = problem.variable.name
     for kind, function, candidate in _candidates(problem):
-        leg = check_first_integral(problem, candidate, kind, function, offset=chosen)
+        if kind == "beltrami" and sp.simplify(candidate) == 0:
+            trivial = True
+            continue
+        leg = check_first_integral(checked, candidate, kind, function, offset=chosen)
         if not leg.passed:
             return VariationReport(
                 status=Status.NOT_VERIFIED,
@@ -192,6 +273,8 @@ def first_integrals(problem: Problem, data: VariationInput, deadline: float) -> 
                 "so it is not shown.",
             )
         symbolic = _symbolic_zero(problem, candidate, kind, function, derived.euler)
+        name = "H" if function is None else f"p_{jets.names[function]}"
+        tested.append((name, candidate))
         out = IntegralCheckOut(
             passed=True,
             points=leg.points,
@@ -241,10 +324,14 @@ def first_integrals(problem: Problem, data: VariationInput, deadline: float) -> 
             f"{chosen:+.0f} (the integrand is not real on paths near 0); a measurement at those "
             "paths, not a statement about the region where the integrand is defined."
         )
+    if trivial:
+        notes.append(TRIVIAL)
     message = (
         f"{len(results)} first integral(s) found, each constant along every solution of the "
         "Euler-Lagrange equations (not along arbitrary paths)."
         if results
+        else "No first integral that says anything about a path was found; see the notes."
+        if trivial
         else "No first integral: " + NONE_FOUND + "."
     )
     return VariationReport(
@@ -253,5 +340,6 @@ def first_integrals(problem: Problem, data: VariationInput, deadline: float) -> 
         first_integrals=results,
         message=message,
         notes=notes,
+        along=judge_paths(problem, data, derived, tested, deadline, notes),
         diagnostics=Diagnostics(),
     )

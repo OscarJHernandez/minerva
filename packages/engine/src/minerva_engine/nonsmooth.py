@@ -129,6 +129,8 @@ def zeros_inside(
     with mpmath.workdps(30):
         step = (hi - lo) / SCAN
         xs = [lo + step * k for k in range(SCAN + 1)]
+        near_ends = [step * mpmath.mpf(10) ** -k for k in range(1, 21)]  # a zero just inside an end
+        xs += [x for d in near_ends for x in (lo + d, hi - d)]
         xs = sorted({*xs, *narrow_points(expr, p, lo, hi)})
         vals = [f(x) for x in xs]
         size = max((abs(v) for v in vals if v is not None), default=mpmath.mpf(0))
@@ -141,26 +143,34 @@ def zeros_inside(
         if a is None or b is None:
             continue
         if abs(a) <= tiny:
-            if k:
-                found.append(_refine(f, xs[k - 1], xs[k + 1]) or xs[k])
+            near = [_refine(f, xs[k - 1], xs[k + 1]), xs[k]] if k else []
+            exact = [x for x in near if x is not None and _vanishes(f, x, size)]
+            if exact:
+                found.append(exact[0])
+                continue
         elif abs(b) > tiny and a * b < 0:
             root = _refine(f, xs[k], xs[k + 1])
             if root is not None:
                 found.append(root)
-        elif slope is not None and k and abs(a) <= abs(b):
+            continue
+        if slope is not None and k and abs(a) <= abs(b):
             before = vals[k - 1]
             if before is None or abs(before) < abs(a) or before * a < 0:
                 continue
             root = _refine(slope, xs[k - 1], xs[k + 1])
-            if root is not None:
-                with mpmath.workdps(ROOT_DPS):
-                    there = f(root)
-                    if there is not None and abs(there) <= size * mpmath.mpf(10) ** -60:
-                        found.append(root)
+            if root is not None and _vanishes(f, root, size):
+                found.append(root)
     edge = (hi - lo) * mpmath.mpf(10) ** -25
     return [
         sp.Float(mpmath.nstr(r, ROOT_DPS), ROOT_DPS) for r in found if lo + edge < r < hi - edge
     ]
+
+
+def _vanishes(f: Callable[[Any], Any], x: Any, size: Any) -> bool:
+    """Zero there, and not only close to a zero next door."""
+    with mpmath.workdps(ROOT_DPS):
+        there = f(x)
+        return there is not None and abs(there) <= size * mpmath.mpf(10) ** -60
 
 
 def narrow_points(expr: sp.Expr, p: sp.Symbol, lo: Any, hi: Any) -> list[Any]:
@@ -367,6 +377,19 @@ def differs(
             seen = [f(lo + (hi - lo) * k / 8) for k in range(1, 8)]
             size = max([size, *(abs(v) for v in seen if v is not None)])
     return bool(abs(a - b) > tol * size)
+
+
+def uncovered_breaks(
+    exprs: Sequence[sp.Expr], pieces: Sequence[Piece], p: sp.Symbol
+) -> list[sp.Expr]:
+    """Break points where the path as written has no value (`x < 1/2`, `x > 1/2`), though the pieces meet there."""
+    piecewise = [real_function(e, p) for e in exprs if e.has(sp.Piecewise)]
+    with mpmath.workdps(ROOT_DPS):
+        return [
+            piece.upper
+            for piece in pieces[:-1]
+            if any(f(number(piece.upper)) is None for f in piecewise)
+        ]
 
 
 def agrees_with_original(

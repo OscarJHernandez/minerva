@@ -390,3 +390,25 @@ def test_missing_and_infinite_bounds_say_what_to_give(bounds: dict[str, Any], wo
     integrand = r"\dot{x}^2" if bounds.get("format") == "latex" else KINETIC
     report = run(integrand, {"x": "t"}, **bounds)
     assert report.evaluation is None and words in report.message
+
+
+@pytest.mark.parametrize("upper", ["1", "1.9", "2"])
+def test_a_slope_that_cancels_two_singular_terms(upper: str) -> None:
+    """The cycloid as x(y): its slope sqrt(y/(2 - y)) is a difference of terms singular at both ends."""
+    path = {"x": "acos(1-y)-sqrt(2*y-y**2)"}
+    r = run("sqrt((1+x_dot**2)/(2*g*y))", path, variable="y", upper=upper, values={"g": "9.81"})
+    assert r.status is Status.OK, r.message
+    expected = mp.acos(1 - mp.mpf(upper)) / mp.sqrt(mp.mpf("9.81"))
+    assert abs(mp.mpf(r.evaluation.trials[0].action) - expected) < mp.mpf("1e-10")
+
+
+def test_cancelling_never_hides_a_pole_inside() -> None:
+    r = run("x_dot**2", {"x": "acos(1-y)-sqrt(2*y-y**2)+1/(y-1/3)"}, variable="y", upper="1")
+    assert r.status is not Status.OK
+
+
+def test_a_point_no_piece_covers_uses_the_limits_and_says_so() -> None:
+    r = run("x_dot**2", {"x": "Piecewise((t, t < 1/2), (1 - t, t > 1/2))"})
+    assert r.status is Status.OK, r.message
+    assert abs(mp.mpf(r.evaluation.trials[0].action) - 1) < mp.mpf("1e-12")
+    assert any("no piece covers" in n for n in [*r.evaluation.notes, *r.notes])

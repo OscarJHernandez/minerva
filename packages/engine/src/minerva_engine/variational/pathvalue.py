@@ -93,6 +93,10 @@ def path_action(
             f"{names[k]} jumps at {t} = {ns.shown(where)}{_sides(before, after)}: the action is not "
             "defined for a path that is not continuous"
         )
+    notes += [
+        f"no piece covers {t} = {ns.shown(x)}; both sides have the same limit there, which was used"
+        for x in ns.uncovered_breaks(expressions, pieces, t)
+    ]
     tables = [_table(piece, t, orders) for piece in pieces]
     _corners(pieces, tables, t, names, orders, notes)
     _confirm_derivatives(expressions, pieces, tables, t)

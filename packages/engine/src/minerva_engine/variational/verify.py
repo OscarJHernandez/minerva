@@ -26,7 +26,7 @@ import mpmath as mp
 import sympy as sp
 from sympy.calculus.euler import euler_equations
 
-from ..errors import LimitError, ParseError
+from ..errors import LimitError, ParseError, UnsupportedInput
 from . import polypath
 from .firstvar import FirstVariationData, Stage
 from .jets import apply_standins
@@ -149,6 +149,47 @@ def regular_numerics(problem: Problem, seed: int) -> Numerics:
     return first or Numerics(problem, seed)
 
 
+OFFSETS = (0.0, 3.0, -3.0)  # a path near zero, then one entirely above and one entirely below it
+
+
+def regular_path(
+    num: Numerics, offset: float | None = None, *, accuracy: mp.mpf = REGULAR_QUADRATURE
+) -> JetField:
+    """A random path along which the integrand is regular on the interval of `num`.
+
+    The user's numeric bounds are never replaced, so a path that crosses zero makes `1/sqrt(y)` singular there and
+    every comparison inconclusive; the same path moved off zero (`OFFSETS`) tests the same claim. An `offset` given
+    by the caller is used as it is, and if none is regular the first path stays (and stays inconclusive).
+    """
+    base = num.random_path(2 * max(num.jets.orders) + 2, offset=offset or 0.0)
+    first = num.field(base)
+    if offset is not None:
+        return first
+    for shift in OFFSETS:
+        path = num.field(num.moved(base, shift)) if shift else first
+        try:
+            value, error = action_value(num, path)
+        except (ArithmeticError, ValueError, LimitError, ParseError):
+            continue
+        if mp.isfinite(abs(value)) and error <= accuracy * (1 + abs(value)):
+            return path
+    return first
+
+
+def quadrature_error(problem: Problem, offset: float, seed: int = 20260301) -> mp.mpf | None:
+    """The relative quadrature error of the action on the path `check_first_variation` uses at this offset, None
+    where the action is not regular. Errors below what any comparison notices are reported as equal."""
+    num = regular_numerics(problem, seed)
+    try:
+        value, error = action_value(num, regular_path(num, offset))
+    except (ArithmeticError, ValueError, LimitError, ParseError):
+        return None
+    relative = error / (1 + abs(value))
+    if not mp.isfinite(relative) or relative > REGULAR_QUADRATURE:
+        return None
+    return max(relative, mp.mpf("1e-22"))
+
+
 def action_value(
     num: Numerics, path: JetField, breaks: list[mp.mpf] | None = None
 ) -> tuple[Any, mp.mpf]:
@@ -193,6 +234,11 @@ def claimed_variation(
     value = integral.value
     for (end, i, j), coefficient in candidate.boundary.items():
         point = num.lower if end == "lower" else num.upper
+        if coefficient.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
+            raise UnsupportedInput(
+                f"the boundary term at the {end} end is not finite: the integrand is singular at that bound, so the "
+                "first variation has no value there (`first_integrals` needs no boundary term)"
+            )
         values = num.jet_values(point, path, eta)
         piece = num.compile(coefficient)(values) * values[jets.eta[i][j]]
         value += piece
@@ -267,15 +313,15 @@ def check_first_variation(
     seed: int = 20260301,
     deadline: float | None = None,
     comparisons: int = 4,
-    offset: float = 0.0,
+    offset: float | None = None,
 ) -> VariationCheck:
     """Compare a claimed first variation with finite differences of the action itself.
 
-    `offset` shifts the random path by a constant, for integrands that are not real near zero.
+    `offset` moves the random path off zero (`regular_path` chooses it when it is not given).
     """
     num = regular_numerics(problem, seed)
     jets = num.jets
-    path = num.field(num.random_path(2 * max(jets.orders) + 2, offset=offset))
+    path = regular_path(num, offset)
     plan: list[tuple[str, int | None]] = [("bubble", None), ("generic", None)]
     plan += [("bubble", None), ("generic", None)][: max(0, comparisons - 2)]
     if jets.count > 1:
