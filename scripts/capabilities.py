@@ -1639,6 +1639,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         from minerva_engine import PdeInput
 
         report = engine.pde(PdeInput(**request))
+    elif spec["op"] == "perturbation_series":
+        from minerva_engine.perturbation_series import PerturbationSeriesInput
+
+        report = engine.perturbation_series(PerturbationSeriesInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -3197,6 +3201,7 @@ RUNNERS = {
     "lda_collapsed": run_lda,
     "green_function": run_field_tool,
     "pde": run_field_tool,
+    "perturbation_series": run_field_tool,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,
