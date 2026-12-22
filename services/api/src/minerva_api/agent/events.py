@@ -198,6 +198,9 @@ class TraceStep(BaseModel):
     # while no call of the turn confirmed it is counted (`verification_claims.uncompared_claims`). Used within the
     # turn only and never stored (`exclude`), so the stored trace and the turn-context pin stay unchanged.
     claim_verdict: str | None = Field(default=None, exclude=True)
+    # The number `simplify` or `sums` gave for an input that is already a number (exact value and decimal; status
+    # `unchanged`). It backs "the tool gave 0.5528" (`verification_claims.quotes_computed_number`). Never stored.
+    computed_number: list[str] = Field(default_factory=list, exclude=True)
     formula_roles: dict[str, str] = Field(default_factory=dict)
     variables: list[str] = Field(default_factory=list)
     restrictions: list[str] = Field(

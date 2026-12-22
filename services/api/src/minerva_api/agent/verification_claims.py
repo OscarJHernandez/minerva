@@ -126,11 +126,41 @@ def has_verified_result(
     return False
 
 
+_FRACTION_LATEX = re.compile(r"\\[dt]?frac\{(-?\d+)\}\{(\d+)\}")
+
+
+def _digits(text: str) -> str:
+    """`\\frac{69101}{125000}` and `69101 / 125000` as one spelling."""
+    return re.sub(r"\s|\\[,;!]", "", _FRACTION_LATEX.sub(r"\1/\2", text))
+
+
+def quotes_computed_number(texts: Iterable[str], trace: Iterable[Any]) -> bool:
+    """True if the reply states a number that a tool of this turn gave for an input that was already a number.
+
+    QA 2026-12-22 (n50): `simplify` answered `unchanged` with the exact value 69101/125000, the reply said so, and the note
+    told the reader to distrust it. A call whose number is not in the reply backs nothing."""
+    values = {_digits(v) for step in trace for v in getattr(step, "computed_number", None) or ()}
+    if not values:
+        return False
+    prose = _digits("\n".join(texts))
+    return any(re.search(rf"(?<![\d./]){re.escape(v)}(?![\d/]|\.\d)", prose) for v in values)
+
+
+NOTE_LABEL = "**Verification note** — "
+_COPIED_NOTE = re.compile(r"(?:^|\n)[ \t]*\*\*Verification note\*\*[^\n]*")
+
+
+def without_copied_note(text: str) -> str:
+    """The model's text without a verification note it wrote itself: the note is the server's statement about its checks."""
+    return _COPIED_NOTE.sub("", text)
+
+
 def unbacked_claims(
     texts: Iterable[str], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
 ) -> int:
     """How many sentences of the reply claim a check although no verified result exists in the conversation."""
-    if has_verified_result(trace, prior_evidence):
+    texts, trace = list(texts), list(trace)
+    if has_verified_result(trace, prior_evidence) or quotes_computed_number(texts, trace):
         return 0
     return sum(count_claims(t) for t in texts)
 
@@ -572,7 +602,10 @@ MAX_NAMED_FORMULAS = 3
 
 def unchecked_note(formulas: Iterable[Sequence[str]]) -> str:
     """The note that says exactly which formulas no tool checked. The rest of the reply is not put in doubt."""
-    names = list(dict.fromkeys(f.strip().rstrip(".,;") for sentence in formulas for f in sentence))
+    spelled = [f.strip().rstrip(".,;") for sentence in formulas for f in sentence]
+    names = list({_compact(f): f for f in reversed(spelled)}.values())[
+        ::-1
+    ]  # `c = 6/5` and `c=6/5` once
     if len(names) > MAX_NAMED_FORMULAS or any("\n" in n or "$" in n for n in names):
         return "The text mentions a check next to formulas that no tool checked as written. They are marked unchecked above."
     listed = " and ".join(f"${n}$" for n in names)

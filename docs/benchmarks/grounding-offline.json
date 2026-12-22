@@ -658,8 +658,8 @@
               "alg.binomial_square",
               "nn.mse_output_gradient",
               "tree.regression_split_variance",
-              "bc.mh_acceptance",
               "rel.mandelstam_variables",
+              "bc.mh_acceptance",
               "rank.mf_als"
             ],
             "searched": true,
@@ -2332,8 +2332,8 @@
               "rank.elo_update",
               "statmech.free_energy",
               "cls.fisher_criterion",
-              "rank.elo_sgd",
-              "method.pde.eigenfunction_expansion_green"
+              "method.pde.eigenfunction_expansion_green",
+              "statmech.sackur_tetrode"
             ],
             "searched": true,
             "searches": 1,

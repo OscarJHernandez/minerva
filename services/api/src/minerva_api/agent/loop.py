@@ -158,6 +158,7 @@ from .vector_summary import (
     referenced_electric_field,
 )
 from .verification_claims import (
+    NOTE_LABEL,
     replacement_note,
     stated_inputs,
     unbacked_claims,
@@ -166,6 +167,7 @@ from .verification_claims import (
     unchecked_replacements,
     uncompared_claims,
     uncompared_gamma_verdicts,
+    without_copied_note,
 )
 
 
@@ -2051,6 +2053,7 @@ async def _run_turn(
                         model_arguments=call.arguments if arguments != call.arguments else None,
                         routed=routed_now is not None and call.id == routed_now.call.id,
                         claim_verdict=_claim_verdict(output.card.data),
+                        computed_number=_computed_number(output),
                         formula_roles={
                             f: r for f, r in output.formula_roles.items() if f in output.known_latex
                         },
@@ -2533,8 +2536,14 @@ async def _run_turn(
     # formula that is already numbered as written (a tool result of this or an earlier turn, a formula of
     # the conversation) is left as it is.
     as_written = formulas_numbered_as_written(order, outputs, prior_known, prior_quoted, equations)
-    raw, removed_labels = strip_equation_tags("\n\n".join(full_text).strip(), as_written)
-    order = [strip_equation_tags(i, as_written)[0] if isinstance(i, str) else i for i in order]
+    # Only the server writes a verification note: one the model copied from an earlier reply is dropped.
+    raw, removed_labels = strip_equation_tags(
+        without_copied_note("\n\n".join(full_text)).strip(), as_written
+    )
+    order = [
+        strip_equation_tags(without_copied_note(i), as_written)[0] if isinstance(i, str) else i
+        for i in order
+    ]
     debug.removed_labels = removed_labels
     if stop is not StopReason.COMPLETED:
         sentence = STOP_SENTENCES[stop]
@@ -2592,7 +2601,7 @@ async def _run_turn(
         warning = unchecked_note(unchecked)
     reply_blocks = list(blocks)
     if warning:
-        notice = "**Verification note** — " + warning
+        notice = NOTE_LABEL + warning
         raw += "\n\n" + notice
         blocks.append(Block(kind="text", segments=split_segments(notice, set())))
         yield {"event": "text", "data": {"delta": "\n\n" + notice}}
@@ -2818,6 +2827,16 @@ def _claim_verdict(data: Mapping[str, Any]) -> str | None:
     """The engine's verdict on a value the user claimed, from a card's own data (closed vocabulary only)."""
     verdict = data.get("claim_verdict")
     return verdict if verdict in ("confirmed", "differs", "not_confirmed") else None
+
+
+def _computed_number(output: ToolOutput) -> list[str]:
+    """The exact value and the decimal of a call whose input was already a number, as the tool gave them."""
+    if not output.gave_value or output.status != "unchanged":
+        return []
+    result = output.card.data.get("result")
+    data = result if isinstance(result, Mapping) else output.card.data
+    texts = (data.get("result_latex") or data.get("input_latex"), data.get("decimal"))
+    return [t for t in texts if isinstance(t, str) and t]
 
 
 def _prose_of(blocks: list[Block]) -> list[str]:

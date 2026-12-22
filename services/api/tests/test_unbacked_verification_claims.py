@@ -8,7 +8,7 @@ from minerva_api.agent.loop import AgentLimits
 from minerva_api.agent.problem_scope import formulation_issue
 from minerva_api.agent.replay import ReplayLLM, call, say
 from minerva_api.agent.tools import ToolContext
-from minerva_api.agent.verification_claims import count_affirmations, count_claims
+from minerva_api.agent.verification_claims import count_affirmations, count_claims, unchecked_note
 from minerva_engine import Engine, Limits
 from minerva_knowledge import KnowledgeBase
 
@@ -659,3 +659,43 @@ def test_half_a_relation_is_not_named_in_the_note(formula: str, counted: int) ->
         arguments={"latex": "x", "variable": "x"},
     )
     assert unchecked_formula_claims([_block("unchecked", formula)], [step], EVIDENCE) == counted
+
+
+NUMBER = r"0.9 \cdot 0.6 + 0.7 \cdot 0.4"
+
+
+@pytest.mark.parametrize(
+    ("reply", "claims"),
+    [
+        ("The value is 0.82 (verified by the tool).", 0),
+        (r"The tool result $\frac{41}{50}$ was verified.", 0),
+        ("The value is 41/50. It was verified.", 0),
+        ("The value is 0.83 (verified by the tool).", 1),  # not the number the tool gave
+        ("The value is 10.82 (verified by the tool).", 1),
+        ("The value is 0.821 (verified by the tool).", 1),
+        ("The factorisation was verified by the tool.", 1),
+    ],
+)
+def test_a_number_the_tool_evaluated_backs_a_claim_only_when_it_is_quoted(
+    ctx: ToolContext, reply: str, claims: int
+) -> None:
+    """QA 2026-12-22 (n50): a correct probability, evaluated by `simplify`, was followed by a note to distrust it."""
+    msg = final(play(ReplayLLM([call("simplify", {"latex": NUMBER}), say(reply)]), ctx))
+    assert msg["trace"][0]["status"] == "unchanged"
+    assert "computed_number" not in msg["trace"][0]
+    assert msg["debug"]["unbacked_verification_claims"] == claims
+    assert ("Verification note" in msg["text"]) is bool(claims)
+
+
+def test_a_note_the_model_copied_is_dropped_and_the_servers_own_is_kept(ctx: ToolContext) -> None:
+    copied = "**Verification note** — The available checks do not support every claim."
+    clean = final(play(ReplayLLM([say(f"The area is 3.\n\n{copied}")]), ctx, limits=LIMITS))
+    assert clean["text"].strip() == "The area is 3."
+    doubted = final(play(ReplayLLM([say(f"{REPLY}\n\n{copied}")]), ctx, limits=LIMITS))
+    assert doubted["text"].count("Verification note") == 1
+
+
+def test_the_note_names_a_formula_once_however_it_is_spaced() -> None:
+    note = unchecked_note([["c = 6/5"], ["c=6/5"], ["d = 2"]])
+    assert note.count("6/5") == 1 and "d = 2" in note
+    assert unchecked_note([["c = 6/5"], ["c = 5/6"]]).count("/") == 2
