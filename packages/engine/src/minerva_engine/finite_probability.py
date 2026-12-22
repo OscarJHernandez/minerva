@@ -8,7 +8,8 @@ Four actions, each shown only if a second route that does not use the first one'
   mixed, AA and BB pairs from a counting formula. Second route: a recursion that pairs one person at a time.
 - `matching`: fixed points of a uniform random permutation (derangement recursion; second route: inclusion-exclusion).
 - `enumerate`: a finite sample space of draws, an event given as conditions read by the strict parser (never
-  `eval`). Exact rational enumeration; second route: a vectorised floating-point pass over a separate grid.
+  `eval`). Exact rational enumeration; second route: a vectorised pass over a separate grid, in exact integers
+  and fractions too (a floating-point tolerance would call two large unequal values equal).
 
 Priors are never silently normalised. Nothing is defaulted that changes the answer.
 """
@@ -21,7 +22,7 @@ import re
 import time
 from collections.abc import Callable
 from fractions import Fraction
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import sympy as sp
@@ -55,7 +56,7 @@ class Hypothesis(BaseModel):
     )
     prior: str = Field(
         max_length=40,
-        description="Prior probability (or weight with normalise), e.g. '1/3', '0.2'.",
+        description="Prior probability (or weight with normalise), e.g. '1/3', '0.2', '20%'.",
     )
     likelihood: str | None = Field(
         default=None,
@@ -146,7 +147,7 @@ class FiniteProbabilityInput(BaseModel):
         default_factory=list,
         max_length=MAX_CONDITIONS,
         description="Conditions in plain text on the draw names, one relation each: 'd1 + d2 = 7', 'x >= y', "
-        "'Max(x, y) != 6', 'x - 2*floor(x/2) = 0'.",
+        "'Max(x, y) != 6', 'abs(x - y) <= 1', 'x - 2*floor(x/2) = 0' (a remainder is written with floor).",
     )
     event_combine: Literal["all", "any"] = Field(default="all", description="all: and. any: or.")
     given: list[str] = Field(
@@ -168,8 +169,12 @@ def _bad(message: str, status: Status = Status.PARSE_ERROR) -> _Refusal:
 
 
 def _read(text: str, what: str) -> Fraction:
+    source = text.strip()
+    percent = source.endswith("%")
+    if percent:  # `0.1%` and `0.1\\%` are exactly 1/1000
+        source = source.removesuffix("%").removesuffix("\\")
     try:
-        return read_number(text, what)
+        return read_number(source, what) / (100 if percent else 1)
     except NumericRefusal as exc:
         raise _bad(str(exc)) from exc
 
@@ -619,39 +624,55 @@ def _exact(expr: sp.Expr, index: dict[str, int]) -> Callable[[tuple[Fraction, ..
     )
 
 
-def _floats(expr: sp.Expr, columns: dict[str, np.ndarray]) -> np.ndarray | float:
-    """The second evaluator: floating point, on whole columns at once."""
+_floor = np.frompyfunc(math.floor, 1, 1)
+_ceil = np.frompyfunc(math.ceil, 1, 1)
+# zero only on outcomes the first route has already excluded (it refuses a division by zero itself)
+_reciprocal = np.frompyfunc(lambda v: Fraction(1) / v if v else Fraction(0), 1, 1)
+
+
+def _column_values(expr: sp.Expr, columns: dict[str, np.ndarray]) -> Any:
+    """The second evaluator: exact numbers (object arrays), on whole columns at once."""
     if expr.is_Rational:
-        return int(expr.p) / int(expr.q)
+        return int(expr.p) if expr.q == 1 else Fraction(int(expr.p), int(expr.q))
     if expr.is_Symbol:
         return columns[expr.name]
-    values = [_floats(a, columns) for a in expr.args]
+    values = [_column_values(a, columns) for a in expr.args]
     if isinstance(expr, sp.Add):
-        out: np.ndarray | float = 0.0
-        for v in values:
-            out = out + v
-        return out
+        return sum(values[1:], values[0])
     if isinstance(expr, sp.Mul):
-        out = 1.0
-        for v in values:
-            out = out * v
-        return out
+        return math.prod(values[1:], start=values[0])
     if isinstance(expr, sp.Pow):
-        return np.asarray(np.asarray(values[0], dtype=float) ** int(expr.exp))
+        power = int(expr.exp)
+        base = values[0] if power >= 0 else _reciprocal(values[0])
+        return np.asarray(base, dtype=object) ** abs(power)
     if isinstance(expr, sp.Max | sp.Min):
         pick = np.maximum if isinstance(expr, sp.Max) else np.minimum
         out = values[0]
         for v in values[1:]:
-            out = np.asarray(pick(out, v))
+            out = np.asarray(pick(out, v), dtype=object)
         return out
     if isinstance(expr, sp.Abs):
-        return np.abs(values[0])
-    step = np.floor if isinstance(expr, sp.floor) else np.ceil
-    return np.asarray(step(np.asarray(values[0]) + (1e-9 if step is np.floor else -1e-9)))
+        return np.abs(np.asarray(values[0], dtype=object))
+    step = _floor if isinstance(expr, sp.floor) else _ceil
+    return np.asarray(step(values[0]), dtype=object)
+
+
+_REMAINDER = re.compile(r"%|\b[Mm]od\b")
+_BARS = re.compile(r"\|([^|]+)\|")
+
+
+def _condition_side(text: str) -> str:
+    """One pair of bars is an absolute value; more are ambiguous and left to the parser's refusal."""
+    return _BARS.sub(r"abs(\1)", text) if text.count("|") == 2 else text
 
 
 class _Condition:
     def __init__(self, text: str, index: dict[str, int]) -> None:
+        if _REMAINDER.search(text):
+            raise _bad(
+                "a remainder is written with floor: for '(x + y) mod 3 = 0' write "
+                "'x + y - 3*floor((x + y)/3) = 0'"
+            )
         parts = _RELATION.split(text.strip())
         if len(parts) != 3 or not parts[0].strip() or not parts[2].strip():
             raise _bad(f"a condition is one relation such as 'x + y = 7' (got {text[:60]!r})")
@@ -660,11 +681,14 @@ class _Condition:
         limits = Limits()
         try:
             self.sides = [
-                parse_text(part, {n: ["real"] for n in index}, limits, self.denominators)
+                parse_text(
+                    _condition_side(part), {n: ["real"] for n in index}, limits, self.denominators
+                )
                 for part in (parts[0], parts[2])
             ]
         except MinervaMathError as exc:
-            raise _bad(f"condition {text[:60]!r}: {exc}") from exc
+            hint = " (write an absolute value as abs(x - y))" if "|" in text else ""
+            raise _bad(f"condition {text[:60]!r}: {exc}{hint}") from exc
         for expr in [*self.sides, *self.denominators]:
             unknown = sorted(s.name for s in expr.free_symbols if s.name not in index)
             if unknown:
@@ -696,18 +720,19 @@ class _Condition:
         return x >= y
 
     def mask(self, columns: dict[str, np.ndarray], size: int) -> np.ndarray:
-        x = np.broadcast_to(np.asarray(_floats(self.sides[0], columns), dtype=float), (size,))
-        y = np.broadcast_to(np.asarray(_floats(self.sides[1], columns), dtype=float), (size,))
-        same = np.abs(x - y) <= 1e-9 * np.maximum(1.0, np.maximum(np.abs(x), np.abs(y)))
-        results = {
-            "eq": same,
-            "ne": ~same,
-            "lt": (x < y) & ~same,
-            "gt": (x > y) & ~same,
-            "le": (x < y) | same,
-            "ge": (x > y) | same,
-        }
-        return np.asarray(results[self.operator], dtype=bool)
+        x, y = (
+            np.broadcast_to(np.asarray(_column_values(e, columns), dtype=object), (size,))
+            for e in self.sides
+        )
+        compare = {
+            "eq": np.equal,
+            "ne": np.not_equal,
+            "lt": np.less,
+            "gt": np.greater,
+            "le": np.less_equal,
+            "ge": np.greater_equal,
+        }[self.operator]
+        return np.asarray(compare(x, y), dtype=bool)
 
 
 def _source(draw: Draw) -> tuple[list[Fraction], list[Fraction]]:
@@ -750,7 +775,7 @@ def _enumerate(args: FiniteProbabilityInput) -> FieldToolReport:
             read = None
         if not (isinstance(read, sp.Symbol) and read.name == name):
             raise _bad(
-                f"{name[:12]!r} cannot be used as a variable name (E, I, pi and functions are reserved)"
+                f"{name[:12]!r} cannot be used as a variable name (e, E, I, pi and functions are reserved)"
             )
     sources = [_source(d) for d in args.draws]
     size = 1
@@ -814,14 +839,20 @@ def _enumerate(args: FiniteProbabilityInput) -> FieldToolReport:
     ]
     grid = np.indices(sizes).reshape(len(sizes), -1)
     keep = np.ones(grid.shape[1], dtype=bool)
-    weights = np.ones(grid.shape[1])
+    weights = np.ones(
+        grid.shape[1], dtype=object
+    )  # integers over a common denominator that cancels
     columns: dict[str, np.ndarray] = {}
     at = 0
     for draw, (values, probabilities) in zip(args.draws, sources, strict=True):
         block = range(at, at + len(draw.names))
+        common = math.lcm(*(p.denominator for p in probabilities))
         for axis in block:
-            columns[names[axis]] = np.array([float(v) for v in values])[grid[axis]]
-            weights *= np.array([float(p) for p in probabilities])[grid[axis]]
+            column = np.array(
+                [v.numerator if v.denominator == 1 else v for v in values], dtype=object
+            )
+            columns[names[axis]] = column[grid[axis]]
+            weights *= np.array([int(p * common) for p in probabilities], dtype=object)[grid[axis]]
         if not draw.replacement:
             for i, j in itertools.combinations(block, 2):
                 keep &= grid[i] != grid[j]
@@ -834,8 +865,8 @@ def _enumerate(args: FiniteProbabilityInput) -> FieldToolReport:
     together = (
         np.logical_and.reduce(masks) if args.event_combine == "all" else np.logical_or.reduce(masks)
     )
-    total = float(weights[conditioned].sum())
-    second = float(weights[conditioned & together].sum()) / total if total else math.nan
+    total = sum(weights[conditioned].tolist())
+    second = Fraction(sum(weights[conditioned & together].tolist()), total) if total else None
     checks = [
         FieldToolCheck(
             name="a second enumeration counts the same outcomes",
@@ -843,8 +874,8 @@ def _enumerate(args: FiniteProbabilityInput) -> FieldToolReport:
             and int(conditioned.sum()) == base_count,
         ),
         FieldToolCheck(
-            name="the second enumeration gives the same probability (to 1e-9)",
-            passed=abs(second - float(probability)) <= 1e-9 * max(float(probability), 1e-12),
+            name="the second enumeration gives the same exact probability",
+            passed=second == probability,
         ),
     ]
     joiner = "\\text{ and }" if args.event_combine == "all" else "\\text{ or }"

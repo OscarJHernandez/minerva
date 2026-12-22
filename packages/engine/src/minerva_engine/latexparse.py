@@ -11,7 +11,8 @@ Conventions (documented in docs/architecture.md):
 * `\\sin x` takes a single factor (with an optional power) as its argument; a bare numeric
   argument such as `\\sin 2x` is rejected as ambiguous, use parentheses.
 * `\\sin^{-1}` is rejected as ambiguous; use `\\arcsin`.
-* Unbraced exponents and subscripts are a single token, as in TeX (`x^23` is `x^2 \\cdot 3`).
+* Unbraced exponents and subscripts are a single token. TeX reads `x^23` as `x^2 \\cdot 3` and `x^10` as
+  `x^1 \\cdot 0`, so two or more digits there are refused (write `x^{23}`); only `\\frac12` splits digits.
 * `\\Re(z)`, `\\Im(z)`, `\\operatorname{Re}(z)` and `\\operatorname{Im}(z)` are the real and imaginary parts
   (`complex_parts.resolve` writes them out when the symbols inside are declared real). The complex conjugate is
   not read in LaTeX: `\\bar{x}` and `\\overline{x}` also mean a mean (or a closure), and a mean read as the
@@ -193,6 +194,17 @@ def _index_expression_error() -> ParseError:
         "indices (a functional equation) cannot be checked by sampling numbers",
         code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
         suggestions=["solve_recurrence"],
+    )
+
+
+def _unbraced_digits(mark: str, digits: str) -> ParseError:
+    mark = mark if mark in ("^", "_") else "^"
+    return ParseError(
+        f"{mark}{digits} is not read: LaTeX takes only the first character there ({mark}{digits[0]} times "
+        f"{digits[1:]}). Write {mark}{{{digits}}}, or {mark}{{{digits[0]}}} {digits[1:]} if that is meant",
+        code=InputCode.UNBRACED_DIGITS,
+        suggestions=[f"{mark}{{{digits}}}"],
+        recoverable=True,
     )
 
 
@@ -454,7 +466,7 @@ class _Parser:
             return self.b.power(base, exponent)
         return base
 
-    def script(self) -> sp.Expr:
+    def script(self, *, fraction: bool = False) -> sp.Expr:
         """Exponent/subscript argument: a braced expression or one TeX token."""
         if self.accept_op("{"):
             value = self.expr()
@@ -465,8 +477,10 @@ class _Parser:
             self.advance()
             if not tok.text[0].isdigit():
                 raise ParseError("invalid exponent, use braces")
-            # TeX takes only the first digit of an unbraced script.
+            # TeX takes only the first digit: `\\frac12` means that, `x^10` almost never does.
             if len(tok.text) > 1:
+                if not fraction:
+                    raise _unbraced_digits(self.t[self.i - 2].text, tok.text)
                 self.t[self.i : self.i] = [Token("num", tok.text[1:])]
             return self.b.integer(tok.text[0])
         if tok.kind == "letter":
@@ -807,8 +821,7 @@ class _Parser:
         tok = self.advance()
         if tok.kind in ("num", "letter") and len(tok.text) >= 1:
             if tok.kind == "num" and len(tok.text) > 1:
-                self.t[self.i : self.i] = [Token("num", tok.text[1:])]
-                return tok.text[0]
+                raise _unbraced_digits("_", tok.text)
             return tok.text
         if tok.kind == "cmd" and tok.text in _GREEK:
             return _GREEK_NAME.get(tok.text, tok.text)
@@ -936,7 +949,7 @@ class _Parser:
         """A braced group, or one token as in TeX (`\\frac12` is one half)."""
         if self.cur.kind == "op" and self.cur.text == "{":
             return self._braced()
-        return self.script()
+        return self.script(fraction=True)
 
     def _braced(self) -> sp.Expr:
         self.expect_op("{")

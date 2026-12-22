@@ -104,3 +104,41 @@ def test_a_wrong_or_missing_root_is_never_part_of_a_complete_list(
     report = run(["x^2+y^2=5", "x y=2"], "xy")
     assert report.message.startswith("These solutions were verified; others may exist")
     assert len(solutions(report)) == 1
+
+
+@pytest.mark.parametrize(
+    ("equations", "unknowns", "families"),
+    [
+        (
+            ["x^2 = x y", "x z = 0"],
+            "xyz",
+            {"x = 0, \\quad y, z \\text{ free}", "x = y, \\quad z = 0, \\quad y \\text{ free}"},
+        ),
+        (
+            ["x y = x", "x z = 0"],
+            "xyz",
+            {"x = 0, \\quad y, z \\text{ free}", "y = 1, \\quad z = 0, \\quad x \\text{ free}"},
+        ),
+        (["x y = 0"], "xy", {"x = 0, \\quad y \\text{ free}", "y = 0, \\quad x \\text{ free}"}),
+    ],
+)
+def test_every_factor_branch_of_an_infinite_solution_set_is_listed(
+    equations: list[str], unknowns: str, families: set[str]
+) -> None:
+    report = run(equations, unknowns)
+    assert report.status is Status.OK and set(solutions(report)) == families
+    assert "may exist" in report.message
+
+
+def test_a_family_states_where_the_equations_are_undefined() -> None:
+    report = run([r"y = \frac{x^2-1}{x-1}"], "xy")
+    family = next(r for r in report.rows if r.label == "Solution 1")
+    assert "x - 1 \\neq 0" in (family.condition or "")
+    assert any(r.label == "Rejected solution" and r.latex.startswith("x = 1") for r in report.rows)
+
+
+def test_nested_radicals_carry_a_decimal_and_close_roots_print_apart() -> None:
+    cubic = run(["x^3 - 3 x + 1 = 0"], "x", side_conditions=["x > 0"])
+    assert all("\\approx" in s and "0E-" not in s for s in solutions(cubic))
+    close = solutions(run(["(x-1) (x-1-10^{-40}) (x^5-x-1) = 0"], "x"))
+    assert len(close) == len(set(close)) == 7

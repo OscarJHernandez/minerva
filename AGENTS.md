@@ -1039,7 +1039,9 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   no default, events are read by the strict parser. Wrong twins: `test_finite_probability.py`.
 - Simultaneous conditions (`solve_conditions.py`, tool in group `algebraic`): polynomial or rational equations, up to 5 unknowns.
   SymPy only proposes; every solution is substituted back, and "all solutions" is said only when a separate count establishes it,
-  otherwise "these solutions were verified; others may exist". Do not loosen either. Wrong twins: `test_solve_conditions.py`.
+  otherwise "these solutions were verified; others may exist". Do not loosen either. With infinitely many solutions every
+  choice of one irreducible factor per equation is solved (a family is never dropped by cancelling a factor), and a family
+  states where a denominator of the equations vanishes. Wrong twins: `test_solve_conditions.py`.
 - Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
   over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
   numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one
@@ -2007,7 +2009,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `latexparse.py` and `textparse.py`, building SymPy trees through `build.Builder`.
 - All computation runs in the sandbox (`sandbox.py`): child process, wall-clock timeout, rlimits,
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.
-- LaTeX conventions: `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
+- LaTeX conventions: two or more digits after an unbraced `^` or `_` (`x^10`, TeX's `x^1 0`) are refused (`unbraced_digits`,
+  recoverable; only `\frac12` splits digits). `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
   text syntax `gamma` stays the function (a bare `gamma` there is refused), so a result is re-read from LaTeX, not text.
   `\hbar` and `\ell` are plain symbols too. Everyday notation read in LaTeX: `\binom{n}{k}`, the postfix factorial `n!` and
   double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,

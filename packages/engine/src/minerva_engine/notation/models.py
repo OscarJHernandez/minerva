@@ -103,6 +103,7 @@ class InputCode(StrEnum):
     # Notation that is real mathematics but is read by another operation, or by none yet: a finite sum or product
     # outside `sums`, a prime (`x'`), a Leibniz derivative (`\frac{dn}{dy}`) outside the tools that read it, and
     # a sum's own index declared in the assumptions. Nothing is rewritten; the diagnostic names the form or the tool.
+    UNBRACED_DIGITS = "unbraced_digits"
     SUM_NOT_READ_HERE = "sum_not_read_here"
     PRIME_NOTATION = "prime_notation"
     DERIVATIVE_NOTATION_NOT_READ = "derivative_notation_not_read"
