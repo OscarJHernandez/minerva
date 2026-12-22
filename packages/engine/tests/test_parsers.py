@@ -359,3 +359,90 @@ def test_the_unambiguous_spellings_of_digit_scripts_are_still_read() -> None:
     assert parse_latex("x^{10}") == x**10 and parse_latex("x^2 3") == 3 * x**2
     assert parse_latex("10^5") == 100000 and parse_latex("\\frac12") == sp.Rational(1, 2)
     assert parse_latex("x_{10}") == sp.Symbol("x_10")
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("1e-3", sp.Rational(1, 1000)),
+        ("-1.6E-19", -sp.Rational(16, 10**20)),
+        ("+2.2e6", sp.Integer(2200000)),
+        (".5e3", sp.Integer(500)),
+    ],
+)
+def test_scientific_notation_is_an_exact_number_in_both_syntaxes(
+    source: str, expected: sp.Expr
+) -> None:
+    assert parse_latex(source) == expected
+    assert parse_text(source) == expected
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("2e", 2 * sp.E),
+        ("2e^{x}", 2 * sp.exp(x)),
+        ("3 e^{-x}", 3 * sp.exp(-x)),
+        ("2 e - 3", 2 * sp.E - 3),
+        ("x^2e-3", x**2 * sp.E - 3),  # the exponent is the one digit
+        ("2ex", 2 * sp.E * x),
+    ],
+)
+def test_eulers_number_after_a_digit_stays_eulers_number(source: str, expected: sp.Expr) -> None:
+    assert parse_latex(source) == expected
+
+
+@pytest.mark.parametrize("source", ["1e3 x", "0.5e-3 x", "x + 2E-3", r"\frac{1e-3}{x}"])
+def test_scientific_notation_inside_a_formula_is_refused(source: str) -> None:
+    with pytest.raises(ParseError) as caught:
+        parse_latex(source)
+    assert caught.value.code == InputCode.AMBIGUOUS_NOTATION
+    assert all(parse_latex(s) is not None for s in caught.value.suggestions)
+
+
+def test_an_exponent_of_astronomic_size_is_refused() -> None:
+    with pytest.raises(LimitError):
+        parse_latex("1e999999999")
+
+
+@pytest.mark.parametrize(
+    ("source", "together", "apart"),
+    [
+        (r"\cos\omega t", r"\cos(\omega t)", r"\cos(\omega) t"),
+        (r"A\sin k x", r"\sin(kx)", r"\sin(k) x"),
+        (r"\cos\pi t + 1", r"\cos(\pi t)", r"\cos(\pi) t"),
+        (r"\cos\sqrt{k} t", r"\cos(\sqrt {k}t)", r"\cos(\sqrt {k}) t"),
+        (r"\cos\theta\,r", r"\cos(\theta r)", r"\cos(\theta) r"),
+    ],
+)
+def test_an_argument_without_brackets_is_refused_before_a_symbol(
+    source: str, together: str, apart: str
+) -> None:
+    with pytest.raises(ParseError) as caught:
+        parse_latex(source)
+    assert caught.value.code == InputCode.AMBIGUOUS_NOTATION
+    assert caught.value.suggestions == (together, apart)
+    assert parse_latex(together) != parse_latex(apart)
+
+
+def test_what_ends_an_argument_without_brackets() -> None:
+    u, v, w = sp.symbols("theta phi r")
+    dot = sp.Symbol("phi_dot")
+    for source, expected in (
+        (r"\cos\theta\sin\phi", sp.cos(u) * sp.sin(v)),
+        (r"\cos\theta \cdot r", w * sp.cos(u)),
+        (r"\cos\theta (r + 1)", (w + 1) * sp.cos(u)),
+        (r"\cos\theta \frac{r}{2}", w * sp.cos(u) / 2),
+        (r"\sin^2\theta\dot\phi^2", sp.sin(u) ** 2 * dot**2),
+        (r"\sin x e^{-x}", sp.sin(x) * sp.exp(-x)),
+        (r"r\cos\theta + 1", w * sp.cos(u) + 1),
+    ):
+        assert parse_latex(source) == expected, source
+
+
+def test_the_root_of_one_digit_needs_no_braces() -> None:
+    assert parse_latex(r"\sqrt2 x") == sp.sqrt(2) * x
+    assert parse_latex(r"\sqrt[3]2") == sp.Integer(2) ** sp.Rational(1, 3)
+    for source in (r"\sqrt12", r"\sqrt x"):
+        with pytest.raises(ParseError):
+            parse_latex(source)

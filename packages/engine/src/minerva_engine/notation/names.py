@@ -25,6 +25,7 @@ GREEK_COMMANDS = frozenset(
     }
 )  # fmt: skip
 GREEK_COMMAND_NAME = {"varepsilon": "epsilon", "vartheta": "theta", "varphi": "phi"}
+_VARIANT = re.compile(rf"\\({'|'.join(GREEK_COMMAND_NAME)})(?![A-Za-z])")
 # Letters spelt as a command that are not Greek (`\hbar`, `\ell`).
 LETTER_COMMANDS = frozenset({"ell", "hbar"})
 
@@ -79,7 +80,9 @@ def near_misses(declared: str, read: Iterable[str]) -> list[str]:
 
 
 def clean_name(name: str) -> str:
-    """A declared name without its LaTeX spelling: backslashes, braces and spaces removed (`\\theta_{1}`)."""
+    """A declared name without its LaTeX spelling: backslashes, braces and spaces removed (`\\theta_{1}`), and a
+    variant letter as the parser names it (`\\varphi` is `phi`)."""
+    name = _VARIANT.sub(lambda m: "\\" + GREEK_COMMAND_NAME[m.group(1)], name)
     return "".join(ch for ch in name.strip() if ch not in "\\{} ")
 
 

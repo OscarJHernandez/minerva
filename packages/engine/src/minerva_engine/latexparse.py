@@ -9,10 +9,16 @@ Conventions (documented in docs/architecture.md):
 * Lowercase `e` is Euler's number. Lowercase `i` is a symbol. Use `\\exponentialE` / `\\mathrm{e}` and
   `\\imaginaryI` / `\\mathrm{i}` for the constants. `\\pi` is pi.
 * `\\sin x` takes a single factor (with an optional power) as its argument; a bare numeric
-  argument such as `\\sin 2x` is rejected as ambiguous, use parentheses.
+  argument such as `\\sin 2x` is rejected as ambiguous, use parentheses. So is any argument without brackets that a
+  symbol or a number follows (`\\cos\\omega t`, `\\sin k x`, also with `\\,` between): cos(\\omega t) and
+  cos(\\omega) t are both written so. A function name, a letter with an accent (`\\dot`, `\\hat`), a power of e, a
+  differential, a bracket, a fraction, a root, `\\cdot` or `\\times` ends the argument (`\\cos\\theta\\sin\\phi`, `\\sin^2\\theta\\dot\\phi^2`).
+* `1e-3` as the whole input is the number 0.001. Inside a formula a digit, `e` or `E` and a digit written together
+  are refused (`2e3`, `0.5e-3 x`): never a product with Euler's number. `2e`, `2e^{x}` and `2 e - 3` keep it.
 * `\\sin^{-1}` is rejected as ambiguous; use `\\arcsin`.
 * Unbraced exponents and subscripts are a single token. TeX reads `x^23` as `x^2 \\cdot 3` and `x^10` as
   `x^1 \\cdot 0`, so two or more digits there are refused (write `x^{23}`); only `\\frac12` splits digits.
+  `\\sqrt2` is the root of that one digit; `\\sqrt12` is refused.
 * `\\Re(z)`, `\\Im(z)`, `\\operatorname{Re}(z)` and `\\operatorname{Im}(z)` are the real and imaginary parts
   (`complex_parts.resolve` writes them out when the symbols inside are declared real). The complex conjugate is
   not read in LaTeX: `\\bar{x}` and `\\overline{x}` also mean a mean (or a closure), and a mean read as the
@@ -53,6 +59,7 @@ _FUNCTION_COMMANDS = {
     "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "coth",
     "arcsin", "arccos", "arctan", "arcsinh", "arccosh", "arctanh", "exp", "ln", "log",
 }  # fmt: skip
+_SYMBOL_COMMANDS = _GREEK | {"pi", "ell", "hbar"}
 _SPACING = {",", ";", ":", "!", " ", "quad", "qquad", "thinspace", "medspace", "thickspace"}
 _IGNORED_SIZERS = {
     "left", "right", "big", "Big", "bigg", "Bigg",
@@ -71,6 +78,9 @@ _TOKEN_RE = re.compile(
     """,
     re.VERBOSE,
 )
+
+# Scientific notation as calculators and programs write it.
+_SCIENTIFIC = re.compile(r"(?P<head>\d+\.?\d*|\.\d+)(?P<e>[eE])(?P<sign>[+-]?)(?P<power>\d+)")
 
 
 @dataclass(frozen=True)
@@ -131,14 +141,39 @@ def _unreadable(source: str, pos: int) -> ParseError:
     return ParseError(f"unexpected character {char!r}")
 
 
+def _scientific_error(match: re.Match[str]) -> ParseError:
+    head, power = match["head"], match["sign"].strip("+") + match["power"]
+    decimal = f"{head} \\cdot 10^{{{power}}}"
+    letter = r"\mathrm{e}" if match["e"] == "e" else "E"
+    product = f"{head} {letter} {match['sign'] or chr(92) + 'cdot'} {match['power']}"
+    return ParseError(
+        f"{match.group()} inside a formula is ambiguous: scientific notation, or a product with the letter "
+        f"{match['e']}? Write {decimal} for the number, or {product}",
+        code=InputCode.AMBIGUOUS_NOTATION,
+        symbols=[match.group()],
+        suggestions=[decimal, product],
+        recoverable=True,
+    )
+
+
 def _tokenize(source: str) -> list[Token]:
     tokens: list[Token] = []
     pos = 0
+    if number := _SCIENTIFIC.fullmatch(source.strip().lstrip("+-").lstrip()):
+        sign = source.strip()[: -len(number.group())].strip()
+        if len(sign) <= 1:
+            signs = [Token("op", sign)] if sign else []
+            return [*signs, Token("num", number.group()), Token("end", "")]
     sizer = False
     while pos < len(source):
         m = _TOKEN_RE.match(source, pos)
         if not m:
             raise _unreadable(source, pos)
+        if m.lastgroup == "num" and (number := _SCIENTIFIC.match(source, pos)):
+            # `x^2e-3`: the script is the one digit, and what follows is e - 3.
+            script = bool(tokens) and tokens[-1].kind == "op" and tokens[-1].text in "^_"
+            if not (script and number["sign"]):
+                raise _scientific_error(number)
         pos = m.end()
         kind = m.lastgroup or ""
         text = m.group()
@@ -501,7 +536,8 @@ class _Parser:
         tok = self.cur
         if tok.kind == "num":
             self.advance()
-            return self.b.decimal(tok.text) if "." in tok.text else self.b.integer(tok.text)
+            whole = tok.text.isdigit()
+            return self.b.integer(tok.text) if whole else self.b.decimal(tok.text)
         if tok.kind == "letter":
             self.advance()
             if (
@@ -1036,7 +1072,8 @@ class _Parser:
                 self.expect_op("]")
                 if index == 0:
                     raise ParseError("root index cannot be zero")
-            return self.b.root(self._braced(), index)
+            digit = self.cur.kind == "num" and len(self.cur.text) == 1  # `\\sqrt2`, as in TeX
+            return self.b.root(self.script() if digit else self._braced(), index)
         if name in self.b.cases:
             return self.b.cases[name]
         if name in _FUNCTION_COMMANDS:
@@ -1448,7 +1485,39 @@ class _Parser:
             return value
         if tok.kind == "end" or (tok.kind == "op" and tok.text in "+-*/^=)}]|,"):
             raise ParseError(f"missing argument of \\{name}")
-        return self.power()
+        start = self.i
+        value = self.power()
+        if tok.kind != "op" and self._symbol_next():
+            raise self._open_argument_error(name, start)
+        return value
+
+    def _symbol_next(self) -> bool:
+        """Does a symbol or a number follow, which an argument without brackets may or may not include?"""
+        tok, after = self.cur, self.t[min(self.i + 1, len(self.t) - 1)]
+        if (
+            tok.kind == "letter"
+        ):  # `\\sin x e^{-x}`, `\\sin x\\,dx`: a power of e and a differential are not in it
+            return not (
+                (tok.text == "e" and self._is_op(after, "^"))
+                or (tok.text == "d" and self._name_of(after) is not None)
+            )
+        return tok.kind == "num" or (tok.kind == "cmd" and tok.text in _SYMBOL_COMMANDS)
+
+    def _open_argument_error(self, name: str, start: int) -> ParseError:
+        first = self.i
+        while self._symbol_next():
+            self.power()
+        whole = self._group_source(start, self.i)
+        inside, rest = self._group_source(start, first), self._group_source(first, self.i)
+        together, apart = f"\\{name}({whole})", f"\\{name}({inside}) {rest}"
+        return ParseError(
+            f"ambiguous argument of \\{name}: `\\{name} {whole}` may mean {together} or {apart}. Write the "
+            "one that is meant, with parentheses",
+            code=InputCode.AMBIGUOUS_NOTATION,
+            symbols=[f"\\{name} {whole}"],
+            suggestions=[together, apart],
+            recoverable=True,
+        )
 
 
 _BESSEL_WORDS = frozenset({"besselj", "bessely", "besseli", "besselk"})

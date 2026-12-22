@@ -363,6 +363,9 @@ class Builder:
     def decimal(self, text: str) -> sp.Expr:
         if len(text) > self.limits.max_int_digits:
             raise LimitError("number has too many digits")
+        _, _, power = text.lower().partition("e")
+        if power.lstrip("+-").isdigit() and abs(int(power)) > self.limits.max_int_digits:
+            raise LimitError("number has too many digits")
         # Exact rational from the decimal string; never a binary float.
         try:
             return sp.Rational(text)

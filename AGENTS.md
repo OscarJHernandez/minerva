@@ -2059,7 +2059,10 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   Lowercase `e` is Euler’s number in both syntaxes. Rename a variable such as charge to `q`. Indexed `e_1` remains a symbol.
   `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
   applied name; in text syntax `E` and `I` stay the constants); `\exponentialE` / `\imaginaryI` / `\pi` are
-  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
+  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. So is every argument without brackets that a
+  symbol or a number follows (`\cos\omega t`, `\sin k x`, also across `\,`; both spellings are named): a function name, an accented
+  letter, a power of e, a differential, a bracket, a fraction, a root and `\cdot` end the argument. `1e-3` as a whole input is the
+  exact decimal; digit, `e`, digit inside a formula is refused, never read with Euler's number (`2e^{x}` keeps it). `\sqrt2` is read. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
   and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
   The conjugate is text syntax only (`conjugate(z)`): `\bar{x}` and `\overline{x}` are also means, and a mean read as the
