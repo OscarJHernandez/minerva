@@ -709,6 +709,9 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   reading. The check is syntactic (zeros of denominators); square-root, logarithm and branch-cut domains are not covered
   and a denominator that cannot be analysed is reported, never dropped (`restrictions_complete`).
 - Claim classification (`claims.py`): `fails` (shown contradicted) only when the sides differ by a nonzero constant.
+  Arithmetic after a label that is not read (`p(t) = 0.01 \cdot 0.05 + 0.99 \cdot 0.01 = 0.00149`, `E[X] = ...`) is compared among its
+  numeric sides only (`_labelled_arithmetic`): it `fails` when they differ by more than the rounding of every decimal written
+  allows, and agreement says nothing about the label (`unverified`).
   Two notations are never sampled because the permissive parser reads them as something else: Big-O/little-o (`O(t^3)` is
   O*t^3; `_BIG_O`) and an applied function nobody declared (`g(t)` is g*t; `_APPLIED`: a letter or Greek name directly
   followed by `(` that is not also a plain symbol of the same formula, so `x(x+1)`, `a(b+c) = ab + ac` and `m (a+b)` are still

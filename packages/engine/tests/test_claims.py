@@ -652,3 +652,45 @@ def test_a_conflict_that_depends_on_how_a_slash_is_read_is_not_a_conflict() -> N
     )[1:]
     assert right.status == "unverified"
     assert wrong.status == "fails"
+
+
+# --- arithmetic after a label Minerva does not read (`p(t) = 0.01 \cdot 0.05 + ... = 0.00149`) ---
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"p(t) = 0.01\cdot 0.05 + 0.99\cdot 0.01 = 0.00149",
+        r"p(d|s) = 0.5\cdot 0.3 = 0.35",
+        r"P(X = 2) = \frac{3}{8} = \frac{5}{8}",
+        r"P(\bar a) = 1 - 0.25 = 0.65",
+        r"E[X] = 0.5\cdot 4 = 3",
+        r"P(A) = 0.2\times 0.3 = 0.06 = 0.6",
+        r"\Pr(A) = \frac{1}{4} = 0.35",
+    ],
+)
+def test_wrong_arithmetic_after_a_label_is_contradicted(claim: str) -> None:
+    result = check_claims([claim], {}, [], L)[0]
+    assert result.status == "fails" and "numeric right-hand" in result.detail
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"p(t) = 0.01\cdot 0.05 + 0.99\cdot 0.01 = 0.0104",
+        r"P(X) = \frac{2}{3} = 0.667",
+        r"P(X) = 0.91\cdot 0.35 = 0.3194",  # 0.9126 was rounded before it was written
+        r"P(A) = \frac{1}{4} = 0.3",
+        r"P(A) = 0.25 = 25\%",
+        r"P(N) = 10\,000 = 10^4",
+        r"f(x) = 2 = x",  # not arithmetic
+        r"g(t) = 3",  # one value only: nothing to compare it with
+    ],
+)
+def test_rounded_or_unread_arithmetic_after_a_label_is_not_contradicted(claim: str) -> None:
+    assert check_claims([claim], {}, [], L)[0].status != "fails"
+
+
+def test_a_rounded_decimal_does_not_contradict_the_fraction_before_it() -> None:
+    assert check_claims([r"q = \frac{2}{3} = 0.667"], {}, [], L)[0].status == "unverified"
+    assert check_claims([r"q = \frac{2}{3} = 0.677"], {}, [], L)[0].status == "fails"

@@ -410,6 +410,57 @@ def _arithmetic_assignment(
     return head, values
 
 
+_DECIMAL_LITERAL = re.compile(r"(?<![\d.])\d+\.(\d+)(?![\d.])")
+_SPACED_DIGITS = re.compile(r"\d\s*(?:\\[,;! ]|\s)\s*\d")  # `10\\,000` may be one number
+_LABEL = re.compile(  # `p(d\\mid s)`, `P_1(X > 2)`, `\\Pr(A)`, `E[X]`, `\\operatorname{Var}(X)`: a name with a bracket after it
+    r"\s*(?:[A-Za-z]|\\Pr|\\(?:mathbb|mathrm|operatorname|mathcal|text)\s*\{\s*[A-Za-z]+\s*\})"
+    r"(?:_(?:[A-Za-z0-9]|\{[^{}]*\}))?\s*(?:\\left\s*|\\big\s*|\\Big\s*)?[(\[][^=]*[)\]]\s*"
+)
+_ARITHMETIC_NOTATION = re.compile(r"[\d.+\-*/(){}\[\]^\s]*")
+
+
+def _labelled_arithmetic(sides: list[str], limits: Limits) -> bool | None:
+    """`p(t) = 0.01\\cdot 0.05 + 0.99\\cdot 0.01 = 0.00149`: do the sides after the label agree as plain arithmetic?
+
+    The label is not read, whatever it means: the other sides hold numbers only and must be equal. None when they
+    are not all arithmetic. Every decimal may be a rounded value (`0.91 \\cdot 0.35 = 0.3194` with 0.9126 in mind), so
+    each one is moved by half a unit in its last place and the changes are added up; only a larger gap is a
+    disagreement."""
+    tail = sides[1:]
+    if len(tail) < 2 or not _LABEL.fullmatch(sides[0].replace("=", " ")):
+        return None
+    if any(
+        _SPACED_DIGITS.search(side)
+        or not re.search(r"\d", side)
+        or not _ARITHMETIC_NOTATION.fullmatch(
+            re.sub(
+                r"\\([A-Za-z]+)|\\[,;! ]",
+                lambda m: "" if m.group(1) in (None, *_ARITHMETIC_COMMANDS) else "x",
+                side,
+            )
+        )
+        for side in tail
+    ):
+        return None
+    values: list[sp.Expr] = []
+    slack = sp.Float(0, 60)
+    try:
+        for side in tail:
+            value = sp.N(parse_latex(side, {}, limits), 60)
+            values.append(value)
+            for match in _DECIMAL_LITERAL.finditer(side):
+                digits = match.group(1)
+                shifted = sp.Rational(match.group()) + sp.Rational(1, 2 * 10 ** len(digits))
+                moved = f"{side[: match.start()]}\\frac{{{shifted.p}}}{{{shifted.q}}}{side[match.end() :]}"
+                slack += abs(sp.N(parse_latex(moved, {}, limits), 60) - value)
+    except Exception:  # undecided is not a verdict
+        return None
+    if any(not v.is_real or not v.is_finite for v in (*values, slack)):
+        return None
+    scale = max(abs(v) for v in values)
+    return all(abs(v - values[0]) <= slack + scale * sp.Float("1e-40") for v in values[1:])
+
+
 _DISTRIBUTION_NOTATION = re.compile(
     r"\\(?:delta(?:\s*\^\s*(?:\{\s*(?:\(\s*3\s*\)|3)\s*\}|3))?|theta|Theta|vartheta)\s*(?:\\left)?\s*\("
 )
@@ -857,6 +908,12 @@ class ClaimChecker:
         restated = self._match_operation(latex, sides)
         if restated is not None:
             return restated
+        if _labelled_arithmetic(sides, self.limits) is False:
+            return ClaimCheck(
+                status="fails",
+                detail="the numeric right-hand expressions disagree",
+                kind="identity",
+            )
         if self._is_vector(latex):
             if _LEIBNIZ.search(latex) and not self._is_vector(re.sub(r"\\partial\b", "", latex)):
                 # a plain derivative (`\partial` is also a vector-calculus command): say which it is
@@ -924,6 +981,14 @@ class ClaimChecker:
         if chain is not None:
             _, values = chain
             if any(value != values[0] for value in values[1:]):
+                rounded = _compare_written_decimals(parsed[1:], sides[1:])
+                if rounded is not None and rounded.status == "holds":
+                    return ClaimCheck(
+                        status="unverified",
+                        detail="a new value assignment; the numeric right-hand expressions agree to the "
+                        "decimals written",
+                        kind="relation",
+                    )
                 return ClaimCheck(
                     status="fails",
                     detail="the numeric right-hand expressions disagree",
