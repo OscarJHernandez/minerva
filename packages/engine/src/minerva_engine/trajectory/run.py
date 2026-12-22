@@ -142,7 +142,7 @@ def _run(data: TrajectoryInput, limits: Limits, deadline: float) -> FieldToolRep
             out.unfinished, out.solves, out.rows = True, None, []
     _rows_of_paths(s, outcomes)
 
-    notes = [n for out in outcomes for n in out.notes]
+    notes = s.notes + [n for out in outcomes for n in out.notes]
     ref: reference.Reference | None = None
     same: bool | None = None
     if s.lower is not None and s.upper is not None:

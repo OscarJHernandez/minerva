@@ -26,6 +26,14 @@ from .models import TrajectoryInput, UserPath
 
 _LEFT_SIDE = re.compile(r"^\s*([^=()<>]+?)\s*(?:(?:\\left)?\(\s*([^()=]+?)\s*(?:\\right)?\)\s*)?=")
 _BARE_PI = re.compile(r"(?<![A-Za-z_])pi(?![A-Za-z_])")
+_LETTER = r"(?:\\[A-Za-z]+|[^\W\d_])(?:_(?:\{[^{}]*\}|\\[A-Za-z]+|\w))?"  # one name in LaTeX: a letter or a command
+_WORD = r"[^\W\d]\w*"  # one name in text syntax
+_DOTTED = rf"\\d?dot\s*(?:\{{\s*{_LETTER}\s*\}}(?:_(?:\{{[^{{}}]*\}}|\w))?|{_LETTER})"
+_PRIMED = re.compile(rf"(?P<name>{_LETTER}|{_WORD})\s*(?:\^\{{?\s*\\prime\s*\}}?|')")
+_LEIBNIZ = re.compile(
+    r"\\[dt]?frac\s*\{\s*(?:d|\\mathrm\{d\})(?P<two>\^\{?2\}?)?\s*(?P<name>\\?[^{}^/]+?(?:_\{[^{}]*\})?)\s*\}\s*"
+    r"\{\s*(?:d|\\mathrm\{d\})\s*(?P<by>[^{}^]+?)\s*(?:\^\{?2\}?)?\s*\}"
+)
 _INFINITE = re.compile(r"\\infty(?![A-Za-z])|∞|^\s*[+-]?\s*(?:oo|inf|infinity)\s*$", re.IGNORECASE)
 
 
@@ -75,6 +83,7 @@ class System:
     values: dict[str, sp.Expr] = field(default_factory=dict)
     # The momenta as functions of q, qdot, t (from qdot = dH/dp), once a path needed them.
     momenta: list[sp.Expr] | None = None
+    notes: list[str] = field(default_factory=list)  # how the system was read
 
     @property
     def n(self) -> int:
@@ -247,6 +256,54 @@ def read_system(data: TrajectoryInput, limits: Limits) -> System:
     return system
 
 
+def _of_time(source: str, names: Sequence[str], time: str, syntax: str) -> tuple[str, list[str]]:
+    """`x(t)`, `\\dot{x}(t)` for a declared coordinate or momentum and the time are `x`, `\\dot{x}`; what was read so.
+
+    Nothing else is touched: `f(t)`, `x(0)` and `x(s)` go to the parser, which refuses or multiplies as ever.
+    """
+    applied = re.compile(
+        rf"(?P<whole>{_DOTTED}|{_LETTER if syntax == 'latex' else _WORD})"
+        r"\s*(?:\\left)?\(\s*(?P<time>[^()]*?)\s*(?:\\right)?\)"
+    )
+    read: list[str] = []
+
+    def plain(match: re.Match[str]) -> str:
+        found = clean_name(re.sub(r"\\d?dot", "", match["whole"]))
+        if clean_name(match["time"]) != time or not {
+            found,
+            re.sub(r"_?d{1,2}ot$", "", found),
+        } & set(names):
+            return match[0]
+        read.append(match[0])
+        return match["whole"]
+
+    return applied.sub(plain, source), list(dict.fromkeys(read))
+
+
+def _refuse_other_derivatives(source: str, names: Sequence[str], time: str) -> None:
+    """`\\frac{dx}{dt}` and `x'` for a declared coordinate: which spelling is read here."""
+    found = [
+        (m[0], m["name"], bool(m["two"]))
+        for m in _LEIBNIZ.finditer(source)
+        if clean_name(m["by"]) == time
+    ]
+    found += [(m[0], m["name"], False) for m in _PRIMED.finditer(source)]
+    for text, name, twice in found:
+        if clean_name(name) in names:
+            dotted = rf"\{'ddot' if twice else 'dot'}{{{name.strip()}}}"
+            raise Refused(
+                Status.PARSE_ERROR,
+                f"Write the velocity of {clean_name(name)} as {dotted} (in text syntax "
+                f"{clean_name(name)}_{'ddot' if twice else 'dot'}): `{text}` is not read here.",
+                InputCode.PRIME_NOTATION
+                if "'" in text or "prime" in text
+                else InputCode.DERIVATIVE_NOTATION_NOT_READ,
+                "lagrangian",
+                [text],
+                [dotted],
+            )
+
+
 def _lagrangian(
     data: TrajectoryInput,
     names: list[str],
@@ -263,6 +320,8 @@ def _lagrangian(
             "momenta",
         )
     syntax: Literal["latex", "text"] = "text" if _syntax(source, data.format) == "text" else "latex"
+    _refuse_other_derivatives(source, names, time)
+    source, applied = _of_time(source, names, time, syntax)
 
     def run(coordinates: list[str]) -> Derivation:
         try:
@@ -278,7 +337,14 @@ def _lagrangian(
         d = run(d.coordinates)
     s = _symbols("L", d.lagrangian, d.coordinates, [], time, assumptions, limits, data.format)
     s.euler = [s.bind(e) for e in d.euler_raw]
+    s.notes = _read_as(applied, "Lagrangian", time)
     return s
+
+
+def _read_as(applied: Sequence[str], what: str, time: str) -> list[str]:
+    if not applied:
+        return []
+    return [f"{', '.join(applied)} in the {what}: read as the variable itself at time {time}."]
 
 
 def _symbols(
@@ -333,6 +399,7 @@ def _hamiltonian(
         reject_equation(source, "Hamiltonian")
     except DerivationError as exc:
         raise Refused(exc.status, exc.message, diagnostic=exc.diagnostic) from exc
+    source, applied = _of_time(source, [*names, *momenta], time, _syntax(source, data.format))
     H = _parse(source, data.format, assumptions, limits, "Hamiltonian", field_name="hamiltonian")
     found = {s.name for s in H.free_symbols}
     if len(momenta) != len(names):
@@ -393,7 +460,9 @@ def _hamiltonian(
                 [name],
                 close,
             )
-    return _symbols("H", H, names, momenta, time, assumptions, limits, data.format)
+    s = _symbols("H", H, names, momenta, time, assumptions, limits, data.format)
+    s.notes = _read_as(applied, "Hamiltonian", time)
+    return s
 
 
 # --- paths ----------------------------------------------------------------------------------------
@@ -419,11 +488,19 @@ def _right_side(source: str, name: str, time: str, label: str) -> str:
     return source
 
 
-def _match(given: dict[str, str], names: list[str], label: str, what: str) -> dict[str, str]:
+def _function_name(key: str, time: str) -> str:
+    """The name in a key such as `\\theta(t)`: the time of the system in brackets says nothing more."""
+    match = re.fullmatch(r"\s*(.+?)\s*(?:\\left)?\(\s*([^()]*?)\s*(?:\\right)?\)\s*", key, re.S)
+    return clean_name(match[1] if match and clean_name(match[2]) == time else key)
+
+
+def _match(
+    given: dict[str, str], names: list[str], label: str, what: str, time: str
+) -> dict[str, str]:
     """The user's keys on the system's names: exact, or the one spelling that differs in an underscore."""
     out: dict[str, str] = {}
     for key, source in given.items():
-        name = clean_name(key)
+        name = _function_name(key, time)
         if name not in names:
             close = [n for n in names if near_misses(name, [n])]
             if len(close) != 1:
@@ -436,6 +513,14 @@ def _match(given: dict[str, str], names: list[str], label: str, what: str) -> di
                     names,
                 )
             name = close[0]
+        if name in out:
+            raise Refused(
+                Status.PARSE_ERROR,
+                f"{label} gives {name} twice, spelt differently: give it once.",
+                InputCode.INPUT_NOT_ACCEPTED,
+                "paths",
+                [name],
+            )
         out[name] = source
     return out
 
@@ -443,7 +528,7 @@ def _match(given: dict[str, str], names: list[str], label: str, what: str) -> di
 def read_path(s: System, given: UserPath, label: str) -> Path:
     t = s.t.name
     names = [q.name for q in s.q]
-    q_text = _match(given.q, names, label, "coordinates")
+    q_text = _match(given.q, names, label, "coordinates", t)
     absent = [n for n in names if n not in q_text]
     if absent:
         raise Refused(
@@ -478,6 +563,16 @@ def read_path(s: System, given: UserPath, label: str) -> Path:
 
 
 def _function_of_time(s: System, expr: sp.Expr, label: str, name: str) -> None:
+    if "i" not in s.values and "i" not in s.assumptions and _i_in_exponent(expr):
+        raise Refused(
+            Status.PARSE_ERROR,
+            f"{label}: `i` in an exponent of {name} is read as a plain symbol. If it is the imaginary unit, write "
+            r"\mathrm{i} (I in text syntax); if it is a symbol of the problem, declare it in the assumptions.",
+            InputCode.AMBIGUOUS_NOTATION,
+            "paths",
+            ["i"],
+            [r"\mathrm{i}"],
+        )
     dots = {
         f"{q.name}{suffix}" for q in s.q for suffix in ("_dot", "_ddot")
     }  # a spelling the parser leaves as a symbol
@@ -493,13 +588,18 @@ def _function_of_time(s: System, expr: sp.Expr, label: str, name: str) -> None:
         )
 
 
+def _i_in_exponent(expr: sp.Expr) -> bool:
+    exponents = [e.exp for e in expr.atoms(sp.Pow, sp.exp)]
+    return any(x.name == "i" for e in exponents for x in e.free_symbols)
+
+
 def _momenta(s: System, given: UserPath, path: Path) -> None:
     label, t = path.label, s.t
     names = [p.name for p in s.p]
     velocities = [sp.diff(x, t) for x in path.q]
     along = dict(zip([*s.q, *s.qd], [*path.q, *velocities], strict=True))
     if given.p:
-        p_text = _match(given.p, names, label, "momenta")
+        p_text = _match(given.p, names, label, "momenta", t.name)
         absent = [n for n in names if n not in p_text]
         if absent:
             raise Refused(
@@ -513,6 +613,7 @@ def _momenta(s: System, given: UserPath, path: Path) -> None:
         coordinates = [q.name for q in s.q]
         for name in names:
             source = _right_side(p_text[name], name, t.name, label)
+            source, _ = _of_time(source, [*coordinates, *names], t.name, _syntax(source, s.fmt))
             if _syntax(source, s.fmt) == "text":
                 source, _ = join_spaced_keywords(source, coordinates)
             raw = _parse(source, s.fmt, s.assumptions, s.limits, f"{label}, {name}", piecewise=True)

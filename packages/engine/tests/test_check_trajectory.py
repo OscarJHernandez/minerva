@@ -628,3 +628,65 @@ def test_what_only_makes_sense_for_the_numbers_is_checked_there() -> None:
     assert r.status is Status.OK and "x' = dH/dp is not satisfied" in r.message
     good = check(path("-c t", "p_0"), **system)
     assert "solves the equations of motion at the given numbers" in good.message
+
+
+# --- spellings of a function of time --------------------------------------------------------------------
+def test_a_coordinate_written_as_a_function_of_the_time_is_that_coordinate() -> None:
+    q = {r"\theta(t)": r"\theta(t) = \Omega t", r"r\left(t\right)": "R"}
+    r = check(
+        path(q),
+        lagrangian=r"\frac{m}{2}(\dot{r}(t)^2 + r(t)^2 \dot\theta(t)^2)",
+        coordinates=["r", r"\theta"],
+    )
+    assert "equation of r is not satisfied" in r.message and "of theta is" not in r.message
+    assert r"\dot{r}(t), r(t), \dot\theta(t) in the Lagrangian" in notes(r)
+    h = check(
+        path({"x(t)": r"A \cos(t)"}, {"p(t)": r"-A \sin(t)"}),
+        hamiltonian="(p(t)^2 + x(t)^2)/2",
+        momenta=["p"],
+    )
+    assert "solves the equations of motion" in h.message
+
+
+@pytest.mark.parametrize("term", ["x(s)", "f(t)", r"A_\theta(t)"])
+def test_another_function_is_not_taken_for_the_coordinate(term: str) -> None:
+    r = check(
+        path({"x": "t", r"\theta": "t"}),
+        lagrangian=rf"\frac12 \dot{{x}}^2 + \frac12 \dot\theta^2 + {term}",
+        coordinates=["x", r"\theta"],
+    )
+    assert r.status is Status.PARSE_ERROR
+
+
+def test_one_coordinate_given_twice_is_refused() -> None:
+    r = check(path({"x": "t", "x(t)": "2 t"}), lagrangian=OSC)
+    assert r.status is Status.PARSE_ERROR and "twice" in r.message
+
+
+@pytest.mark.parametrize(
+    ("velocity", "code", "meant"),
+    [
+        (r"\left(\frac{dx}{dt}\right)^2", InputCode.DERIVATIVE_NOTATION_NOT_READ, r"\dot{x}"),
+        ("x'^2", InputCode.PRIME_NOTATION, r"\dot{x}"),
+        (r"x \frac{d^2x}{dt^2}", InputCode.DERIVATIVE_NOTATION_NOT_READ, r"\ddot{x}"),
+    ],
+)
+def test_other_spellings_of_a_velocity_say_which_one_is_read(
+    velocity: str, code: InputCode, meant: str
+) -> None:
+    r = check(path("t"), lagrangian=rf"\frac{{m}}{{2}} {velocity} - \frac{{k}}{{2}} x^2")
+    assert r.status is Status.PARSE_ERROR and r.diagnostic is not None
+    assert r.diagnostic.code is code and r.diagnostic.suggestions == [meant]
+    assert r.diagnostic.recoverable
+
+
+def test_a_bare_i_in_an_exponent_is_asked_about() -> None:
+    system = {"lagrangian": r"\frac{m}{2}(\dot x^2-\omega^2x^2)"}
+    r = check(path(r"A e^{i\omega t}"), **system)
+    assert r.status is Status.PARSE_ERROR and r.diagnostic is not None
+    assert r.diagnostic.suggestions == [r"\mathrm{i}"]
+    good = check(path(r"A e^{\mathrm{i}\omega t}"), **system)
+    assert "solves the equations of motion" in good.message
+    declared = check(path(r"A e^{i\omega t}"), assumptions={"i": ["real"]}, **system)
+    assert "does not solve" in declared.message
+    assert check(path(r"i t"), lagrangian=FREE).status is Status.OK
