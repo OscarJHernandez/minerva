@@ -71,6 +71,8 @@ def test_a_proposed_path_loads_the_group(text: str) -> None:
         "Evaluate the path integral of a free particle.",
         "Let p(t) = 0.05 be the prevalence.",
         "Try to factor x^2 - 1.",
+        "Solve the equations of motion of the harmonic oscillator numerically.",
+        "Find the stationary path of this action numerically.",
     ],
 )
 def test_other_questions_do_not(text: str) -> None:

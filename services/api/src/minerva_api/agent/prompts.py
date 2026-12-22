@@ -1171,12 +1171,12 @@ _SYSTEM = (
     r"hamilton['\u2019]?s equations?|\baction\b(?![- ]angle))"
 )
 _PROPOSED = (
-    r"(?:\bpaths?\b(?![- ]integral|[- ]length)|\btrajector(?:y|ies)\b|\btrial\b|\bansatz\b|"
+    r"(?:(?<!stationary )\bpaths?\b(?![- ]integral|[- ]length)|\btrajector(?:y|ies)\b|\btrial\b|\bansatz\b|"
     r"\b(?:try|tried|guess|guessed)\b)"
 )
 _TRAJECTORY = (
     rf"{_SYSTEM}[^?!]{{0,250}}{_PROPOSED}|{_PROPOSED}[^?!]{{0,250}}{_SYSTEM}|"
-    rf"\b(?:satisf\w*|solves?|obeys?|fulfil\w*)\b[^.?!]{{0,40}}{_SYSTEM}|"
+    rf"\b(?:satisf\w*|solves|obeys?|fulfil\w*)\b[^.?!]{{0,40}}{_SYSTEM}|"
     r"\bq(?:_\w)?\s*\(t\)\s*=[^?!]{0,200}\bp(?:_\w)?\s*\(t\)\s*="
 )
 
