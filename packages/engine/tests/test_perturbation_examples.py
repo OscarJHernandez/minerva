@@ -11,7 +11,7 @@ import mpmath as mp
 import pytest
 import sympy as sp
 from minerva_engine.models import Status
-from minerva_engine.quantum import degenerate, order_terms, perturbation
+from minerva_engine.quantum import degenerate, delta_well, order_terms, perturbation, well_states
 from minerva_engine.quantum.finite_coupling import rayleigh_agrees
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput, quantum_perturbation
 
@@ -499,3 +499,71 @@ def test_rayleigh_quotient_rejects_a_small_error():
     assert rayleigh_agrees(e, v, 0, [0, 0, -1, 0], states, 1, 1)
     assert not rayleigh_agrees(e, v, 0, [0, 0, -1, mp.mpf("1e-6")], states, 1, 1)
     assert not rayleigh_agrees(e, v, 0, [0, 0, mp.mpf("-1.000001"), 0], states, 1, 1)
+
+
+WELL = dict(
+    action="nondegenerate",
+    basis="square_well",
+    mass="1",
+    width="1",
+    level=1,
+    potential="x",
+    order=4,
+)
+
+
+@pytest.mark.parametrize("order", [1, 2, 3, 4])
+@pytest.mark.parametrize("part", ["energy", "state"])
+def test_wrong_well_coefficients_are_not_shown(monkeypatch, order, part):
+    original = well_states.project
+
+    def patched(*args):
+        found = original(*args)
+        if part == "energy":
+            # The cubic coefficient is zero here, so a factor would change nothing.
+            found.energies[order] = found.energies[order] * (1 + 1e-6) + 1e-8 * (order == 3)
+        else:
+            # Parity about the centre: even levels at odd orders, odd levels at even ones.
+            found.states[order][1 if order % 2 else 2] *= 1 + 1e-6
+        return found
+
+    assert run(**WELL).status == Status.OK
+    monkeypatch.setattr(well_states, "project", patched)
+    if part == "energy" and order == 1:
+        return  # E1 is the exact integral, not the projected one
+    assert run(**WELL).status == Status.NOT_VERIFIED
+
+
+@pytest.mark.parametrize("index", [0, 1, 2, 3])
+def test_wrong_delta_coefficients_are_not_shown(monkeypatch, index):
+    original = delta_well._regular
+
+    def patched(*args):
+        found = list(original(*args))
+        found[index] *= NEAR
+        return tuple(found)
+
+    request = {k: v for k, v in WELL.items() if k != "potential"} | {
+        "delta_position": "1/3",
+        "delta_strength": "1",
+    }
+    assert run(**request).status == Status.OK
+    monkeypatch.setattr(delta_well, "_regular", patched)
+    assert run(**request).status == Status.NOT_VERIFIED
+
+
+def test_unit_states_are_not_accepted_as_intermediate(monkeypatch):
+    h0, v = [0, 0, 2], [[1, 0, 1], [0, 0, 1], [1, 1, 0]]
+    request = matrix(h0, v, action="degenerate", order=4, normalization="intermediate")
+    assert run(**request).status == Status.OK
+    original = degenerate.reduce_level
+
+    def patched(*args):
+        found, effective = original(*args)
+        for branch in found:
+            if branch.states is not None and len(branch.energies) == 4:
+                branch.states = degenerate.unit_states(branch.states, sp.nsimplify)
+        return found, effective
+
+    monkeypatch.setattr(degenerate, "reduce_level", patched)
+    assert run(**request).status == Status.NOT_VERIFIED
