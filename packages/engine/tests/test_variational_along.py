@@ -116,6 +116,18 @@ def test_missing_numbers_and_conditions_are_said() -> None:
     assert [any("does not meet" in n for n in p.notes) for p in r.along] == [True, False]
 
 
+def test_a_constraint_is_judged_for_the_multiplier_given() -> None:
+    hanging = {
+        "integral_constraints": [{"integrand": LENGTH, "multiplier": "lambda", "value": "2"}]
+    }
+    paths = ({"y": r"\cosh(x)+2"}, {"y": r"\cosh(x)"})
+    r = run(r"y\sqrt{1+\dot{y}^2}", "x", *paths, upper="1", values={"lambda": "-2"}, **hanging)
+    assert verdicts(r) == ["stationary", "not_stationary"]
+    assert any("satisfies the constraint itself is not checked" in n for n in r.notes)
+    r = run(r"y\sqrt{1+\dot{y}^2}", "x", *paths, upper="1", **hanging)
+    assert r.along is None and any("lambda" in n for n in r.notes)
+
+
 def test_a_wrong_residual_never_gets_a_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
     """The derived expression off by one in a million of a term, or with a sign: the second leg objects."""
     honest = along._Path.judge

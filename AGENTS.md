@@ -541,6 +541,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   enforce this (`test_tracing.py`). The detailed trace (arguments and results) lives only in the stored assistant message,
   under the conversation's own access, deletion and export rules: do not give it a table, file or endpoint of its own.
   Logging and tracing failures must never reach the mathematics (`Tracer.emit` and the engine observer swallow them).
+- An argument a tool does not have is never dropped in silence: `execute` adds one line `ignored arguments: <names>` (names only) to the
+  text of a valid call. A tool where a dropped condition changes the answer (`curve_motion`: a starting speed, friction) refuses instead.
 - A tool call that did not deliver a verified result writes one log line at the default setting: `tool.failed` (something to
   fix) or `tool.declined` (an honest answer or a call not run), with the tool, status, error category, `reason_code`,
   `arg_fields`, `invalid_fields` and, for an unexpected exception, the class and the module and line of our code
@@ -1143,7 +1145,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `candidate` and `second` are deliberately not in `MATH_FIELDS`. Limits: Laplace at real s only; non-integrable endpoint
   singularities refused; derivatives above order 4 and symbolic orders refused.
 - Motion along a curve (`curve_motion.py`, tool `curve_motion` in the group `curves`, card `curve_motion`,
-  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. V is per unit mass unless `mass` is given (then `V/mass` is used; `m g y` without it gets a note, never
+  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. V is per unit mass unless `mass` is given (then `V/mass` is used; `m g y` without it is refused, naming `mass`: never
   a guess). Curve, potential, metric, endpoints
   and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). A curve may be a graph over a coordinate (`parameter: "x"` with `x` omitted or exactly `x`, or no parameter when exactly one coordinate is missing: the note says so); a LaTeX or Unicode parameter name (`\\theta`, `θ`) is read as the bare symbol (`theta`) with the coordinates, assumption and value keys. A start where `g(q', q') = 0` (the cycloid's cusp) is decided by the limit of the tangential force `U'/sqrt(G)` and the equation of motion starts a small offset from it; `time_integral` shows the simplified `2(V(start) - V(q))`, the checks still read the original input. A curve may have corners or pieces (`nonsmooth.py`: `|u|`, `min`, `max`, `Piecewise`, `cases`): it is timed and measured piece by piece, a jump or an uncovered interval is refused (`path_not_continuous`, `path_not_defined`), and the result states the premise that the speed is kept through a corner. Cusps and vertical ends inside the interval (a whole cycloid arch) are handled; a divergent time or length is `time_diverges` / `length_infinite`, never a number. `Piecewise` is read only by a caller that passes `allow_piecewise` (the curve of `curve_motion`, the paths of `variation`); every other operation still refuses it, because the samplers do not split at its breaks. `time_integral` is a formulation, never evaluated; a time
   is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
@@ -1156,9 +1158,22 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   through the points they listed (`reads_user_curve`, compared by floats along the curve). Ends of `compare` candidates (and a given
   `start_point`/`end_point`) must agree exactly, or within what half a unit of the last digit of each typed decimal of four or more
   digits moves them (`_rounding`, at most 1e-3 of the distance between the ends; the note says by how much they differ); a
-  refusal states both points, and a lead that rounding could undo is `undecided`. Do not widen that tolerance. Only a verified
+  refusal states both points, and a lead that rounding could undo is `undecided`. Do not widen that tolerance. `start_speed`
+  (the user's, along the curve; rest is the only default) enters both legs of time, compare and time_integral; isochrony refuses it.
+  Friction, any other argument the tool does not have and an unused name in `values` are refused by name, never dropped. An
+  isochrony end that is the lowest point only up to its last typed digit is read as that point, with a note. `compare` takes six
+  candidates, and a lead below the accuracy of the two legs is `equal_within_the_check`, not a winner. An end beyond the point
+  where the mass comes to rest says where that is. Only a verified
   closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in
   `value_latex`); no handle (not referenceable). Matrix-safe (a name is a symbol).
+- A user's own path in `variation` (`along.py`, `first` / `first_integrals` with `paths` and `values`): the verified
+  Euler-Lagrange expressions and first integrals are evaluated along the path at 60 digits; a residual needs a second leg
+  (numerical outer derivatives of the momenta) and a disagreement is no verdict. `stationary` (below 1e-35 of the terms),
+  `not_stationary` (above 1e-10, or a momentum that jumps at a corner) or `undecided` between them (a rounded number in the path);
+  the symbolic zero is reported apart. It judges the path given for variations that vanish at its ends, says nothing of a minimum
+  and never states the right curve. An energy integral that is identically zero (a parametrised curve) is not listed, and says so.
+  Where the integrand is singular at the user's bounds the Euler-Lagrange expressions behind `first_integrals` are verified on another
+  interval (they do not contain the bounds); `first` and `second` never replace the bounds, only move the random path off zero.
 - Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,
   each shown with its numerical check along random paths and a separate symbolic leg; "none found" never says none exists),
   and `integral_constraints` / `pointwise_constraints` (max 3 each). The constraint, its multiplier name and any prescribed

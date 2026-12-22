@@ -149,6 +149,11 @@ def variation(data: VariationInput, limits: Limits) -> VariationReport:
         if constraints is not None:
             constraints.augmented_latex = problem.latex(problem.lagrangian)
             report.constraints = constraints
+            if report.along:
+                report.notes.append(
+                    "With the constraints the paths are judged for the augmented integrand and the multiplier you "
+                    "gave; whether a path satisfies the constraint itself is not checked here."
+                )
     except MissingValues as exc:
         report = VariationReport(
             status=Status.CONDITIONS_NOT_SATISFIED, action=data.action, message=str(exc)
