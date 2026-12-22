@@ -153,7 +153,7 @@
   verification: stated
   statement_latex: '\mathbb{E}[S]=\mathbb{E}[N]\,\mathbb{E}[X],\qquad \operatorname{Var}(S)=\mathbb{E}[N]\operatorname{Var}(X)+\operatorname{Var}(N)\,\mathbb{E}[X]^{2},\qquad S=\sum_{i=1}^{N}X_i'
   validity: "X₁, X₂, … are independent with the same distribution and finite variance. N takes the values 0, 1, 2, … with finite variance and is independent of all the X_i."
-  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "Chapter 3 (conditional expectation; sums of a random number of random variables)"}
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "Chapter 3 (conditional expectation; random sums)"}
   keywords: [random sum, compound distribution, random number of terms, law of total variance, conditional variance formula, variance of a random sum, compound random variable, compound poisson]
   notes: "The second variance term is the part that is easy to forget: it comes from the spread of N itself. Both follow by conditioning on N, because E[S | N] = N E[X] and Var(S | N) = N Var(X). For N Poisson with mean λ, the variance is λ E[X²]."
   symbols:

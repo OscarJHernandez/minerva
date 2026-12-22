@@ -658,8 +658,8 @@
               "alg.binomial_square",
               "nn.mse_output_gradient",
               "tree.regression_split_variance",
-              "rel.mandelstam_variables",
               "bc.mh_acceptance",
+              "rel.mandelstam_variables",
               "rank.mf_als"
             ],
             "searched": true,
@@ -1136,8 +1136,8 @@
               "test.ljung_box",
               "info.mutual_information_bivariate_gaussian",
               "bc.effective_sample_size",
-              "test.pearson",
-              "ts.ar1_variance_series"
+              "prob.random_sum.mean_variance",
+              "test.pearson"
             ],
             "searched": true,
             "searches": 1,
@@ -2413,11 +2413,11 @@
             ],
             "retrieved": [
               "prob.variance_linear_combination",
-              "ts.ar1_variance_series",
               "bc.effective_sample_size",
               "info.mutual_information_bivariate_gaussian",
-              "test.pearson",
-              "test.ljung_box"
+              "ts.ar1_variance_series",
+              "prob.random_sum.mean_variance",
+              "test.pearson"
             ],
             "searched": true,
             "searches": 1,
@@ -2484,8 +2484,8 @@
               "mech.cycloid_arc_length",
               "method.pde.characteristics_linear_first_order",
               "causal.e_value",
-              "geometry.geodesic",
-              "opt.gd_quadratic_iterate"
+              "stats.testing.neyman_pearson",
+              "geometry.geodesic"
             ],
             "searched": true,
             "searches": 1,
