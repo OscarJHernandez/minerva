@@ -251,8 +251,8 @@
             "retrieved": [
               "distributions.delta_even",
               "distributions.delta_composite_smooth",
-              "vector.epsilon_delta",
               "distributions.delta_times_function",
+              "vector.epsilon_delta",
               "distributions.delta_composite_simple_roots",
               "distributions.heaviside_derivative"
             ],
