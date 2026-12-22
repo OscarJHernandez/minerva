@@ -26,6 +26,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple, Protocol
 
+from minerva_engine.parameter_bounds import read_bound
+
 from .budget import fit_history
 from .card_equations import accepted_iid_likelihood, result_formula, result_restrictions
 from .constants import KnownConstant, constants_of_blocks
@@ -215,7 +217,9 @@ def _claim_context(
                 if isinstance(declared, dict):
                     for name, items in declared.items():
                         if isinstance(items, list):
-                            assumptions[str(name)] = [str(i) for i in items]
+                            assumptions[str(name)] = [
+                                str(i) for i in items if not read_bound(str(i))
+                            ]
     texts.append(current)
     relations = [
         seg.value

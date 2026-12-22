@@ -64,9 +64,10 @@ from minerva_engine.claims import (
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
-from minerva_engine.models import Verification
+from minerva_engine.models import Status, Verification
 from minerva_engine.notation.models import InputCode, InputDiagnostic, Normalization
 from minerva_engine.ode.relation import AlongOde
+from minerva_engine.parameter_bounds import split_bounds
 from minerva_engine.vector import Curve, FieldDecl, Premise, Region, Surface
 from minerva_knowledge import KnowledgeBase, SearchQuery
 from minerva_knowledge.identities import (
@@ -111,6 +112,7 @@ from .mathinput import (
 from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
 from .segments import normalize
+from .stated_bounds import unstated
 from .toolsets import GROUPS, requested_groups
 from .tracing import category_for
 from .unit_statements import assumed_quantities
@@ -1315,12 +1317,15 @@ def _as_read(latex: str | None) -> str:
     return f"input_as_read=${latex}$; " if latex else ""
 
 
+def _expr_format(args: SimplifyArgs) -> Literal["latex", "text"]:
+    return "text" if getattr(args, "format", "latex") == "text" else "latex"
+
+
 def _expr(args: SimplifyArgs) -> ExpressionInput:
     """The formula as the tool reads it: LaTeX unless the tool takes a `format` and it says text."""
-    syntax = getattr(args, "format", "latex")
     return ExpressionInput(
         input=args.latex,
-        format="text" if syntax == "text" else "latex",
+        format=_expr_format(args),
         assumptions=args.assumptions,
     )
 
@@ -1852,9 +1857,23 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
     ).model_dump()
 
 
-def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
-    result = ctx.engine.integrate(
-        _expr(args),
+def _integrate_call(args: IntegrateArgs, ctx: ToolContext) -> IntegrateResult:
+    """The engine's answer. A numeric bound among the assumptions (`{"a": [">1"]}`) is the user's premise: it is
+    used only if a message of theirs states it, and the result then holds given it."""
+    signs, bounds = split_bounds(args.assumptions)
+    if bounds and ctx.user_messages is not None:
+        missing = unstated(bounds, ctx.user_messages)
+        if missing:
+            return IntegrateResult(
+                status=Status.CONDITIONS_NOT_SATISFIED,
+                variable=args.variable,
+                message=(
+                    f"Not computed: the user has not stated {', '.join(missing)}. A bound on a parameter is "
+                    "theirs to give. Say that the value would need it and ask whether they mean that."
+                ),
+            )
+    return ctx.engine.integrate(
+        ExpressionInput(input=args.latex, format=_expr_format(args), assumptions=signs),
         args.variable,
         args.lower,
         args.upper,
@@ -1864,7 +1883,34 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         target=args.target,
         verdict_only=args.convergence_only,
         bound_order=args.bound_order,
+        parameter_bounds=bounds or None,
     )
+
+
+_ONE_BOUND = re.compile(
+    r"\\?(?P<name>[A-Za-z]+(?:_\{?\w+\}?)?)\s*(?P<bound>(?:<|>|\\leq?|\\geq?)\s*-?\d+(?:\.\d+)?)"
+)
+
+
+def _bound_hint(result: IntegrateResult, args: IntegrateArgs) -> str:
+    """How to pass a condition on a parameter that the user stated; empty when nothing asks for one."""
+    needed = list(result.conditions_latex) if result.status.value != "ok" else []
+    if result.improper is not None and result.improper.condition_latex and not result.result_latex:
+        needed.append(result.improper.condition_latex)
+    if not needed or not result.definite or result.given or split_bounds(args.assumptions)[1]:
+        return ""
+    example = '{"a": [">1"]}'
+    if len(needed) == 1 and (one := _ONE_BOUND.fullmatch(needed[0].strip())):
+        bound = one["bound"].replace(" ", "")
+        example = json.dumps({one["name"].replace("{", "").replace("}", ""): [bound]})
+    return (
+        f" If the USER stated a numeric bound on the parameter that gives this, call again with it in "
+        f"`assumptions`, for example {example} (keep the other assumptions); never supply one they did not state."
+    )
+
+
+def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
+    result = _integrate_call(args, ctx)
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="integrate",
@@ -1896,12 +1942,13 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         )
         + "".join(f"condition: ${c}$; " for c in result.conditions_latex)
         + "".join(
-            f"HOLDS ONLY GIVEN ${g.latex}$, the order of the bounds the user stated (a premise Minerva "
-            "did not check); say so and quote, never state it as unconditional; "
+            f"HOLDS ONLY GIVEN ${g.latex}$, which the user stated (a premise Minerva did not check); "
+            "say so and quote, never state it as unconditional; "
             for g in result.given
         )
         + result.message
         + "".join(f" note: {n}" for n in result.notes)
+        + _bound_hint(result, args)
         + _strategy_text(result)
     )
     pv = (

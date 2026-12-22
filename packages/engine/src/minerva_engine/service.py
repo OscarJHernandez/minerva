@@ -335,13 +335,15 @@ class Engine:
         target: str | None = None,
         verdict_only: bool = False,
         bound_order: Literal["lower_lt_upper", "upper_lt_lower"] | None = None,
+        parameter_bounds: dict[str, list[str]] | None = None,
     ) -> IntegrateResult:
         """An antiderivative (verified by a numerical derivative) or, with both bounds, a definite
         integral (verified by independent quadrature). Where SymPy's route fails, or `strategy` asks
         for one (`auto` or a technique name), deterministic strategies are tried and the result says
         which one produced it. With `parameter` (and both bounds), the derivative of the definite
         integral with respect to that parameter by the Leibniz rule, verified by a finite difference
-        of quadrature of the original integral."""
+        of quadrature of the original integral. `parameter_bounds` (`{"a": [">1"]}`) are bounds the
+        USER stated on parameters: the result then holds given them (`evidence="conditional"`)."""
         payload = {
             "expression": expression.model_dump(),
             "variable": variable,
@@ -353,6 +355,7 @@ class Engine:
             "target": target,
             "verdict_only": verdict_only,
             "bound_order": bound_order,
+            "parameter_bounds": parameter_bounds,
         }
         outcome, ms = self._run("integrate", payload)
         if outcome.outcome is not Outcome.OK or outcome.value is None:

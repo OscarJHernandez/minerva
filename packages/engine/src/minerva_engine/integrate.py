@@ -50,6 +50,7 @@ from .integration_strategy.models import StrategyReport
 from .latexprint import to_latex
 from .models import ExpressionInput, Limits, Status
 from .notation.models import InputAware
+from .parameter_bounds import Region, decided_sign, implied, read_regions, with_flags
 from .verify import MIN_VALID_POINTS, SAMPLE_ATTEMPTS, _sample
 
 SPECIAL_FUNCTIONS: tuple[type[sp.Basic], ...] = (
@@ -117,9 +118,9 @@ class LeibnizReport(BaseModel):
 
 
 class OrderPremise(BaseModel):
-    """The user's stated order of two bounds, carried by a result that needed it."""
+    """What the user stated and a result needed: the order of two bounds, or a bound on a parameter."""
 
-    latex: str  # e.g. `r_{1} < r_{0}`
+    latex: str  # e.g. `r_{1} < r_{0}`, `a > 1`
     stated_by: Literal["user"] = "user"
 
 
@@ -162,8 +163,9 @@ class IntegrateResult(InputAware):
     # it reads (a bare `B(a+1, b+1)`: write `\operatorname{B}`), or the symbols the integral does not have. QA after
     # PR 310: an unreadable target came back `not_confirmed` with no reason, and the model called the claim true.
     claim_note: str | None = None
-    # A bound order the USER stated (`bound_order`), used because the assumptions cannot decide it: the result then
-    # holds only given that relation (`evidence == "conditional"`), which Minerva never checks.
+    # A bound order the USER stated (`bound_order`), used because the assumptions cannot decide it, or a bound the
+    # USER stated on a parameter (`parameter_bounds`, `a > 1`): the result then holds only given that relation
+    # (`evidence == "conditional"`), which Minerva never checks.
     evidence: Literal["conditional"] | None = None
     given: list[OrderPremise] = Field(default_factory=list)
 
@@ -384,6 +386,9 @@ def _mp(bound: sp.Expr) -> mpmath.mpf:
     return mpmath.mpf(str(sp.N(bound, QUAD_DPS + 5)))
 
 
+QUAD_DISAGREES = "the quadrature disagrees with the symbolic value"
+
+
 def check_definite(
     f: sp.Expr,
     var: sp.Symbol,
@@ -394,11 +399,13 @@ def check_definite(
     deadline: float,
     seed: int = 20260101,
     order: str | None = None,
+    regions: dict[sp.Symbol, Region] | None = None,
 ) -> QuadratureVerification:
     """Compare `value` with adaptive quadrature of `f`, at sampled parameter values.
 
     `order` (a stated `bound_order`) restricts the sampled parameters to points where the bounds
-    are in that order; it never relaxes any other requirement."""
+    are in that order, and `regions` (stated `parameter_bounds`) to values inside those bounds;
+    neither relaxes any other requirement."""
     if contains_indexed(f) or contains_indexed(value):
         return QuadratureVerification(
             passed=False,
@@ -406,7 +413,7 @@ def check_definite(
         )
     if lower.free_symbols or upper.free_symbols:
         return _check_definite_symbolic_bounds(
-            f, var, lower, upper, value, deadline=deadline, seed=seed, order=order
+            f, var, lower, upper, value, deadline=deadline, seed=seed, order=order, regions=regions
         )
     params = sorted((f.free_symbols | value.free_symbols) - {var}, key=lambda s: s.name)
     rng = random.Random(seed)  # noqa: S311 - deterministic sampling, not cryptographic
@@ -415,10 +422,10 @@ def check_definite(
     checked = agreed = 0
     attempts = 1 if not params else SAMPLE_ATTEMPTS
     with mpmath.workdps(QUAD_DPS):
-        for _ in range(attempts):
+        for attempt in range(attempts):
             if time.monotonic() > deadline:
                 break
-            values = {p: _sample(p, rng) for p in params}
+            values = _draw_parameters(params, rng, regions, attempt)
             try:
                 want = complex(value.xreplace(values).evalf(QUAD_DPS))
                 fn = sp.lambdify(var, f.xreplace(values), "mpmath")
@@ -439,7 +446,7 @@ def check_definite(
     if checked == 0 or (params and checked < MIN_VALID_POINTS):
         note = "too few parameter points where the quadrature was reliable"
     elif agreed != checked:
-        note = "the quadrature disagrees with the symbolic value"
+        note = QUAD_DISAGREES
     else:
         note = "the quadrature agreed with the symbolic value at every sampled point"
     return QuadratureVerification(
@@ -457,6 +464,7 @@ def _check_definite_symbolic_bounds(
     deadline: float,
     seed: int,
     order: str | None = None,
+    regions: dict[sp.Symbol, Region] | None = None,
 ) -> QuadratureVerification:
     """`check_definite` when a bound depends on parameters: stricter than with numeric bounds.
 
@@ -473,10 +481,10 @@ def _check_definite_symbolic_bounds(
     rng = random.Random(seed)  # noqa: S311 - deterministic sampling, not cryptographic
     checked = agreed = unreliable = 0
     with mpmath.workdps(QUAD_DPS):
-        for _ in range(SAMPLE_ATTEMPTS):
+        for attempt in range(SAMPLE_ATTEMPTS):
             if time.monotonic() > deadline or checked + unreliable >= 8:
                 break
-            values = {p: _sample(p, rng) for p in params}
+            values = _draw_parameters(params, rng, regions, attempt)
             try:
                 lo, hi = lower.xreplace(values), upper.xreplace(values)
                 if order is not None:
@@ -510,7 +518,7 @@ def _check_definite_symbolic_bounds(
     elif checked < MIN_VALID_POINTS:
         note = "too few parameter points where the quadrature was reliable"
     elif agreed != checked:
-        note = "the quadrature disagrees with the symbolic value"
+        note = QUAD_DISAGREES
     else:
         note = "the quadrature agreed with the symbolic value at every sampled point"
     return QuadratureVerification(
@@ -521,6 +529,22 @@ def _check_definite_symbolic_bounds(
         passed=passed,
         note=note,
     )
+
+
+def _draw_parameters(
+    params: list[sp.Symbol],
+    rng: random.Random,
+    regions: dict[sp.Symbol, Region] | None,
+    attempt: int,
+) -> dict[sp.Symbol, sp.Expr]:
+    """One value per parameter: from its stated region (every third point far from the edge) or its assumptions."""
+    known = regions or {}
+    return {
+        p: known[p].draw(rng, bool(p.is_integer), attempt % 3 == 2)
+        if p in known
+        else _sample(p, rng)
+        for p in params
+    }
 
 
 def _grid_is_clean(fn: object, a: mpmath.mpf, b: mpmath.mpf) -> bool:
@@ -551,6 +575,7 @@ def definite_value(
     base: dict[str, object],
     deadline: float,
     order: str | None = None,
+    regions: dict[sp.Symbol, Region] | None = None,
 ) -> tuple[sp.Expr | None, IntegrateResult]:
     """A verified definite integral as an expression, with the full result.
 
@@ -571,6 +596,8 @@ def definite_value(
             Status.UNSUPPORTED, "Minerva could not integrate this expression.", **common
         )
     value, cond = raw if isinstance(raw, tuple) else (raw, sp.true)
+    if regions and implied(cond, regions):
+        cond = sp.true
     if cond is not sp.true and cond is not True:
         parts = list(cond.args) if isinstance(cond, sp.And) else [cond]
         return None, _fail(
@@ -593,7 +620,9 @@ def definite_value(
             "divergence, so it shows no value.",
             **common,
         )
-    check = check_definite(f, symbol, lower, upper, value, deadline=deadline, order=order)
+    check = check_definite(
+        f, symbol, lower, upper, value, deadline=deadline, order=order, regions=regions
+    )
     if not check.passed:
         return None, _fail(
             Status.NOT_VERIFIED,
@@ -620,6 +649,14 @@ def definite_value(
             "that order."
         )
         message = f"Holds given {text} (your premise); the value was verified by independent quadrature there."
+    if regions:
+        stated = [regions[s].latex(s.name) for s in sorted(regions, key=lambda s: s.name)]
+        premise = {"evidence": "conditional", "given": [OrderPremise(latex=t) for t in stated]}
+        listed = ", ".join(f"${t}$" for t in stated)
+        notes.append(
+            f"Holds given {listed}, which you stated. Quadrature sampled only such parameters."
+        )
+        message = f"Holds given {', '.join(stated)} (your premise); the value was verified by independent quadrature there."
     return value, IntegrateResult(
         status=Status.OK,
         result_latex=to_latex(value),
@@ -830,6 +867,7 @@ def integrate(
     target: str | None = None,
     verdict_only: bool = False,
     bound_order: str | None = None,
+    parameter_bounds: dict[str, list[str]] | None = None,
 ) -> IntegrateResult:
     """Improper integrals first (`improper.gate`: singular points, infinite ends, principal value), then the ordinary
     routes (`_integrate_routes`), whose result carries the convergence report when there is one."""
@@ -840,6 +878,14 @@ def integrate(
             Status.PARSE_ERROR,
             "A claimed value or a convergence question needs a definite integral (both bounds).",
         )
+    if parameter_bounds:
+        if bound_order or parameter or strategy or kind or verdict_only:
+            return _fail(
+                Status.PARSE_ERROR,
+                "A bound on a parameter cannot be combined with bound_order, parameter, strategy, kind or "
+                "convergence_only: ask for the plain value or give a claimed value.",
+            )
+        return _integrate_bounded(data, variable, limits, lower, upper, target, parameter_bounds)
     if bound_order is not None:
         return _integrate_ordered(
             data,
@@ -980,7 +1026,7 @@ def _ordinary_claim(
             q = check_definite(f, symbol, low, high, claimed, deadline=deadline)
             if q.passed:
                 verdict = "confirmed"
-            elif q.points_checked >= MIN_VALID_POINTS and q.points_agreed < q.points_checked:
+            elif q.points_checked >= MIN_VALID_POINTS and q.note == QUAD_DISAGREES:
                 verdict = "differs"
     result.claimed_latex = None if claimed is None else str(to_latex(claimed))
     result.claim_verdict = verdict
@@ -1101,6 +1147,157 @@ def _integrate_ordered(
     # shows as unreliable quadrature, which counts as no agreement. A contradiction is reported by the
     # direct route's bound check.
     return _integrate_direct(data, variable, limits, lower, upper, bound_order)
+
+
+def _integrate_bounded(
+    data: ExpressionInput,
+    variable: str,
+    limits: Limits,
+    lower: str | None,
+    upper: str | None,
+    target: str | None,
+    bounds: dict[str, list[str]],
+) -> IntegrateResult:
+    """A definite integral whose parameters lie in a region the USER stated (`a > 1`, `s >= 4`).
+
+    Only SymPy's direct route runs (the strategies and `improper.gate` do not know the region). Every condition
+    it reports, the convergence condition of the exact analysis and the order of the bounds must be shown to
+    hold throughout the region (`parameter_bounds.implied`); quadrature then samples only there. The result is
+    conditional on the stated bounds. With a `target` only the verdict is returned, as in `_ordinary_claim`.
+    """
+    from .ops import parse_expression
+
+    if lower is None or upper is None:
+        return _fail(Status.PARSE_ERROR, "A bound on a parameter needs a definite integral.")
+    deadline = time.monotonic() + 0.8 * limits.timeout_seconds
+    try:
+        named = read_regions(bounds, data.assumptions)
+        data = data.model_copy(update={"assumptions": with_flags(data.assumptions, named)})
+        f = parse_expression(data, limits)
+        builder = Builder(data.assumptions, limits)
+        symbol = builder.symbol(variable)
+        regions = {builder.symbol(name): region for name, region in named.items()}
+        low, high = _bound(lower, data, limits), _bound(upper, data, limits)
+    except LimitError as exc:
+        return _fail(Status.RESOURCE_LIMIT, str(exc), variable=variable)
+    except UnsupportedInput as exc:
+        return _fail(Status.UNSUPPORTED, str(exc), variable=variable)
+    except MinervaMathError as exc:
+        return _fail(Status.PARSE_ERROR, str(exc), variable=variable, diagnostic=diagnostic_of(exc))
+    base: dict[str, object] = {"input_latex": to_latex(f), "variable": variable}
+    parameters = (f.free_symbols | low.free_symbols | high.free_symbols) - {symbol}
+    strangers = sorted(s.name for s in regions if s not in parameters)
+    if strangers:
+        return _fail(
+            Status.PARSE_ERROR,
+            f"A bound was given for {', '.join(strangers)}, which is not a parameter of this integral "
+            "(the range of the variable of integration goes in `lower` and `upper`).",
+            **base,
+        )
+    if symbol in low.free_symbols or symbol in high.free_symbols:
+        return _fail(
+            Status.PARSE_ERROR, "A bound cannot contain the variable of integration.", **base
+        )
+    if symbol.is_integer or symbol.is_rational:
+        return _fail(Status.UNSUPPORTED, f"{variable} is not a continuous variable.", **base)
+    problem = bound_conditions(low, high, symbol)
+    if problem is not None and not (
+        low.is_extended_real and high.is_extended_real and decided_sign(high - low, regions)
+    ):
+        status, message, conditions = problem
+        return _fail(status, message, conditions_latex=conditions, **base)
+    unmet = _unmet_convergence(f, symbol, low, high, regions, deadline)
+    if unmet is not None:
+        return _fail(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "The integral does not converge for every value your bounds allow.",
+            conditions_latex=unmet,
+            **base,
+        )
+    result = definite_value(
+        f,
+        symbol,
+        low,
+        high,
+        notation=str(to_latex(sp.Integral(f, (symbol, low, high)))),
+        base=base,
+        deadline=deadline,
+        regions=regions,
+    )[1]
+    if target is None or result.status is not Status.OK:
+        return result
+    return _bounded_claim(result, data, f, symbol, low, high, target, limits, regions, deadline)
+
+
+def _unmet_convergence(
+    f: sp.Expr,
+    symbol: sp.Symbol,
+    low: sp.Expr,
+    high: sp.Expr,
+    regions: dict[sp.Symbol, Region],
+    deadline: float,
+) -> list[str] | None:
+    """What the exact convergence analysis found that the region does not guarantee (a divergence is `[]`).
+
+    None when it converges, needs nothing, or could not be analysed: SymPy's own conditions and quadrature
+    still decide then."""
+    from .improper import classify, run_with_clock, scan
+
+    if low.free_symbols or high.free_symbols:
+        return None
+    try:
+        sc = run_with_clock(deadline, lambda: scan(f, symbol, low, high))
+        if sc.trivial:
+            return None
+        found = run_with_clock(deadline, lambda: classify(sc, symbol))
+    except Exception:  # not analysed is not a verdict
+        return None
+    if found.verdict == "diverges":
+        return []
+    if found.verdict == "conditional" and not implied(found.condition, regions):
+        return [str(to_latex(found.condition))]
+    return None
+
+
+def _bounded_claim(
+    result: IntegrateResult,
+    data: ExpressionInput,
+    f: sp.Expr,
+    symbol: sp.Symbol,
+    low: sp.Expr,
+    high: sp.Expr,
+    target: str,
+    limits: Limits,
+    regions: dict[sp.Symbol, Region],
+    deadline: float,
+) -> IntegrateResult:
+    """The user's claimed value inside the stated region, against quadrature of the integrand; value withheld."""
+    from .ops import parse_expression
+
+    known = (f.free_symbols | low.free_symbols | high.free_symbols) - {symbol}
+    verdict: ClaimVerdict = "not_confirmed"
+    note = target_note(target, data, limits, known)
+    claimed: sp.Expr | None = None
+    if note is None:
+        claimed = parse_expression(
+            ExpressionInput(input=target, format=data.format, assumptions=data.assumptions), limits
+        )
+        check = check_definite(f, symbol, low, high, claimed, deadline=deadline, regions=regions)
+        if check.passed:
+            verdict = "confirmed"
+        elif check.note == QUAD_DISAGREES:
+            verdict = "differs"
+        result.quadrature = check
+    result.claimed_latex = None if claimed is None else str(to_latex(claimed))
+    result.claim_verdict = verdict
+    result.claim_note = note
+    result.result_latex = result.result_text = result.numeric = None
+    listed = ", ".join(f"${g.latex}$" for g in result.given)
+    result.message = (
+        f"The user's value was compared with quadrature of the integrand for {listed} only (the user's premise); "
+        "the verified value is not shown."
+    )
+    return result
 
 
 def _declare_hint(reason: str) -> str:

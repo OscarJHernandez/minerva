@@ -646,6 +646,7 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         target=payload.get("target"),
         verdict_only=bool(payload.get("verdict_only", False)),
         bound_order=payload.get("bound_order"),
+        parameter_bounds=payload.get("parameter_bounds"),
     )
     return result.model_dump(mode="json")
 

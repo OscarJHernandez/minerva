@@ -29,6 +29,7 @@ from minerva_engine import (
     trace_scope,
 )
 from minerva_engine.notation.models import Normalization
+from minerva_engine.parameter_bounds import read_bound
 from minerva_engine.sandbox import cancel_event
 from minerva_knowledge.problems import disclosure_markers
 
@@ -2019,7 +2020,7 @@ async def _run_turn(
                 if isinstance(given, dict):
                     for name, items in given.items():
                         if isinstance(items, list):
-                            declared[str(name)] = [str(i) for i in items]
+                            declared[str(name)] = [str(i) for i in items if not read_bound(str(i))]
                 trace.append(
                     TraceStep(
                         id=call_id,
@@ -3054,7 +3055,7 @@ async def check_model_claims(
         if isinstance(declared, dict):
             for name, items in declared.items():
                 if isinstance(items, list):
-                    assumptions[str(name)] = [str(i) for i in items]
+                    assumptions[str(name)] = [str(i) for i in items if not read_bound(str(i))]
     # What the reply itself declares, minus what the conversation settled as scalars (`r = |\\mathbf{r}|`,
     # or the user's word): the reply repeating "the position vector" must not undo that for its own claims.
     said_matrices, said_vectors = declared_in_reply(_prose_of(blocks), scalar_names)
