@@ -1,14 +1,24 @@
-"""Action values of user-supplied trial paths, with independent quadrature and honest error figures."""
+"""Action values of user-supplied trial paths, with independent quadrature and honest error figures.
+
+A smooth path with a finite integrand is integrated here; a path with corners, an integrand that is infinite at
+some point and a fast oscillation go through `pathvalue`.
+"""
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 import mpmath as mp
+import sympy as sp
 
 from ..errors import LimitError, ParseError, UnsupportedInput
+from ..models import Status
+from ..nonsmooth import is_nonsmooth
 from .models import (
+    Diagnostics,
     Evaluation,
     PathCondition,
     TrialPath,
@@ -16,9 +26,10 @@ from .models import (
     VariationInput,
     VariationReport,
 )
-from .numeric_setup import path_field, prepare
+from .numeric_setup import path_expressions, path_field, path_values, prepare
 from .numerics import JetField, Numerics, _to_mp
-from .paths import SampledField, numeric_value
+from .paths import AnalyticField, SampledField, numeric_value
+from .pathvalue import InfiniteAction, NoValue, path_action
 from .quadrature import Integral, integrate, integrate_breaks
 from .setup import Problem
 
@@ -53,97 +64,212 @@ def action_of(
     return integral.value + endpoint, endpoint, integral
 
 
-def _show(value: Any) -> str:
-    return str(mp.nstr(value, 15))
+def _show(value: Any, error: Any = 0) -> str:
+    """15 digits, or as many as an estimated error leaves meaningful."""
+    digits = 15
+    if error and value:
+        digits = min(15, max(6, int(-mp.log10(abs(error / value)))))
+    return str(mp.nstr(value, digits))
 
 
 def conditions_of(
-    problem: Problem, num: Numerics, field: JetField, fmt: str
+    problem: Problem, num: Numerics, ends: tuple[list[list[Any]], list[list[Any]]], fmt: str
 ) -> list[PathCondition]:
+    """The declared fixed conditions against the path; a derivative that is infinite there is never met."""
     out: list[PathCondition] = []
     for (end, i, j), cond in sorted(problem.conditions.items()):
         if cond.kind != "fixed" or cond.value is None:
             continue
-        point = num.lower if end == "lower" else num.upper
         required = _to_mp(numeric_value(problem, cond.value, fmt))
-        row = field.at(point)[i]
+        row = (ends[0] if end == "lower" else ends[1])[i]
         if j >= len(row):
             continue
         found = row[j]
-        met = abs(found - required) <= mp.mpf("1e-9") * (1 + abs(required))
+        met = found is not None and abs(found - required) <= mp.mpf("1e-9") * (1 + abs(required))
         out.append(
             PathCondition(
                 function=problem.jets.names[i],
                 order=j,
                 end=end,
                 required=_show(required),
-                found=_show(found),
+                found="infinite" if found is None else _show(found),
                 met=bool(met),
             )
         )
     return out
 
 
-def evaluate(problem: Problem, data: VariationInput, deadline: float) -> VariationReport:
-    from ..models import Status
-    from .models import Diagnostics
+@dataclass
+class _Run:
+    total: Any
+    endpoint: Any
+    integral: Integral
+    ends: tuple[list[list[Any]], list[list[Any]]]
+    notes: list[str]
 
+
+def _smooth_run(
+    num: Numerics, exprs: list[sp.Expr], values: dict[sp.Symbol, sp.Expr], depth: int
+) -> _Run | None:
+    """The direct route for a smooth path; None when it does not apply (nothing is concluded from that)."""
+    problem = num.problem
+    if is_nonsmooth(exprs):
+        return None
+    mapping = {s: _to_mp(v) for s, v in values.items()}
+    try:
+        path = AnalyticField(problem, exprs, mapping, depth=depth, lower=num.lower, upper=num.upper)
+        total, endpoint, integral = action_of(num, path)
+        ends = (path.at(num.lower), path.at(num.upper))
+    except (LimitError, ParseError, ArithmeticError, ValueError, TypeError):
+        return None
+    if integral.error > AGREE_REL * max(1, abs(integral.value)):
+        return None
+    if mp.im(total) != 0 and all(v.is_real for v in values.values()):
+        return None
+    return _Run(total, endpoint, integral, ends, [])
+
+
+def _split_run(
+    num: Numerics,
+    exprs: list[sp.Expr],
+    values: dict[sp.Symbol, sp.Expr],
+    tick: Callable[[], None],
+) -> _Run:
+    problem = num.problem
+    t = problem.variable
+    exact = [e.xreplace(values) for e in exprs]
+    if any(e.has(sp.zoo, sp.nan, sp.oo, -sp.oo) for e in exact):
+        raise UnsupportedInput("the path is not defined for these values (it divides by zero)")
+    lower, upper = problem.lower.xreplace(values), problem.upper.xreplace(values)
+    got = path_action(num, exact, values, lower, upper, tick)
+    endpoint: Any = mp.mpf(0)
+    for term, point, row in (
+        (problem.lower_term, num.lower, got.ends[0]),
+        (problem.upper_term, num.upper, got.ends[1]),
+    ):
+        if term == 0:
+            continue
+        jets = {
+            u: v
+            for i, vals in enumerate(row)
+            for u, v in zip(problem.jets.u[i], vals, strict=False)
+        }
+        if any(jets.get(s, 0) is None for s in term.free_symbols):
+            raise UnsupportedInput(
+                f"the endpoint term uses a derivative that is infinite at {t} = {_show(point)}"
+            )
+        endpoint += num.compile(term)({t: point, **num.params, **jets})
+    return _Run(got.integral.value + endpoint, endpoint, got.integral, got.ends, got.notes)
+
+
+def evaluate(problem: Problem, data: VariationInput, deadline: float) -> VariationReport:
     if not data.paths:
         raise ParseError("give at least one trial path")
     if data.sweep is not None and (len(data.paths) != 1 or data.paths[0].sampled):
         raise ParseError("a sweep needs exactly one analytic path")
-    num = prepare(problem, data, seed=20260401)
-    jets = problem.jets
-    depth = max(jets.orders)
-    trials: list[TrialResult] = []
-    values: list[Any] = []
-    runs: list[tuple[TrialPath, str, Any]] = []
+    names = set(problem.jets.names)
+    parsed: list[list[sp.Expr] | None] = []
+    for path in data.paths:
+        if path.sampled:
+            if path.analytic:
+                raise UnsupportedInput("a path is either all analytic or all sampled")
+            if set(path.sampled) != names:
+                raise ParseError("a path must give every unknown function exactly once")
+            parsed.append(None)
+        else:
+            parsed.append(path_expressions(problem, path, data.format))
+    own = frozenset(s.name for exprs in parsed if exprs for e in exprs for s in e.free_symbols) - {
+        problem.variable.name
+    }
+    num = prepare(problem, data, seed=20260401, of_paths=own)
+    depth = max(problem.jets.orders)
+
+    def tick() -> None:
+        if time.monotonic() > deadline:
+            raise LimitError("the action was not evaluated to its tolerance in the time available")
+
+    runs: list[tuple[TrialPath, list[sp.Expr] | None, str, tuple[str, str] | None]] = []
     if data.sweep is not None:
         for source in data.sweep.values:
-            value = _to_mp(numeric_value(problem, source, data.format))
-            runs.append((data.paths[0], f"{data.sweep.name} = {source}", (source, value)))
+            runs.append(
+                (
+                    data.paths[0],
+                    parsed[0],
+                    f"{data.sweep.name} = {source}",
+                    (data.sweep.name, source),
+                )
+            )
     else:
-        runs = [(p, p.label or f"path {n + 1}", None) for n, p in enumerate(data.paths)]
+        runs = [
+            (p, e, p.label or f"path {n + 1}", None)
+            for n, (p, e) in enumerate(zip(data.paths, parsed, strict=True))
+        ]
 
-    problems: list[str] = []
-    for path, label, sweep in runs:
-        field, route = path_field(
-            num, problem, path, data, depth=depth, sweep_value=None if sweep is None else sweep[1]
-        )
-        breaks = _breaks(field, num) if isinstance(field, SampledField) else None
-        total, endpoint, integral = action_of(num, field, breaks=breaks)
-        tolerance = AGREE_REL * max(1, abs(integral.value))
-        if integral.error > tolerance:
-            problems.append(label)
-        values.append(total)
+    trials: list[TrialResult] = []
+    totals: list[Any] = []
+    notes: list[str] = []
+    undecided: list[str] = []
+    infinite: list[str] = []
+    for path, exprs, label, sweep in runs:
         half = None
-        if isinstance(field, SampledField) and route == "sampled":
-            half = _half_data(num, problem, path, data, depth, total)
+        prefix = f"{label}: " if len(runs) > 1 else ""
+        try:
+            if exprs is None:
+                sampled, _ = path_field(num, problem, path, data, depth=depth)
+                assert isinstance(sampled, SampledField)  # noqa: S101 - built from samples
+                total, endpoint, integral = action_of(num, sampled, breaks=_breaks(sampled, num))
+                run = _Run(
+                    total, endpoint, integral, (sampled.at(num.lower), sampled.at(num.upper)), []
+                )
+                half = _half_data(num, problem, path, data, depth, total)
+            else:
+                swept = (
+                    None
+                    if sweep is None
+                    else (sweep[0], numeric_value(problem, sweep[1], data.format))
+                )
+                values = path_values(problem, exprs, data, swept)
+                run = _smooth_run(num, exprs, values, depth) or _split_run(num, exprs, values, tick)
+        except InfiniteAction as exc:
+            infinite.append(prefix + str(exc))
+            continue
+        except NoValue as exc:
+            undecided.append(prefix + str(exc))
+            continue
+        except UnsupportedInput as exc:
+            raise type(exc)(prefix + str(exc)) from None
+        if run.integral.error > AGREE_REL * max(1, abs(run.integral.value)):
+            undecided.append(prefix + "the independent quadrature rules did not agree")
+            continue
+        notes += [prefix + n for n in run.notes]
+        totals.append(run.total)
         trials.append(
             TrialResult(
                 label=label,
-                parameter_value=None if sweep is None else sweep[0],
-                action=_show(total),
-                integral=_show(integral.value),
-                endpoint_terms=_show(endpoint),
-                quadrature_error=float(integral.error),
-                route="sampled" if route == "sampled" else "analytic",
-                conditions=conditions_of(problem, num, field, data.format),
+                parameter_value=None if sweep is None else sweep[1],
+                action=_show(run.total, run.integral.error),
+                integral=_show(run.integral.value, run.integral.error),
+                endpoint_terms=_show(run.endpoint),
+                quadrature_error=float(run.integral.error),
+                route="sampled" if exprs is None else "analytic",
+                conditions=conditions_of(problem, num, run.ends, data.format),
                 half_data_difference=half,
             )
         )
-    if problems:
+    if undecided:
         return VariationReport(
             status=Status.NOT_VERIFIED,
             action="evaluate",
-            message="The independent quadrature rules did not agree for: "
-            + ", ".join(problems)
-            + ". No action value is shown.",
+            message="No action value is shown: " + "; ".join(undecided) + ".",
         )
-    notes: list[str] = []
+    if not trials:
+        return VariationReport(
+            status=Status.NOT_VERIFIED, action="evaluate", message=" ".join(infinite)
+        )
+    notes += [f"{text} It has no value and is not in the comparison." for text in infinite]
     ordering = None
-    if len(trials) >= 2 and all(abs(mp.im(v)) < mp.mpf("1e-20") for v in values):
-        order = sorted(range(len(trials)), key=lambda n: mp.re(values[n]))
+    if len(trials) >= 2 and all(abs(mp.im(v)) < mp.mpf("1e-20") for v in totals):
+        order = sorted(range(len(trials)), key=lambda n: mp.re(totals[n]))
         ordering = [trials[n].label for n in order]
     if len(trials) >= 2 and any(not c.met for t in trials for c in t.conditions):
         notes.append(
@@ -158,7 +284,12 @@ def evaluate(problem: Problem, data: VariationInput, deadline: float) -> Variati
         evaluation=Evaluation(
             lower=_show(num.lower),
             upper=_show(num.upper),
-            parameters={p.name: _show(v) for p, v in num.params.items()},
+            parameters={p.name: _show(v) for p, v in num.params.items()}
+            | {
+                n: _show(_to_mp(numeric_value(problem, data.values[n], data.format)))
+                for n in sorted(own)
+                if n in data.values
+            },
             trials=trials,
             ordering=ordering,
             notes=notes,

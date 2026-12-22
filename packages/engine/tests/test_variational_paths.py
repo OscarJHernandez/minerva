@@ -1,0 +1,268 @@
+"""The action along plugged-in paths: corners, pieces, singular ends, oscillation, divergence.
+
+Every reference is a hand calculation or an mpmath special function; none uses the module under test.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import mpmath as mp
+import pytest
+import sympy as sp
+from minerva_engine import Status
+from minerva_engine import nonsmooth as ns
+from minerva_engine.testing import budget_limits
+from minerva_engine.variational import VariationInput, pathvalue, variation
+
+KINETIC = "x_dot**2/2"
+OSCILLATOR = "x_dot**2/2 - x**2/2"
+FALL_TIME = "sqrt((1 + y_dot**2)/(-2*g*y))"  # g = 1 below
+G = {"g": "1"}
+
+
+def run(integrand: str, *paths: dict[str, str], **kw: Any) -> Any:
+    data = {
+        "format": "text",
+        "functions": list(paths[0]),
+        "lower": "0",
+        "upper": "1",
+        "paths": [{"analytic": p} for p in paths],
+        **kw,
+    }
+    return variation(
+        VariationInput(action="evaluate", integrand=integrand, **data), budget_limits()
+    )
+
+
+def damped() -> Any:
+    """int_0^10 (x'^2 - x^2)/2 for x = sin(40 t) e^-t, from the primitive of e^(-2t) times cos/sin(80 t)."""
+    # x' = e^-t (40 cos - sin): (x'^2 - x^2)/2 = e^-2t (400 + 400 cos 80t - 20 sin 80t)
+    z = mp.mpc(-2, 80)
+    e = (mp.exp(10 * z) - 1) / z  # int e^(zt) = C + i S
+    return 400 * (1 - mp.exp(-20)) / 2 + 400 * e.real - 20 * e.imag
+
+
+CASES: list[tuple[str, str, dict[str, str], dict[str, Any], Any]] = [
+    ("free particle", KINETIC, {"x": "3*t"}, {}, mp.mpf(9) / 2),
+    # S = (x_b^2 + x_a^2) cos T / (2 sin T) - x_a x_b / sin T, with x = cos t on [0, 2]
+    (
+        "oscillator",
+        OSCILLATOR,
+        {"x": "cos(t)"},
+        {"upper": "2"},
+        ((1 + mp.cos(2) ** 2) * mp.cos(2) - 2 * mp.cos(2)) / (2 * mp.sin(2)),
+    ),
+    ("corner", OSCILLATOR, {"x": "abs(t-1/3)"}, {}, mp.mpf(4) / 9),
+    ("min", OSCILLATOR, {"x": "Min(t, 1/2)"}, {}, mp.mpf(1) / 6),
+    ("pieces", KINETIC, {"x": "Piecewise((t, t<1/4), (1/2-t, t<1/2), (0, True))"}, {}, 0.25),
+    ("t^(3/4)", KINETIC, {"x": "t**(3/4)"}, {}, mp.mpf(9) / 16),
+    ("line fall", FALL_TIME, {"y": "-x"}, {"variable": "x", "values": G}, mp.mpf(2)),
+    ("quarter circle", "sqrt(1+y_dot**2)", {"y": "sqrt(1-x**2)"}, {"variable": "x"}, mp.pi / 2),
+    (
+        "quarter circle fall",
+        FALL_TIME,
+        {"y": "-sqrt(1-(x-1)**2)"},
+        {"variable": "x", "values": G},
+        mp.ellipk(0.5),
+    ),
+    (
+        "cycloid fall",
+        "sqrt((x_dot**2 + y_dot**2)/(-2*g*y))",
+        {"x": "s - sin(s)", "y": "cos(s) - 1"},
+        {"variable": "s", "upper": "2*pi", "values": G},
+        2 * mp.pi,
+    ),
+    (
+        "ellipse",
+        "sqrt(x_dot**2+y_dot**2)",
+        {"x": "2*cos(t)", "y": "sin(t)"},
+        {"upper": "2*pi"},
+        8 * mp.ellipe(mp.mpf(3) / 4),
+    ),
+    (
+        "helix",
+        "(x_dot**2+y_dot**2+z_dot**2)/2 - z",
+        {"x": "cos(t)", "y": "sin(t)", "z": "t"},
+        {"upper": "2*pi"},
+        2 * mp.pi - 2 * mp.pi**2,
+    ),
+    ("oscillating", OSCILLATOR, {"x": "sin(40*t)*exp(-t)"}, {"upper": "10"}, damped()),
+    (
+        "own parameter",
+        KINETIC,
+        {"x": "A*sin(pi*t)"},
+        {"values": {"A": "3"}},
+        9 * mp.pi**2 / 4,
+    ),
+    (
+        "inner singular point",
+        "1/sqrt(x)",
+        {"x": "abs(t-1/3)"},
+        {},
+        2 * (mp.sqrt(mp.mpf(1) / 3) + mp.sqrt(mp.mpf(2) / 3)),
+    ),
+    ("second derivative", "x_ddot", {"x": "abs(t-1/2)**(3/2)"}, {}, 3 * mp.sqrt(0.5)),
+]
+
+
+@pytest.mark.parametrize(("name", "integrand", "path", "kw", "expected"), CASES, ids=lambda v: None)
+def test_actions_with_known_values(
+    name: str, integrand: str, path: dict[str, str], kw: dict[str, Any], expected: Any
+) -> None:
+    r = run(integrand, path, **kw)
+    assert r.status is Status.OK, (name, r.message)
+    trial = r.evaluation.trials[0]
+    assert abs(mp.mpf(trial.action) - expected) < 1e-9 * (1 + abs(expected)), (name, trial.action)
+    assert trial.quadrature_error < 1e-8 * (1 + abs(expected))
+
+
+def test_latex_cases() -> None:
+    path = {"x": r"\begin{cases} t & t<\frac12 \\ 1-t & \text{otherwise}\end{cases}"}
+    r = run(r"\frac{\dot{x}^2}{2}", path, format="latex")
+    assert r.evaluation.trials[0].action == "0.5"
+    assert any("x has a corner at t = 1/2" in n for n in r.evaluation.notes)
+
+
+@pytest.mark.parametrize(
+    ("integrand", "path", "words"),
+    [
+        (KINETIC, "sqrt(t)", "The action is infinite along this path: near t = 0"),
+        ("-x_dot**2", "sqrt(t)", "minus infinite"),
+        ("x**2", "1/(t-1/3)", "infinite along this path: near t = 0.3333"),
+        ("x", "1/(t-1/3)", "both signs"),
+        ("x**2/t", "1/log(t/3)", "could not be decided"),  # converges, but no power shows it
+    ],
+)
+def test_divergence_is_said_only_with_evidence(integrand: str, path: str, words: str) -> None:
+    r = run(integrand, {"x": path})
+    assert r.status is Status.NOT_VERIFIED
+    assert words in r.message
+    assert r.evaluation is None
+
+
+@pytest.mark.parametrize(
+    ("integrand", "path", "status", "words"),
+    [
+        ("x_ddot**2", {"x": "abs(t-1/3)"}, "unsupported", "x' jumps at t = 1/3 (from -1.0 to 1.0)"),
+        (KINETIC, {"x": "Piecewise((t, t<1/2), (2*t, True))"}, "unsupported", "x jumps at t = 1/2"),
+        (KINETIC, {"x": "Piecewise((t, t<1/2), (t, t>3/4))"}, "unsupported", "no piece"),
+        (KINETIC, {"x": "Piecewise((t, t<c), (c, True))"}, "conditions_not_satisfied", "for: c"),
+        (KINETIC, {"x": "A*t"}, "conditions_not_satisfied", "for: A"),
+        ("1/sqrt(-x)", {"x": "t"}, "unsupported", "not real along this path"),
+        ("1/x", {"x": "0"}, "unsupported", "divides by zero"),
+        ("(x_dot**2+y_dot**2)/2", {"x": "t", "y": "x**2"}, "parse_error", "written in t, not in x"),
+    ],
+)
+def test_refusals(integrand: str, path: dict[str, str], status: str, words: str) -> None:
+    r = run(integrand, path)
+    assert r.status.value == status, r.message
+    assert words in r.message
+
+
+def test_an_incomplete_path_names_what_is_missing() -> None:
+    r = run("(x_dot**2+y_dot**2)/2", {"x": "t"}, functions=["x", "y"])
+    assert r.status is Status.PARSE_ERROR
+    assert "does not give y" in r.message
+
+
+def test_paths_side_by_side_and_an_infinite_one_left_out() -> None:
+    ends = [
+        {"function": "x", "end": e, "order": 0, "kind": "fixed", "value": v}
+        for e, v in (("lower", "0"), ("upper", "1"))
+    ]
+    r = run(KINETIC, {"x": "t"}, {"x": "sqrt(t)"}, {"x": "t**(3/4)"}, {"x": "t/2"}, conditions=ends)
+    assert [t.label for t in r.evaluation.trials] == ["path 1", "path 3", "path 4"]
+    assert r.evaluation.ordering == ["path 4", "path 1", "path 3"]
+    notes = " ".join(r.evaluation.notes)
+    assert "path 2: The action is infinite" in notes
+    assert "do not compare like with like" in notes
+    assert "not claimed to be a minimum" in r.evaluation.statement
+
+
+def test_an_infinite_slope_at_an_end_never_meets_a_condition_on_it() -> None:
+    slope = {"function": "x", "end": "lower", "order": 1, "kind": "fixed", "value": "0"}
+    r = run("x_ddot*0 + x_dot", {"x": "t**(1/3)"}, conditions=[slope])
+    if r.status is Status.OK:
+        assert all(not c.met for c in r.evaluation.trials[0].conditions)
+
+
+# -- wrong twins ----------------------------------------------------------------------------------
+@pytest.mark.parametrize("path", ["abs(t-1/3)", "t**(3/4)"])
+def test_a_route_off_by_one_in_a_million_is_not_shown(monkeypatch: Any, path: str) -> None:
+    real = pathvalue.adaptive_gauss
+
+    def wrong(*args: Any, **kw: Any) -> Any:
+        got = real(*args, **kw)
+        return type(got)(got.value * (1 + mp.mpf("1e-6")), got.error)
+
+    monkeypatch.setattr(pathvalue, "adaptive_gauss", wrong)
+    r = run(KINETIC, {"x": path})
+    assert r.status is Status.NOT_VERIFIED
+    assert r.evaluation is None
+
+
+def test_a_derivative_off_by_one_in_a_million_is_not_used(monkeypatch: Any) -> None:
+    real = pathvalue._table
+
+    def wrong(*args: Any) -> Any:
+        table = real(*args)
+        table[0][1] *= 1 + sp.Rational(1, 10**6)
+        return table
+
+    monkeypatch.setattr(pathvalue, "_table", wrong)
+    r = run(KINETIC, {"x": "abs(t-1/3)"})
+    assert r.status is Status.NOT_VERIFIED
+    assert "derivative" in r.message
+
+
+def test_a_missed_corner_is_caught(monkeypatch: Any) -> None:
+    monkeypatch.setattr(ns, "corners", lambda expr, p: ([], []))
+    r = run(KINETIC, {"x": "abs(t-1/3)"})
+    assert r.status is Status.NOT_VERIFIED
+    assert "smooth pieces" in r.message
+
+
+# -- the reader is opt-in ---------------------------------------------------------------------------
+@pytest.mark.parametrize("action", ["analyze", "first", "evaluate"])
+def test_pieces_are_read_in_paths_only(action: str) -> None:
+    data = VariationInput(
+        action=action,  # type: ignore[arg-type]
+        integrand="Piecewise((x_dot**2, x < 1), (0, True))",
+        format="text",
+        functions=["x"],
+        lower="0",
+        upper="1",
+        paths=[{"analytic": {"x": "t"}}],  # type: ignore[list-item]
+    )
+    assert variation(data, budget_limits()).status in {Status.PARSE_ERROR, Status.UNSUPPORTED}
+
+
+def test_other_tools_still_refuse_pieces() -> None:
+    from minerva_engine.errors import MinervaMathError
+    from minerva_engine.models import ExpressionInput
+    from minerva_engine.ops import parse_expression
+
+    for text, fmt in (
+        ("Piecewise((x, x < 1), (1, True))", "text"),
+        (r"\begin{cases} x & x<1 \\ 1 & \text{otherwise}\end{cases}", "latex"),
+    ):
+        with pytest.raises(MinervaMathError):
+            parse_expression(ExpressionInput(input=text, format=fmt), budget_limits())
+
+
+def test_break_points_of_nested_corners() -> None:
+    t = sp.Symbol("t", real=True)
+    expr = sp.Abs(sp.Abs(t) - 1) + sp.Max(t, sp.Rational(1, 2))
+    pieces = ns.split([expr], t, sp.Integer(-2), sp.Integer(2))
+    assert [float(p.lower) for p in pieces] == [-2, -1, 0, 0.5, 1]
+    assert ns.agrees_with_original([expr], pieces, t)
+    assert ns.jumps(pieces, t) is None
+    wrong = [
+        *pieces[:-1],
+        ns.Piece(
+            pieces[-1].lower, pieces[-1].upper, (pieces[-1].exprs[0] + sp.Rational(1, 10**6),)
+        ),
+    ]
+    assert not ns.agrees_with_original([expr], wrong, t)
+    assert ns.jumps(wrong, t) is not None

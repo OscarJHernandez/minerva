@@ -26,12 +26,19 @@ from .setup import Problem
 
 
 def parse_in_variable(
-    problem: Problem, source: str, fmt: str, extra: Mapping[str, Any] | None = None
+    problem: Problem, source: str, fmt: str, *, piecewise: bool = False
 ) -> sp.Expr:
-    """An expression in the independent variable and the problem's parameters (no jets)."""
+    """An expression in the independent variable and the problem's parameters (no jets).
+
+    `piecewise` lets a path to be integrated be given in pieces (`pathvalue` splits it at its corners).
+    """
     assumptions = {k: list(v) for k, v in problem.assumptions.items()}
     assumptions.setdefault(problem.variable.name, ["real"])
-    kwargs: dict[str, Any] = {"assumptions": assumptions, "limits": problem.limits}
+    kwargs: dict[str, Any] = {
+        "assumptions": assumptions,
+        "limits": problem.limits,
+        "allow_piecewise": piecewise,
+    }
     expr = parse_text(source, **kwargs) if fmt == "text" else parse_latex(source, **kwargs)
     return sp.sympify(expr)
 

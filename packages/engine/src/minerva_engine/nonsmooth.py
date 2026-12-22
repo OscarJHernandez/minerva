@@ -23,7 +23,7 @@ import sympy as sp
 
 from .errors import UnsupportedInput
 
-ROOT_DPS = 110  # digits of a break point that has no exact form
+ROOT_DPS = 250  # digits of a break point that has no exact form
 SCAN = 1200  # intervals of the scan for sign changes
 MAX_BREAKS = 60
 JUMP_TOL = 1e-20
@@ -47,7 +47,8 @@ class Piece:
 
 def number(x: Any) -> Any:
     """A SymPy number as an mpf with ROOT_DPS digits."""
-    return mpmath.mpmathify(str(sp.N(x, ROOT_DPS + 10)))
+    with mpmath.workdps(ROOT_DPS + 10):
+        return mpmath.mpmathify(str(sp.N(x, ROOT_DPS + 10)))
 
 
 def shown(x: sp.Expr) -> str:
