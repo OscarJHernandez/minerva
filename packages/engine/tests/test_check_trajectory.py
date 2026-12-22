@@ -702,3 +702,42 @@ def test_a_bare_i_in_an_exponent_is_asked_about() -> None:
     declared = check(path(r"A e^{i\omega t}"), assumptions={"i": ["real"]}, **system)
     assert "does not solve" in declared.message
     assert check(path(r"i t"), lagrangian=FREE).status is Status.OK
+
+
+# --- several solutions for p, and a charge called e -----------------------------------------------
+QUARTIC = {"hamiltonian": r"\frac{p^4}{4}", "momenta": ["p"]}
+
+
+def test_the_one_real_momentum_is_used_and_said() -> None:
+    r = check(path("t"), **QUARTIC)  # p^3 = 1 has one real root
+    assert r.status is Status.OK and r.message == "The path solves the equations of motion."
+    assert any("one is real, p = 1" in c for c in r.conditions)
+    r = check(path("t^2"), lower="0", upper="1", **QUARTIC)  # p = (2t)^{1/3} is not constant
+    assert r.status is Status.OK and "does not solve" in r.message
+    r = check(path("v t"), hamiltonian=r"\frac{A p^4}{4}", momenta=["p"])
+    assert r.status is Status.OK and "does not solve" not in r.message
+
+
+@pytest.mark.parametrize(
+    ("hamiltonian", "q"),
+    [
+        (r"\frac{p^4}{4}-\frac{p^2}{2}", "t/10"),  # three real roots
+        (r"\frac{p^4}{4}-\frac{p^2}{2}", "t^2"),  # one or three, depending on the time
+        (r"\frac{p^3}{3}", "t"),  # p = 1 and p = -1
+        (r"\frac{p^4}{4}", "t^2"),  # the root changes its form at t = 0
+    ],
+)
+def test_a_momentum_that_is_not_unique_is_still_asked_for(hamiltonian: str, q: str) -> None:
+    r = check(path(q), hamiltonian=hamiltonian, momenta=["p"])
+    assert r.status is Status.PARSE_ERROR and "give p" in r.message
+    assert r.diagnostic is not None and r.diagnostic.symbols == ["p"]
+
+
+def test_a_value_for_e_is_refused_with_a_name_for_the_charge() -> None:
+    system = {"lagrangian": r"\frac{m}{2}\dot{x}^2 + e E_0 x", "values": {"m": "1", "e": "2"}}
+    r = check(path("t"), **system)
+    assert r.status is Status.PARSE_ERROR and "Euler's number" in r.message
+    assert r.diagnostic is not None and r.diagnostic.code is InputCode.RESERVED_NAME
+    assert r.diagnostic.suggestions == ["q_e"]
+    r = check(path("e^{-t}"), lagrangian=r"\dot{x}^2+x^2", values={})  # e itself stays usable
+    assert r.message == "The path solves the equations of motion."

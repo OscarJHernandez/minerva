@@ -20,7 +20,7 @@ import sympy as sp
 
 from .. import nonsmooth as ns
 from ..clock import TimeUp
-from ..errors import MinervaMathError, UnsupportedInput
+from ..errors import MinervaMathError, UnsupportedInput, diagnostic_of, refuse_value_for_euler
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..models import Limits, Status
 from ..notation.models import InputCode
@@ -99,7 +99,12 @@ def check_trajectory(data: TrajectoryInput, limits: Limits) -> FieldToolReport:
         from ..ops import _failure
 
         status, message = _failure(exc)
-        return FieldToolReport(status=status, message=message)
+        reserved = getattr(exc, "code", None) == InputCode.RESERVED_NAME
+        return FieldToolReport(
+            status=status,
+            message=message,
+            diagnostic=diagnostic_of(exc, "values") if reserved else None,
+        )
 
 
 def _labels(data: TrajectoryInput) -> list[str]:
@@ -113,6 +118,7 @@ def _labels(data: TrajectoryInput) -> list[str]:
 
 
 def _run(data: TrajectoryInput, limits: Limits, deadline: float) -> FieldToolReport:
+    refuse_value_for_euler(data.values)
     s = read_system(data, limits)
     paths = [read_path(s, p, name) for p, name in zip(data.paths, _labels(data), strict=True)]
     known = {

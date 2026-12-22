@@ -32,7 +32,15 @@ from .firstvar import FirstVariationData, Stage
 from .jets import apply_standins
 from .models import End
 from .numerics import JetField, Numerics, Poly, ShiftedField
-from .quadrature import FDTable, fd_table, integrate, integrate_breaks
+from .quadrature import (
+    FDTable,
+    Integral,
+    PanelsExhausted,
+    adaptive_gauss,
+    fd_table,
+    integrate,
+    integrate_breaks,
+)
 from .setup import Problem
 
 STEPS = (mp.mpf("1e-3"), mp.mpf("5e-4"), mp.mpf("2.5e-4"))
@@ -190,6 +198,32 @@ def quadrature_error(problem: Problem, offset: float, seed: int = 20260301) -> m
     return max(relative, mp.mpf("1e-22"))
 
 
+MOST_PANELS = 200  # of an integral over the user's own interval
+
+
+def _integral(num: Numerics, f: Callable[[mp.mpf], Any]) -> Integral:
+    """`f` over the interval of `num`. The user's numeric bounds are never moved, so where the few equal panels do not
+    resolve the integrand (a singularity just outside the interval) the panels are halved where the rules disagree."""
+    plain = integrate(f, num.lower, num.upper, fast=True)
+    if not num.problem.bounds_numeric or plain.error <= REGULAR_QUADRATURE * (1 + abs(plain.value)):
+        return plain
+    count = 0
+
+    def tick() -> None:
+        nonlocal count
+        count += 1
+        if count > MOST_PANELS:
+            raise PanelsExhausted
+
+    try:
+        fine = adaptive_gauss(
+            f, num.lower, num.upper, REGULAR_QUADRATURE / 100, orders=(16, 24), start=4, tick=tick
+        )
+    except PanelsExhausted:
+        return plain
+    return min(plain, fine, key=lambda r: r.error)
+
+
 def action_value(
     num: Numerics, path: JetField, breaks: list[mp.mpf] | None = None
 ) -> tuple[Any, mp.mpf]:
@@ -201,9 +235,7 @@ def action_value(
         return lagrangian(num.jet_values(s, path))
 
     integral = (
-        integrate_breaks(integrand, breaks)
-        if breaks is not None
-        else integrate(integrand, num.lower, num.upper, fast=True)
+        integrate_breaks(integrand, breaks) if breaks is not None else _integral(num, integrand)
     )
     total = integral.value
     for term, point in ((problem.lower_term, num.lower), (problem.upper_term, num.upper)):
@@ -229,7 +261,7 @@ def claimed_variation(
             size += abs(piece)
         return total, size
 
-    integral = integrate(lambda s: terms(s)[0], num.lower, num.upper, fast=True)
+    integral = _integral(num, lambda s: terms(s)[0])
     scale = integrate(lambda s: terms(s)[1], num.lower, num.upper, fast=True).value
     value = integral.value
     for (end, i, j), coefficient in candidate.boundary.items():

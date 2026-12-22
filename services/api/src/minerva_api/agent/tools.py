@@ -90,6 +90,7 @@ from ..ode_log import log_ode
 from ..search_log import log_search_events
 from ..variation_log import log_variation
 from ..vector_log import log_vector
+from .arguments import ARGUMENT_REFUSED
 from .choice import numbers_in
 from .constants import KnownConstant, Refusal, expand_constants
 from .events import Card, Evidence
@@ -5614,7 +5615,10 @@ def _validation_message(
             hints.append(hint)
     more = len(problems) - len(shown)
     text = "; ".join(parts) + (f"; and {more} more" if more > 0 else "")
-    unknown = _unknown_key_note(model, arguments) if arguments else ""
+    refused = any(err["type"] == "value_error" and not err["loc"] for _, (err, _) in shown)
+    # a tool that refuses its own unknown arguments by name has said it: they are not "ignored"
+    named = refused and ARGUMENT_REFUSED in text
+    unknown = _unknown_key_note(model, arguments) if arguments and not named else ""
     advice = "".join(
         dict.fromkeys(
             _FIELD_HINTS.get((model.__name__, str(err["loc"][0])), "")

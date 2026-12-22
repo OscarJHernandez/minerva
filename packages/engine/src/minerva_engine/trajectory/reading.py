@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
+import mpmath as mp
 import sympy as sp
 
 from ..errors import MinervaMathError, ParseError
@@ -635,25 +636,98 @@ def _momenta(s: System, given: UserPath, path: Path) -> None:
             path.p.append(expr)
         return
     if s.momenta is None:
-        s.momenta = _solve_momenta(s, label)
+        s.momenta = _solve_momenta(s)
+    if s.momenta is None:
+        path.p = _real_momenta(s, path, along)
+        path.solved = True
+        return
     path.p = [e.xreplace(along) for e in s.momenta]
     path.solved = True
 
 
-def _solve_momenta(s: System, label: str) -> list[sp.Expr]:
+def _solve_momenta(s: System) -> list[sp.Expr] | None:
     solved = _solve_unique(
         [v - sp.diff(s.function, p) for v, p in zip(s.qd, s.p, strict=True)], list(s.p)
     )
-    if solved is None:
-        raise Refused(
-            Status.PARSE_ERROR,
-            f"{label} gives no momenta, and the velocity equations of this Hamiltonian do not fix them "
-            f"uniquely: give {', '.join(p.name for p in s.p)} as functions of {s.t.name}.",
-            InputCode.MISSING_ARGUMENT,
-            "paths",
-            [p.name for p in s.p],
+    return None if solved is None else [solved[p] for p in s.p]
+
+
+ROOT_POINTS = 12  # times (and parameters) at which the velocity equation must have one real root
+ROOT_DIGITS = 60
+SAME_ROOT = mp.mpf(10) ** -30
+
+
+def _real_momenta(s: System, path: Path, along: dict[sp.Symbol, sp.Expr]) -> list[sp.Expr]:
+    """The momenta where the velocity equations have several solutions but, along this path, one that is real."""
+    found = []
+    for v, p in zip(s.qd, s.p, strict=True):
+        equation = (v - sp.diff(s.function, p)).xreplace(along)
+        root = None if path.nonsmooth else _one_real_root(s, equation, p)
+        if root is None:
+            raise Refused(
+                Status.PARSE_ERROR,
+                f"{path.label} gives no momenta, and the velocity equations of this Hamiltonian do not fix them "
+                "uniquely on it (several real solutions, or one that changes its form along the path): give "
+                f"{', '.join(p.name for p in s.p)} as functions of {s.t.name}.",
+                InputCode.MISSING_ARGUMENT,
+                "paths",
+                [p.name for p in s.p],
+            )
+        found.append(root)
+        path.notes.append(
+            f"{path.label}: {p.name} was not given. The velocity equation has several solutions; at the sampled "
+            f"points one is real, {p.name} = {root}, and it was used."
         )
-    return [solved[p] for p in s.p]
+    return found
+
+
+def _one_real_root(s: System, equation: sp.Expr, p: sp.Symbol) -> sp.Expr | None:
+    """The solution for `p` that is the only real root at every sample point, or None. Undeclared constants are
+    taken positive; the user's numbers and interval are used."""
+    from .residuals import as_positive, points, window
+
+    if equation.free_symbols & {*s.p} != {p} or not equation.is_polynomial(p):
+        return None
+    given = numbers(s, [equation])
+    (positive,), names = as_positive([equation], s.t)
+    try:
+        candidates = [c for c in sp.solve(positive, p) if p not in c.free_symbols]
+    except NotImplementedError:
+        return None
+    given = {
+        sp.Symbol(x.name, positive=True) if x.name in names else x: v for x, v in given.items()
+    }
+    unknown = sorted((positive.free_symbols | {s.t}) - {p, *given}, key=lambda x: x.name)
+    coefficients = sp.Poly(positive.xreplace(given), p).all_coeffs()
+    f = sp.lambdify(unknown, coefficients, modules="mpmath")
+    trials = [sp.lambdify(unknown, c.xreplace(given), modules="mpmath") for c in candidates]
+    alive, used = list(range(len(candidates))), 0
+    with mp.workdps(ROOT_DIGITS):
+        for at in points(set(unknown), s.t, window(s), 20261224):
+            row = [at[x] for x in unknown]
+            try:
+                roots = mp.polyroots([mp.mpf(v) for v in f(*row)], maxsteps=200, extraprec=400)
+            except (ArithmeticError, TypeError, ValueError, mp.NoConvergence):
+                continue
+            real = [mp.re(r) for r in roots if abs(mp.im(r)) <= SAME_ROOT * (1 + abs(r))]
+            if len(real) != 1:
+                return None
+            alive = [k for k in alive if _equals(trials[k], row, real[0])]
+            used += 1
+            if used == ROOT_POINTS:
+                break
+    if used < ROOT_POINTS or len(alive) != 1:
+        return None
+    return candidates[alive[0]].xreplace(
+        {sp.Symbol(x.name, positive=True): x for x in equation.free_symbols if x.name in names}
+    )
+
+
+def _equals(f: Any, row: list[Any], root: Any) -> bool:
+    try:
+        return bool(abs(f(*row) - root) <= SAME_ROOT * (1 + abs(root)))
+    except (ArithmeticError, TypeError, ValueError):
+        return False
 
 
 # --- numbers --------------------------------------------------------------------------------------

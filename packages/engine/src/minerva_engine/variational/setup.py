@@ -56,6 +56,7 @@ class Problem:
     assumptions: dict[str, list[str]]
     limits: Limits
     reading: list[str] = field(default_factory=list)
+    multipliers: tuple[str, ...] = ()  # constant multipliers of the user's constraints
     names: dict[sp.Symbol, str] = field(default_factory=dict)
 
     @property

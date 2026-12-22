@@ -7,14 +7,18 @@ share only the integrand must agree on every residual: the Euler-Lagrange expres
 tried as well and reported apart. Where the path has a corner, the coefficients of the boundary form (the momenta) must
 have the same value on both sides (Weierstrass-Erdmann); a jump of one is a reason of its own not to be stationary.
 
+The equations are pointwise. Without an interval, or with constants that have no number, a smooth path is judged for
+several generic choices of both (`_general`), and the end conditions are reported as not checked.
+
 The verdict is about the path given. The equation's solution, or a better path, is never computed or hinted at.
 """
 
 from __future__ import annotations
 
+import random
 import time
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import Any
 
@@ -24,12 +28,14 @@ import sympy as sp
 from .. import nonsmooth as ns
 from ..clock import TimeUp, stop_at
 from ..errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
+from ..verify import _sample
 from .action import conditions_of
 from .firstvar import FirstVariationData
 from .jets import apply_standins
 from .models import AlongQuantity, AlongVerdict, PathAlong, TrialPath, VariationInput
-from .numeric_setup import path_expressions, path_values, prepare
-from .numerics import Numerics
+from .numeric_setup import MissingValues, path_expressions, path_values, prepare
+from .numerics import Numerics, _to_mp
+from .paths import numeric_value
 from .setup import Problem
 
 DPS = 60
@@ -67,23 +73,302 @@ def paths_along(
     own = frozenset(
         s.name for row in exprs if isinstance(row, list) for e in row for s in e.free_symbols
     ) - {problem.variable.name}
-    num = prepare(problem, data, seed=20260701, of_paths=own)
+    num: Numerics | None = None
     out = []
     for n, (path, row) in enumerate(zip(data.paths, exprs, strict=True)):
         label = path.label or f"path {n + 1}"
         try:
             if isinstance(row, MinervaMathError):
                 raise row
+            unknown = _Unknown.of(problem, data, row)
+            open_multipliers = [s.name for s in unknown.names if s.name in problem.multipliers]
+            # one value of a multiplier may make the path stationary: a generic one says nothing
+            if open_multipliers:
+                raise MissingValues(
+                    f"Give the value of the multiplier {', '.join(open_multipliers)}: whether a path is stationary "
+                    "depends on it"
+                )
+            if any(unknown.ends) or unknown.names:
+                out.append(
+                    _general(problem, data, own, row, unknown, deadline, label, derived, integrals)
+                )
+                continue
+            num = num or prepare(problem, data, seed=20260701, of_paths=own)
             values = path_values(problem, row, data, None)
             exact = [e.xreplace(values) for e in row]
             out.append(
                 _Path(num, exact, values, deadline, data.format).judge(label, derived, integrals)
             )
-        except LimitError:
+        except (LimitError, MissingValues):
             raise
         except MinervaMathError as exc:
             out.append(PathAlong(label=label, verdict="undecided", reason=str(exc)))
     return out
+
+
+# -- no interval, or constants without a number ----------------------------------------------------
+SETTINGS = 4  # choices of the constants and of a stretch of the path at which it is tested
+TRIES = 200
+WIDTHS = (0.2, 0.6)  # of a stretch, when the interval is not given
+
+
+@dataclass(frozen=True)
+class _Unknown:
+    """What the user left open: ends of the interval, and constants of the integrand or the path."""
+
+    ends: tuple[bool, bool]
+    names: tuple[sp.Symbol, ...]
+
+    @staticmethod
+    def of(problem: Problem, data: VariationInput, row: Sequence[sp.Expr]) -> _Unknown:
+        used = set().union(*(e.free_symbols for e in row)) - {problem.variable}
+        inside = {s.name for s in used}
+        ends = (data.lower is None, data.upper is None)
+        # `values` may give an omitted end under its default name, unless the path has a constant of that name
+        lower = ends[0] and ("a" in inside or "a" not in data.values)
+        upper = ends[1] and ("b" in inside or "b" not in data.values)
+        defaults = {
+            e for e, left in ((problem.lower, ends[0]), (problem.upper, ends[1])) if left
+        } - used
+        loose = {
+            s for s in used | (set(problem.parameters) - defaults) if s.name not in data.values
+        }
+        # one name is one constant, whatever assumptions the bounds gave it
+        names = {s.name: s for s in sorted(loose, key=lambda s: (s.name, s.is_real is None))[::-1]}
+        return _Unknown((lower, upper), tuple(names[k] for k in sorted(names)))
+
+
+def _general(
+    problem: Problem,
+    data: VariationInput,
+    own: frozenset[str],
+    row: list[sp.Expr],
+    unknown: _Unknown,
+    deadline: float,
+    label: str,
+    derived: FirstVariationData,
+    integrals: Integrals,
+) -> PathAlong:
+    """The equations hold or fail at each point of a path, so neither the interval nor the numbers are needed.
+
+    The path is judged as with numbers, for several choices of the open constants and stretches of the path on which
+    it and the integrand are real. What needs the interval, the end conditions, is not checked, and that is said.
+    """
+    missing = [n for n in problem.given if n not in data.definitions]
+    if missing:
+        prepare(problem, data, seed=20260701, of_paths=own)  # names what it needs
+    if ns.is_nonsmooth(row):
+        raise UnsupportedInput(
+            "a path with corners or pieces is tested piece by piece: give the interval and a number for every constant"
+        )
+    ends = {problem.lower, problem.upper} - _used(problem, row)
+    known = _named(problem, own)
+    stray = [
+        n for n in data.values if n not in known and (data.sweep is None or n != data.sweep.name)
+    ]
+    if stray:
+        raise ParseError(f"{stray[0]!r} is not a parameter of this functional")
+    found: list[PathAlong] = []
+    for lower, upper, numbers in _settings(problem, data, row, unknown):
+        if time.monotonic() > deadline:
+            raise LimitError("the path was not tested in the time available")
+        kept = tuple(p for p in problem.parameters if p not in ends)
+        here = replace(problem, lower=lower, upper=upper, conditions={}, parameters=kept)
+        text = {s.name: str(v) for s, v in numbers.items()}
+        given = {k: v for k, v in data.values.items() if k in _named(here, own)}
+        filled = data.model_copy(update={"values": given | text, "sweep": None})
+        num = prepare(here, filled, seed=20260701, of_paths=own | frozenset(text))
+        values = path_values(here, row, filled, None)
+        setting = _Path(num, [e.xreplace(values) for e in row], values, deadline, data.format)
+        found.append(setting.judge(label, derived, integrals, symbolic=False))
+        if len(found) == SETTINGS:
+            break
+    if len(found) < SETTINGS:
+        raise UnsupportedInput(
+            "no stretch was found on which the path and the integrand are real and finite: give the interval and the "
+            "numbers of the constants"
+        )
+    return _together(problem, data, row, unknown, found, derived, integrals, label)
+
+
+def _used(problem: Problem, row: Sequence[sp.Expr]) -> set[sp.Symbol]:
+    """The symbols of the integrand and of the path: a default end `a` that is also a constant there stays one."""
+    exprs = (problem.lagrangian, problem.lower_term, problem.upper_term, *row)
+    return set().union(*(e.free_symbols for e in exprs))
+
+
+def _named(problem: Problem, own: frozenset[str]) -> set[str]:
+    return {p.name for p in problem.parameters} | own
+
+
+def _settings(
+    problem: Problem, data: VariationInput, row: Sequence[sp.Expr], unknown: _Unknown
+) -> Iterator[tuple[sp.Expr, sp.Expr, dict[sp.Symbol, sp.Rational]]]:
+    """Ends and numbers for what is open. Constants nothing was declared about are taken positive."""
+    rng = random.Random(20260702)  # noqa: S311 - deterministic sampling, not cryptographic
+    t = problem.variable
+    jets = problem.jets
+    table = {
+        jets.u[i][k]: sp.diff(e, t, k) for i, e in enumerate(row) for k in range(jets.depth + 1)
+    }
+    # one function of t and the constants, so that a try costs an evaluation
+    probe = [*row, *(problem.lagrangian.xreplace(table),) * (not problem.given)]
+    known: dict[str, sp.Expr] = {}
+    for e in (*probe, problem.lower, problem.upper):
+        for s in e.free_symbols - {t}:
+            if s.name in data.values:
+                known[s.name] = numeric_value(problem, data.values[s.name], data.format)
+    symbols = sorted(set().union(*(e.free_symbols for e in probe)) - {t}, key=str)
+    f = sp.lambdify([t, *symbols], probe, modules="mpmath")
+
+    def real(lo: Any, hi: Any, by_name: dict[str, sp.Expr]) -> bool:
+        numbers = [_to_mp(by_name[s.name]) for s in symbols]
+        for k in range(9):
+            try:
+                got = f(lo + (hi - lo) * k / 8, *numbers)
+            except (ArithmeticError, TypeError, ValueError):
+                return False
+            if not all(
+                mp.isfinite(v) and abs(mp.im(v)) <= mp.mpf("1e-20") * (1 + abs(v)) for v in got
+            ):
+                return False
+        return True
+
+    for _ in range(TRIES):
+        numbers = {
+            s: sp.Rational(str(round(float(_sample(_real(s), rng)), 3))) for s in unknown.names
+        }
+        by_name = known | {s.name: v for s, v in numbers.items()}
+        ends = [
+            None if left else e.xreplace({s: by_name[s.name] for s in e.free_symbols})
+            for e, left in zip((problem.lower, problem.upper), unknown.ends, strict=True)
+        ]
+        width = sp.Rational(str(round(rng.uniform(*WIDTHS), 3)))
+        if ends[0] is None and ends[1] is None:
+            ends[0] = sp.Rational(str(round(rng.uniform(-2, 3), 3)))
+        lower = ends[0] if ends[0] is not None else ends[1] - width
+        upper = ends[1] if ends[1] is not None else ends[0] + width
+        if not (lower.is_real and upper.is_real and bool(lower < upper)):
+            continue
+        if real(_to_mp(lower), _to_mp(upper), by_name):
+            yield lower, upper, numbers
+
+
+def _real(s: sp.Symbol) -> sp.Symbol:
+    return s if s.is_real else sp.Symbol(s.name, positive=True)
+
+
+def _together(
+    problem: Problem,
+    data: VariationInput,
+    row: list[sp.Expr],
+    unknown: _Unknown,
+    found: list[PathAlong],
+    derived: FirstVariationData,
+    integrals: Integrals,
+    label: str,
+) -> PathAlong:
+    """One answer from the settings: a verdict only where they do not contradict each other."""
+    verdicts = {p.verdict for p in found}
+    verdict: AlongVerdict = "undecided"
+    reason = found[0].reason
+    if len(verdicts) == 1:
+        verdict = found[0].verdict
+    elif "stationary" not in verdicts:
+        verdict = "not_stationary"
+    else:
+        reason = (
+            "the equations hold at some of the sampled places and constants and fail at others: give the interval and "
+            "the numbers"
+        )
+    if verdict == "not_stationary":
+        reason = (
+            f"for generic values of {', '.join(s.name for s in unknown.names)}"
+            if unknown.names
+            else ""
+        )
+    quantities = []
+    exprs = [*derived.euler, *(q for _, q in integrals)]
+    for n, expr in enumerate(exprs):
+        rows = [p.quantities[n] for p in found]
+        same = {q.verdict for q in rows}
+        worst = max(rows, key=lambda q: q.relative_size)
+        quantities.append(
+            worst.model_copy(
+                update={
+                    "verdict": worst.verdict
+                    if len(same) == 1 or verdict != "undecided"
+                    else "undecided",
+                    "smallest": None,
+                    "largest": None,
+                    "symbolic_zero": same <= {"zero", "constant"}
+                    and _exact_zero(problem, data, row, expr, derivative=n >= len(derived.euler)),
+                }
+            )
+        )
+    points = sum(p.points for p in found)
+    notes = []
+    names = ", ".join(s.name for s in unknown.names)
+    signs = (
+        " (positive where nothing was declared)"
+        if any(not s.is_real for s in unknown.names)
+        else ""
+    )
+    if unknown.names:
+        notes.append(
+            f"{names} {'has' if len(unknown.names) == 1 else 'have'} no value: tested for {len(found)} generic "
+            f"choices{signs}; particular values can behave differently."
+        )
+    if any(unknown.ends):
+        notes.append(
+            f"no interval was given: the equations were tested at {points} sample points where the path and the "
+            "integrand are real. End conditions not checked, no interval given."
+        )
+    elif problem.conditions:
+        notes.append("end conditions not checked: they need the numbers of the constants.")
+    return PathAlong(
+        label=label,
+        verdict=verdict,
+        reason=reason,
+        points=points,
+        quantities=quantities,
+        notes=notes,
+    )
+
+
+def _exact_zero(
+    problem: Problem,
+    data: VariationInput,
+    row: Sequence[sp.Expr],
+    expr: sp.Expr,
+    *,
+    derivative: bool,
+) -> bool:
+    """Whether SymPy reduces the residual (or the derivative of a first integral) to zero with the constants open."""
+    if problem.given:
+        return False
+    jets, t = problem.jets, problem.variable
+    try:
+        with stop_at(time.monotonic() + SYMBOLIC_SECONDS):
+            table = {
+                jets.u[i][k]: sp.diff(e, t, k)
+                for i, e in enumerate(row)
+                for k in range(jets.depth + 1)
+            }
+            whole = expr.xreplace(table)
+            free = whole.free_symbols - {t}
+            swap = {
+                s: numeric_value(problem, data.values[s.name], data.format)
+                if s.name in data.values
+                else _real(s)
+                for s in free
+            }
+            whole = whole.xreplace(swap)
+            return bool(sp.simplify(sp.diff(whole, t) if derivative else whole) == 0)
+    except (TimeUp, MinervaMathError, TypeError, ValueError, ArithmeticError, RecursionError):
+        return False
+    except (NotImplementedError, AttributeError):
+        return False
 
 
 def prime(order: int) -> str:
@@ -109,6 +394,9 @@ def describe(path: PathAlong) -> list[str]:
                 parts.append(
                     f"the equation for {q.name} leaves {q.relative_size:.2g} of the size of its terms"
                 )
+        elif q.largest is None:  # no numbers, so no value to quote
+            words = {"constant": "is constant", "not_constant": "is not constant"}
+            parts.append(f"{q.name} {words.get(q.verdict, 'is constant or nearly so')}{exact}")
         elif q.verdict == "constant":
             parts.append(f"{q.name} is constant, {q.largest}{exact}")
         else:
@@ -292,7 +580,14 @@ class _Path:
         return None
 
     # -- the verdict
-    def judge(self, label: str, derived: FirstVariationData, integrals: Integrals) -> PathAlong:
+    def judge(
+        self,
+        label: str,
+        derived: FirstVariationData,
+        integrals: Integrals,
+        *,
+        symbolic: bool = True,
+    ) -> PathAlong:
         jets = self.problem.jets
         quantities = []
         with mp.workdps(DPS):
@@ -312,7 +607,7 @@ class _Path:
                         name=name,
                         verdict=_verdict(worst, "zero", "not_zero"),
                         relative_size=float(worst),
-                        symbolic_zero=worst <= ZERO and self.symbolic(euler),
+                        symbolic_zero=symbolic and worst <= ZERO and self.symbolic(euler),
                     )
                 )
             for name, quantity in integrals:
@@ -328,7 +623,8 @@ class _Path:
                         relative_size=float(worst),
                         smallest=mp.nstr(min(got.values), 8),
                         largest=mp.nstr(max(got.values), 8),
-                        symbolic_zero=verdict == "constant"
+                        symbolic_zero=symbolic
+                        and verdict == "constant"
                         and self.symbolic(quantity, derivative=True),
                     )
                 )

@@ -914,6 +914,42 @@ def test_a_given_end_point_is_met_within_the_rounding_too():
     assert r.reason == "curve_misses_endpoint" and "(1.01, -1.0)" in r.message
 
 
+@pytest.mark.parametrize(
+    ("x", "y", "start", "met"),
+    [
+        ("2.5708", "1", "pi/2", True),  # 1 + pi/2 = 2.570796...
+        ("2.571", "1", "pi/2", True),
+        ("2.572", "1", "pi/2", False),
+        ("2.57", "1", "pi/2", False),  # three digits are a choice
+        ("2.5708", "1", "1.571", True),
+        ("2.5708", "1.0001", "pi/2", False),  # each coordinate answers for itself
+        ("2.57081", "1", "pi/2", False),
+    ],
+)
+def test_the_digits_of_a_typed_start_point_count(x, y, start, met):
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "u + sin(u)", "y": "1 - cos(u)"},
+        potential="9.81*y",
+        start=start,
+        end="0",
+        start_point={"x": x, "y": y},
+    )
+    if met:
+        assert r.status is Status.OK and any("within the rounding" in n for n in r.notes)
+    else:
+        assert r.reason == "curve_misses_endpoint" and not r.times
+
+
+def test_a_value_for_e_is_refused_with_a_name_for_the_charge():
+    r = run(action="time", **{**INCLINE, "potential": "e*y", "values": {"e": 2}})
+    assert r.status is Status.PARSE_ERROR and "Euler's number" in r.message
+    assert r.diagnostic.suggestions == ["q_e"]
+    assert run(action="time", **{**INCLINE, "potential": "q_e*y", "values": {"q_e": 2}}).times
+
+
 # --- the break test: rounded ends, starting speeds, ties, spellings ------------------------------
 ROLLING = dict(parameter="u", curve={"x": "u-sin(u)", "y": "cos(u)"}, potential="y")
 SHIFTED = {**ROLLING, "starts": ["0", "1", "2"]}

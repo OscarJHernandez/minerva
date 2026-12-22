@@ -413,6 +413,8 @@ def test_an_exponent_of_astronomic_size_is_refused() -> None:
         (r"\cos\pi t + 1", r"\cos(\pi t)", r"\cos(\pi) t"),
         (r"\cos\sqrt{k} t", r"\cos(\sqrt {k}t)", r"\cos(\sqrt {k}) t"),
         (r"\cos\theta\,r", r"\cos(\theta r)", r"\cos(\theta) r"),
+        (r"\cos\omega (t)", r"\cos(\omega t)", r"\cos(\omega) t"),
+        (r"\cos\omega\left(t\right)", r"\cos(\omega t)", r"\cos(\omega) t"),
     ],
 )
 def test_an_argument_without_brackets_is_refused_before_a_symbol(

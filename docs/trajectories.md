@@ -25,7 +25,8 @@ brachistochrone and the tautochrone; its `mass` argument divides a potential ene
 | `values` | Numbers for the constants |
 | `reference` | Compare with a true motion between the same ends, found numerically. Used only when the user asks |
 
-A Hamiltonian path given without momenta gets them from `q' = ∂H/∂p`, and the result says so. No constant, time or
+A Hamiltonian path given without momenta gets them from `q' = ∂H/∂p`, and the result says so; of several solutions
+the real one is used only if it is the only real one along the path, otherwise the momentum is asked for. No constant, time or
 momentum has a default. In the chat, whatever no message of the user states is labelled as assumed by the assistant.
 
 ## What is reported, and how it is checked
