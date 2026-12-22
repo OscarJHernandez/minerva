@@ -93,6 +93,8 @@ class SumsResult(InputAware):
     verification: InstanceVerification | None = None
     derivative_verification: DerivativeVerification | None = None
     conditions: list[Condition] = Field(default_factory=list)
+    # The value when there was nothing to rewrite and no symbol is left (`3/4` is `0.75`).
+    decimal: str | None = None
     message: str = ""
     sign_comparison: Literal["not_provided", "same", "opposite", "incomparable"] = "not_provided"
     corrected_result_latex: str | None = None

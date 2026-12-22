@@ -32,6 +32,10 @@ _COMMAND_NAME = re.compile(
     r"^\\(?P<cmd>[A-Za-z]+)(?:_(?:\{(?P<sub>[A-Za-z0-9]+)\}|(?P<sub1>[A-Za-z0-9])))?$"
 )
 
+_BRACED_NAME = re.compile(
+    r"^(?P<base>[A-Za-z])_\{\s*(?:\\(?:mathrm|text|textrm)\{(?P<word>[A-Za-z0-9]+)\}|(?P<sub>[A-Za-z0-9]+))\s*\}$"
+)
+
 _DECORATION_NAME = {
     "tilde": "tilde",
     "widetilde": "tilde",
@@ -116,7 +120,8 @@ def alias_in_latex(
 
 
 def read_command_name(name: str) -> str | None:
-    """The bare name a field means by `\\nu`, a Unicode Greek letter, `\\theta_{1}` or `\\hbar` (`nu`, `theta_1`, `hbar`).
+    """The bare name a field means by `\\nu`, a Unicode Greek letter, `\\theta_{1}`, `\\hbar` or `v_{new}` (`nu`,
+    `theta_1`, `hbar`, `v_new`).
 
     A declared name is a bare name; a model that writes the LaTeX command (or the Unicode letter) for it means
     the symbol the parser reads that command as, so this is a spelling and not a reading: only a closed list of
@@ -141,6 +146,8 @@ def read_command_name(name: str) -> str | None:
         if rest == "" or re.fullmatch(r"_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9])", rest):
             return head + rest.replace("{", "").replace("}", "")
         return None
+    if plain := _BRACED_NAME.match(text):  # `v_{new}`, `v_{\\mathrm{new}}`: the parser's `v_new`
+        return f"{plain.group('base')}_{plain.group('word') or plain.group('sub')}"
     match = _COMMAND_NAME.match(text)
     if match is None:
         return None

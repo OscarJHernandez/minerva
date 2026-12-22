@@ -2136,7 +2136,11 @@ async def _run_turn(
                 )
                 dead_end_note = ""
                 if refusal is None:
-                    if output.status in DEAD_END_STATUSES and not accepted:
+                    if (
+                        output.status in DEAD_END_STATUSES
+                        and not accepted
+                        and not output.gave_value
+                    ):
                         dead_ends[call.name] = dead_ends.get(call.name, 0) + 1
                         if dead_ends[call.name] == limits.max_dead_ends_per_tool:
                             dead_end_note = (

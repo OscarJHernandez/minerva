@@ -194,7 +194,7 @@ def test_square_and_curly_brackets_group_like_parentheses(bracketed: str, plain:
         r"\left( a + b \right]",
         r"\{ a + b \right)",
         r"x[2]",  # would be x*2: indexed data is written x_2
-        r"2[a+b]",
+        r"x2[a+b]",
         r"[a + b",
     ],
 )

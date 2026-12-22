@@ -23,6 +23,7 @@ from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
 from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
+from ..verify import constant_decimal
 from . import rewrite
 from .instantiate import InstanceError, check_derivative_indexed, verify_equal_indexed
 from .means import resolve_sample_means, undeclared_means
@@ -108,11 +109,17 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
         result.duration_ms = (time.monotonic() - started) * 1000
         return result
     if data.action != "check" and sp.srepr(result) == sp.srepr(expr):
+        decimal = constant_decimal(expr)
         return SumsResult(
             status=Status.UNCHANGED,
             action=data.action,
             input_latex=to_latex(expr),
-            message="nothing to rewrite in this form",
+            decimal=decimal,
+            message=(
+                f"there is no sum left to evaluate: this is the number {decimal} (15 significant digits)"
+                if decimal is not None
+                else "nothing to rewrite in this form"
+            ),
             duration_ms=(time.monotonic() - started) * 1000,
         )
 
@@ -167,9 +174,24 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
         verification=verification,
         derivative_verification=derivative,
         conditions=conditions,
-        message=verification.describe(),
+        message=verification.describe() + _constant_terms_note(expr),
         duration_ms=elapsed,
     )
+
+
+def _constant_terms_note(expr: sp.Expr) -> str:
+    """Says so when the terms of a sum do not contain its index, so the sum is copies of one value: usual for
+    `n c`, but also what a finished sum wrapped in another sum looks like (it is then too big by that factor)."""
+    for node in sorted(expr.atoms(sp.Sum), key=sp.default_sort_key):
+        for index, low, high in node.limits:
+            if node.function.has(index) or node.function == 1 or node.function.is_Symbol:
+                continue
+            copies = to_latex(sp.simplify(high - low + 1))
+            return (
+                f". The terms do not contain the index {index}, so this sum is {copies} times one value; if the "
+                "expression was already the whole sum, send it without the outer sum"
+            )
+    return ""
 
 
 def _plain_mean_note(exprs: list[sp.Expr], data: SumsInput) -> str:

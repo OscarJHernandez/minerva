@@ -876,7 +876,8 @@ def integrate(
     if (target is not None or verdict_only) and (lower is None or upper is None or parameter):
         return _fail(
             Status.PARSE_ERROR,
-            "A claimed value or a convergence question needs a definite integral (both bounds).",
+            "A claimed value or a convergence question needs a definite integral: send the integrand alone "
+            "(no \\int and no dx) and give both bounds in `lower` and `upper`.",
         )
     if parameter_bounds:
         if bound_order or parameter or strategy or kind or verdict_only:

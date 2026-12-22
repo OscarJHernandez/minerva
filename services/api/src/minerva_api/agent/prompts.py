@@ -374,6 +374,10 @@ For the divergence of a field with a point source (the Coulomb field `\\mathbf r
    For a radial numerator use the distributional Laplacian tool. For a conditional weak derivation, state the local integrability condition and leave the point coefficient undetermined. Only select an extension when the tool needs one and the user specifies it. For individual Cartesian second derivatives of a singular potential, label
    ordinary derivative results pointwise away from the pole; the distributional Hessian requires a separate check.\
 """,
+        """\
+Say in one line which quantity of the user's problem the computed expression is and how it follows from
+   their statement. If neither the user nor a tool gives that link, call the link unchecked.\
+""",
     ),
     "geometry": (
         """\
@@ -526,6 +530,10 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    "numerically checked", never "proved"; a result that holds "given" a premise says so. For a follow-up
    (marginal, conditional) send the model line the previous result printed, unchanged. If a tool is `unsupported`, `not_verified` or refuses with a
    reason, give that reason and no partial answer.\
+""",
+        """\
+Open with a verdict on the whole claim: if any part is wrong, say which part first, never "yes, correct".
+   If a result contradicts a number you gave earlier, say first that the earlier number was wrong.\
 """,
     ),
     "distributions": (
@@ -926,6 +934,11 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    unknown that has no closed form (`\\theta - \\sin\\theta = 1 - \\cos\\theta`) is the `root` action: the unknown
    and the bracket are the user's, ask if they are missing; if it finds several sign changes, ask which root
    they want; call it "found numerically in the bracket", never an exact value.\
+""",
+        """\
+Say in one line which quantity of the user's problem the number is; if that link comes from neither the user
+   nor a tool, call it unchecked. If it contradicts a number you gave earlier, say first that the earlier
+   number was wrong. Judge the user's whole claim: name a wrong part first, never open with "yes, correct".\
 """,
     ),
     "exploration": (

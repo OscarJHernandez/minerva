@@ -84,6 +84,25 @@ def test_empty_handbook_searches_do_not_end_the_turn(ctx: ToolContext) -> None:
     assert msg["debug"]["dead_end_tools"] == ["search_handbook"]
 
 
+def test_a_number_already_in_simplest_form_is_an_answer_and_not_a_dead_end(
+    ctx: ToolContext,
+) -> None:
+    """`unchanged` for a constant gives its decimal, so asking for three different numbers runs three times;
+    symbols (the next test) still stop after two."""
+    numbers = [{"latex": r"\sqrt{2}"}, {"latex": r"\sqrt{3}"}, {"latex": r"\sqrt{5}"}]
+    llm = ReplayLLM([*(call("simplify", a) for a in numbers), say("Those are the three values.")])
+    msg = play(llm, ctx)
+    assert [(t["status"], t.get("policy")) for t in msg["trace"]] == [("unchanged", None)] * 3
+    results = tool_messages(llm, 3)
+    assert [
+        d
+        for d, text in zip(
+            ("1.4142135623731", "1.73205080756888", "2.23606797749979"), results, strict=True
+        )
+        if f"decimal={d}" in text
+    ] == ["1.4142135623731", "1.73205080756888", "2.23606797749979"]
+
+
 def test_a_tool_that_keeps_answering_unchanged_is_not_run_again(ctx: ToolContext) -> None:
     llm = ReplayLLM([*(call("simplify", a) for a in SIMPLE), say("So it stays as it is.")])
     msg = play(llm, ctx)

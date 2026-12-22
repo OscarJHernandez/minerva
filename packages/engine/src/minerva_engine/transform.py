@@ -36,7 +36,7 @@ from .models import (
 )
 from .ops import _failure, can_reverse, parse_expression, rule_rewrites
 from .textparse import parse_text
-from .verify import verify_equal
+from .verify import constant_decimal, verify_equal
 
 MAX_WIDTH = 6
 MAX_DEPTH = 6
@@ -468,12 +468,17 @@ def transform(
             "are not provable from the declared assumptions, so nothing was changed." + cut,
             **common,
         )
+    decimal = constant_decimal(expr)
     return TransformResult(
         status=Status.UNCHANGED,
         result_latex=input_latex,
         result_text=str(expr),
+        decimal=decimal,
         message=(
-            f"No verified chain of up to {depth} steps improves this expression for the goal "
+            f"This is a number, and no simpler form was found: its value is {decimal} "
+            f"(15 significant digits)." + cut
+            if decimal is not None
+            else f"No verified chain of up to {depth} steps improves this expression for the goal "
             f"'{goal}'. This does not show that none exists." + cut
         ),
         **common,

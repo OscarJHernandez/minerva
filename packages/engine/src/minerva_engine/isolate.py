@@ -52,6 +52,7 @@ from .models import (
     StepDiagnostics,
     Verification,
 )
+from .notation.names import read_command_name
 from .ops import _failure, parse_expression
 from .verify import _POLE, MIN_VALID_POINTS, _evaluate_ex, _sample
 
@@ -673,6 +674,14 @@ def _read_equation(
     return left, right
 
 
+_CONSTANT_LETTERS = frozenset({"e"})
+
+
+def _unused_name(taken: set[str]) -> str:
+    """A Greek name the equation does not use, to stand for a letter that is read as a constant."""
+    return next(n for n in ("epsilon", "eta", "xi", "kappa", "zeta") if n not in taken)
+
+
 def _count(expr: sp.Expr, x: sp.Symbol) -> int:
     return sum(1 for node in sp.preorder_traversal(expr) if node == x)
 
@@ -688,6 +697,7 @@ def op_isolate(payload: dict[str, Any]) -> dict[str, Any]:
     limits = Limits(**payload["limits"])
     data = ExpressionInput(**payload["expression"])
     variable = str(payload.get("variable", ""))
+    variable = read_command_name(variable) or variable
     diag = StepDiagnostics(
         assumptions_declared=len(data.assumptions), collect_detail=bool(payload.get("debug"))
     )
@@ -699,6 +709,17 @@ def op_isolate(payload: dict[str, Any]) -> dict[str, Any]:
             L, R = _read_equation(data, limits, denominators)
         x = next((s for s in L.free_symbols | R.free_symbols if s.name == variable), None)
         equation_latex = f"{to_latex(L)} = {to_latex(R)}"
+        if (
+            x is None
+            and variable in _CONSTANT_LETTERS
+            and any(side.has(sp.E, sp.exp) for side in (L, R))
+        ):
+            other = _unused_name({s.name for s in L.free_symbols | R.free_symbols})
+            raise ParseError(
+                f"the letter {variable} is read as Euler's number, so it cannot be the unknown. If it is a quantity "
+                f"here (an eccentricity, a charge), write it as \\{other} in the equation and send "
+                f"variable={other!r}, and tell the user that \\{other} stands for their {variable}."
+            )
         if x is None:
             return _finish(
                 IsolateResult(

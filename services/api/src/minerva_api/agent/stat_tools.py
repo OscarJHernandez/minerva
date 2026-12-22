@@ -321,6 +321,8 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
                 "quote the exact value as the result)"
             )
         lines.extend(_conditions(result))
+    elif result.decimal is not None:
+        head += f"; value=${result.input_latex}$; decimal={result.decimal} ({result.message})"
     else:
         head += f"; result=none ({result.reason or result.message})"
         lines.append(result.message)
@@ -330,7 +332,13 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
         result.result_latex or "",
         *[s.after_latex for s in result.steps],
     ]
-    return ToolOutput(card, "\n".join([head, *lines]), [k for k in known if k], result.status.value)
+    return ToolOutput(
+        card,
+        "\n".join([head, *lines]),
+        [k for k in known if k],
+        result.status.value,
+        gave_value=result.decimal is not None,
+    )
 
 
 # ---------------------------------------------------------------------------------- expectation

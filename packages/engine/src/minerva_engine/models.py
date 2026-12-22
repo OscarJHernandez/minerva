@@ -221,6 +221,8 @@ class TransformResult(InputAware):
     # Points the result excludes that the input, as written, did not: `x \\neq 1`.
     restrictions_latex: list[str] = Field(default_factory=list)
     restrictions_complete: bool = True
+    # The value of an expression without symbols, to 15 significant digits (`3/4` is `0.75`).
+    decimal: str | None = None
     message: str = ""
     duration_ms: int = 0
 

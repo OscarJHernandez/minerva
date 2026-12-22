@@ -350,16 +350,21 @@ class _Parser:
             if tok.text == "|":
                 return self.abs_depth == 0
             if tok.text == "[":
-                # `x[2]` would silently be x*2: a bracket group follows a letter or a number only
-                # through an explicit \\cdot. After a compound command (`\\frac12 [a+b]`), a closing
-                # parenthesis or an operator it groups.
+                # `x[2]` would silently be x*2: a bracket group follows a letter, or a number that
+                # belongs to a name (`x_1[2]`, `x2[3]`), only through an explicit \\cdot. After a plain number
+                # (`2[a+b]`), a compound command (`\\frac12 [a+b]`), a closing parenthesis or an operator it groups.
                 prev = self.t[self.i - 1] if self.i > 0 else None
+                before = self.t[self.i - 2] if self.i > 1 else None
+                named = before is not None and (  # `x2[3]`, `x_1[2]`: the number belongs to a name
+                    before.kind == "letter" or (before.kind == "op" and before.text in "_^")
+                )
                 return (
                     (
                         self.b.allow_sums and tok.sized
                     )  # `x_i\\left[...\\right]`: a sized bracket is a group
                     or prev is None
                     or prev.kind not in ("letter", "num")
+                    or (prev.kind == "num" and not named)
                     or self._compound_end == self.i
                 )
             return tok.text in "({"
@@ -710,10 +715,10 @@ class _Parser:
         return self.b.declared_call(name, values)
 
     def _named_subscript_word(self) -> str | None:
-        """`\\text{emp}` (or \\mathrm, \\operatorname...) or `\\hat\\theta` / `\\hat{\\theta}` inside a subscript,
-        with sums only: the word, or the base name with `_hat` (a name, never a computation)."""
+        """`\\text{emp}` (or \\mathrm, \\operatorname...) inside a subscript is the word (`x_{\\mathrm{new}}` is `x_{new}`);
+        with sums, `\\hat\\theta` / `\\hat{\\theta}` is the base name with `_hat` (a name, never a computation)."""
         tok = self.cur
-        if not (self.b.allow_sums and tok.kind == "cmd"):
+        if tok.kind != "cmd":
             return None
         if tok.text in _NAME_COMMANDS:
             self.advance()
@@ -729,7 +734,7 @@ class _Parser:
             if not letters:
                 raise ParseError("empty subscript")
             return "".join(letters)
-        if tok.text in _DECORATIONS:
+        if self.b.allow_sums and tok.text in _DECORATIONS:
             self.advance()
             braced = self.accept_op("{")
             inner = self._name_of(self.advance())
@@ -1283,7 +1288,10 @@ class _Parser:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:
             return self._apply_two(word)
-        raise ParseError(f"unsupported \\{cmd}{{{word}}}")
+        raise ParseError(
+            f"unsupported \\{cmd}{{{word}}}: it is no function that is read here, and a name of several letters is "
+            "not read as one symbol: write a single letter, with a subscript if needed (such as x_{new})"
+        )
 
     def _bessel(self, cmd: str, word: str) -> sp.Expr:
         """`\\operatorname{K}_{\\nu}(z)` and `\\mathrm{K}_{\\nu}(z)` (letters J, Y, I, K: the order is the subscript,

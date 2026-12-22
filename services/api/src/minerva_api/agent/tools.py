@@ -214,6 +214,8 @@ class ToolOutput:
     # record (`PointEvidence.model_dump()`): the claim check reads them as parameters of the call, not definitions
     # (`point_evidence.py`). Built from the engine's own result; never linked to a claim and never a verification.
     places: dict[str, Any] | None = None
+    # An `unchanged` answer that still gave the value asked for (a number and its decimal): not a dead end.
+    gave_value: bool = False
 
 
 # --- argument models (also the JSON schema the model sees) ------------------------------------
@@ -1437,6 +1439,9 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
                 "result=none (the input could not be read, so nothing was simplified; "
                 "fix the input as the message says and send it again); "
                 if result.status.value == "parse_error"
+                else f"value=${result.result_latex}$, decimal={result.decimal} (the input is a number, already "
+                "in simplest form; this is the result); "
+                if result.decimal is not None
                 else "result=none (the input is unchanged: no rewrite was applied, so there is no "
                 "simplified form to report; this is the answer, so do not try the same input with another "
                 "tool to get one); "
@@ -1464,7 +1469,12 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         # a reply that repeats it is not an invention.
         known += result.restrictions_latex
     return ToolOutput(
-        card, "\n".join([head, *lines]), known, result.status.value, quoted_latex=quoted
+        card,
+        "\n".join([head, *lines]),
+        known,
+        result.status.value,
+        quoted_latex=quoted,
+        gave_value=result.decimal is not None,
     )
 
 

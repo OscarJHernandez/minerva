@@ -1192,6 +1192,14 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
   of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
   a dropped f(b)b', 1e-6); "checked numerically", never proved.
+- Bounds on parameters (`parameter_bounds.py`, `agent/stated_bounds.py`): `integrate` takes a numeric bound of a parameter
+  (`{"a": [">1"]}` in the chat tool's `assumptions`, `parameter_bounds` in the engine) as the USER's premise: the value is
+  conditional, quoted (never `known_latex`), sampled only inside the region and checked by quadrature of the original
+  integral. The chat tool refuses a bound that no user message states (a stronger stated bound covers it); an undecided
+  condition is never taken as implied. A decimal in a constant claim is a rounding, so a tie must be rounded one of the two
+  usual ways (`3/4 = 0.8`, never `0.7`). A hat (`\hat\sigma`) is a number in `check_identity` only when the call declares
+  `sigma_hat`; the prose checker still treats every hat as a possible vector. Wrong twins: `test_parameter_bounds.py`,
+  `test_stated_bounds.py`, `test_chat_round_fixes.py`.
 - Improper integrals (`improper.py`, `integrate(kind=, target=, convergence_only=)`, `docs/improper-integrals.md`): singular points
   are located exactly (else `not_verified`) and each end is classified by an exact leading term `C|x-c|^a log^b` and the
   comparison test with a symbolic ratio-limit cross-check (Dirichlet for oscillatory tails); the verdict is
@@ -1970,7 +1978,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   about another expression); the exceptions are a symbol the caller declared `d` and the `variation` parser, where the
   derivative of an unknown function with respect to the independent variable is that derivative. Text syntax reads `dx`
   as one symbol and is unaffected. `\left[ \right]`, `\left\{ \right\}` and a bare `[...]` group like parentheses, except
-  directly after a letter or a number (`x[2]` would silently be `x*2`); `[a, b]` and mismatched pairs are refused. The
+  directly after a letter or a number that belongs to a name (`x[2]`, `x_1[2]` would silently be a product; `2[a+b]` groups); `[a, b]` and mismatched pairs are refused. The
   Lagrangian and Hamiltonian readers refuse an equation (`L = T = ...`) and say to send the part after the last `=`.
 - A parse error names every problem of its input at once, with the form that would be read: LaTeX that contains
   text syntax lists each `sin(`, bare Greek word or letter subscript (`text_syntax_in_latex`, every cell of a

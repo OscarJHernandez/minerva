@@ -110,6 +110,12 @@ UNDEFINED = _Undefined()
 
 
 _PRODUCT = re.compile(rf"{_DECIMAL.pattern}(?:\s*[*]\s*{_DECIMAL.pattern}){{1,3}}")
+_UNSIGNED = r"(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
+_TERM = rf"(?:\d+/\d+|{_UNSIGNED}(?:\s*[*]\s*{_UNSIGNED}){{0,3}})"
+# `6.37e6 + 4.2e6`, `1 - 0.25`: at most eight plain numbers, products or fractions added or subtracted. An
+# exponent belongs to its number (`1e-3` is one term), and nothing with a letter or a bracket matches.
+_SUM = re.compile(rf"[+-]?\s*{_TERM}(?:\s*[+-]\s*{_TERM}){{1,7}}")
+_SUM_TERM = re.compile(rf"([+-]?)\s*({_TERM})")
 # A number followed by letters or a symbol that is a unit (`10 Pa`, `473 K`, `5896 \\AA`, `3 m/s`, `2 kg`).
 _WITH_UNIT = re.compile(
     rf"{_DECIMAL.pattern}\s*(?:\\,|\\ )?\s*(?:\\(?:text|mathrm)\{{)?[A-Za-z\\\u00b0\u00b5\u03a9\u00c5%]"
@@ -117,14 +123,20 @@ _WITH_UNIT = re.compile(
 
 
 def read_number(text: str, what: str = "a value") -> Fraction:
-    """An integer, a decimal (exactly: 0.1 is 1/10), a fraction p/q or a product of such numbers (`23*1.66e-27`,
-    multiplied exactly: the value read is shown). Anything else is refused; a number with a unit says so."""
+    """An integer, a decimal (exactly: 0.1 is 1/10), a fraction p/q, a product of such numbers (`23*1.66e-27`) or a
+    sum or difference of those (`6.37e6 + 4.2e6`), computed exactly: the value read is shown. Anything else is
+    refused; a number with a unit says so."""
     source = text.strip()
     if _PRODUCT.fullmatch(source):
         product = Fraction(1)
         for factor in source.split("*"):
             product *= read_number(factor, what)
         return product
+    if _SUM.fullmatch(source):
+        total = Fraction(0)
+        for sign, term in _SUM_TERM.findall(source):
+            total += -read_number(term, what) if sign == "-" else read_number(term, what)
+        return total
     if _FRACTION.fullmatch(source):
         numerator, denominator = source.split("/")
         if int(denominator) == 0:

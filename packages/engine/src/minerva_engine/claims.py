@@ -28,7 +28,7 @@ neither learned nor tested against.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Literal
 
 import sympy as sp
@@ -49,6 +49,7 @@ from .errors import MinervaMathError
 from .indexed.guard import contains_indexed
 from .latexparse import _GREEK, parse_latex
 from .models import ALLOWED_ASSUMPTIONS, Limits
+from .notation.names import read_command_name
 from .operation_evidence import OperationEvidence, OperationIndex
 from .point_evidence import PointEvidence, PointIndex
 from .restrictions import domain_restrictions
@@ -223,6 +224,23 @@ _VECTOR_DETAIL = (
     "test vector equations by sampling numbers (that would treat vectors as commuting scalars), so "
     "it is not checked unless a vector calculation produced it"
 )
+
+
+_HAT = re.compile(
+    r"\\hat\s*(?:\{\s*(?:\\[A-Za-z]+|[A-Za-z])\s*\}|\\[A-Za-z]+|\s[A-Za-z])"
+    r"(?:_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9]))?"
+)
+
+
+def without_scalar_hats(latex: str, names: Collection[str] | None = None) -> str:
+    """`latex` with each hatted symbol whose name (`sigma_hat`) is in `names` written as a plain letter (None: every
+    one), so that only the hats that may be unit vectors or operators are left for `uses_vector_notation`."""
+
+    def plain(match: re.Match[str]) -> str:
+        name = read_command_name(match.group().strip())
+        return " h " if name is not None and (names is None or name in names) else match.group()
+
+    return _HAT.sub(plain, latex)
 
 
 def uses_vector_notation(latex: str) -> bool:
@@ -637,11 +655,14 @@ class ClaimChecker:
         series: Sequence[SeriesEvidence] = (),
         operations: Sequence[OperationEvidence] = (),
         places: Sequence[PointEvidence] = (),
+        scalar_hats: Collection[str] = frozenset(),
     ) -> None:
         self.assumptions = assumptions
         self.limits = limits
         self.matrices = matrices
         self.vectors = vectors
+        # `sigma_hat`: a hat the caller declared to be a number (an estimator); any other hat may be a unit vector.
+        self.scalar_hats = scalar_hats
         self.evidence = EvidenceIndex(list(evidence), assumptions, limits) if evidence else None
         self.series = SeriesIndex(list(series), limits) if series else None
         self.operations = OperationIndex(list(operations), limits) if operations else None
@@ -732,7 +753,9 @@ class ClaimChecker:
 
     def _is_vector(self, latex: str) -> bool:
         text = _text(latex)
-        return uses_vector_notation(text) or mentions_name(text, self.vectors)
+        return uses_vector_notation(without_scalar_hats(text, self.scalar_hats)) or mentions_name(
+            text, self.vectors
+        )
 
     def _learn_alias(self, latex: str) -> None:
         """`C = AB` with A, B matrices: C is a matrix too, so `CD = DC` is never sampled either."""
@@ -1169,7 +1192,7 @@ def _compare_written_decimals(parsed: list[sp.Expr], sides: list[str]) -> ClaimC
         return None
     tolerance = sum((h for h in half_units if h is not None), sp.Integer(0))
     worst = max(abs(v - values[0]) for v in values[1:])
-    if worst <= sp.N(tolerance, 60):
+    if worst <= sp.N(tolerance, 60) and not _misrounded_tie(parsed, half_units):
         return ClaimCheck(
             status="holds",
             detail="agrees to the precision of the decimals written (numerical evidence)",
@@ -1180,6 +1203,23 @@ def _compare_written_decimals(parsed: list[sp.Expr], sides: list[str]) -> ClaimC
         detail="the sides differ by more than the rounding of the decimals written",
         kind="identity",
     )
+
+
+def _misrounded_tie(parsed: list[sp.Expr], half_units: list[sp.Rational | None]) -> bool:
+    """A decimal exactly half a unit from the exact value it is compared with (`3/4 = 0.7`) is a rounding of it
+    only if it is one of the two usual ones: away from zero (`0.8`) or to the even digit (`0.12` for 1/8)."""
+    exact = [p for p, h in zip(parsed, half_units, strict=True) if h is None]
+    for p, half in zip(parsed, half_units, strict=True):
+        if half is None or not p.is_Rational:
+            continue
+        for value in exact:
+            if not value.is_Rational or abs(p - value) != half:
+                continue
+            away = abs(p) > abs(value)
+            to_even = int(p / (2 * half)) % 2 == 0
+            if not (away or to_even):
+                return True
+    return False
 
 
 def _nonzero_constant(difference: sp.Expr) -> bool:
