@@ -28,6 +28,7 @@ from .build import (
     FUNCTIONS,
     FUNCTIONS_2,
     FUNCTIONS_N,
+    MAX_NUMERIC_RANGE,
     SPECIAL_FUNCTIONS,
     SPECIAL_TEXT_ALIASES,
     TEXT_FUNCTION_ALIASES,
@@ -71,6 +72,7 @@ def parse_text(
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
     special_functions: bool = False,
+    max_numeric_range: int = MAX_NUMERIC_RANGE,
 ) -> sp.Expr:
     limits = limits or Limits()
     if len(text) > limits.max_input_chars:
@@ -87,6 +89,7 @@ def parse_text(
         allow_sums=allow_sums,
         random_variables=random_variables,
         special_functions=special_functions,
+        max_numeric_range=max_numeric_range,
     )
     builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:

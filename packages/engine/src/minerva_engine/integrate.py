@@ -268,6 +268,7 @@ _INFINITY = {
     "-infinity": -sp.oo,
 }
 QUAD_DPS = 30
+OUTSIDE_BEFORE_WIDE = 8  # draws outside a stated bound order before the wide region is used
 QUAD_REL_TOL = sp.Float("1e-8")
 QUAD_ERROR_TOL = 1e-10
 GRID_POINTS = 401
@@ -479,17 +480,21 @@ def _check_definite_symbolic_bounds(
         key=lambda s: s.name,
     )
     rng = random.Random(seed)  # noqa: S311 - deterministic sampling, not cryptographic
-    checked = agreed = unreliable = 0
+    checked = agreed = unreliable = outside = 0
     with mpmath.workdps(QUAD_DPS):
         for attempt in range(SAMPLE_ATTEMPTS):
             if time.monotonic() > deadline or checked + unreliable >= 8:
                 break
-            values = _draw_parameters(params, rng, regions, attempt)
+            # The ordinary region ends at 3.5, so a stated order such as 2 sqrt(s) < s (s > 4)
+            # holds nowhere in it: once enough draws missed it, look for its points further out.
+            wide = outside >= OUTSIDE_BEFORE_WIDE
+            values = _draw_parameters(params, rng, regions, attempt, wide=wide)
             try:
                 lo, hi = lower.xreplace(values), upper.xreplace(values)
                 if order is not None:
                     small, large = order_relation(lo, hi, order)
                     if not bool(large > small):
+                        outside += 1
                         continue  # outside the user's stated order: not a point of the claim
                 a, b = _mp(lo), _mp(hi)
                 want = complex(value.xreplace(values).evalf(QUAD_DPS))
@@ -536,13 +541,15 @@ def _draw_parameters(
     rng: random.Random,
     regions: dict[sp.Symbol, Region] | None,
     attempt: int,
+    *,
+    wide: bool = False,
 ) -> dict[sp.Symbol, sp.Expr]:
     """One value per parameter: from its stated region (every third point far from the edge) or its assumptions."""
     known = regions or {}
     return {
         p: known[p].draw(rng, bool(p.is_integer), attempt % 3 == 2)
         if p in known
-        else _sample(p, rng)
+        else _sample(p, rng, wide=wide)
         for p in params
     }
 

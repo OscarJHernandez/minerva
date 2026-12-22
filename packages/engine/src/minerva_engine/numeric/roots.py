@@ -53,7 +53,10 @@ ROOT_ROUTE = (
     "60 and 120 digits on the original expression"
 )
 
-_RELATION = re.compile(r"<|>|\\le|\\ge|\\ne|\\neq|!=")
+# A relation sign, never the start of a longer command: `\left` and `\neg` are not relations.
+_RELATION = re.compile(
+    r"<|>|\u2264|\u2265|\u2260|!=|\\(?:le|leq|leqslant|lt|ge|geq|geqslant|gt|ne|neq)(?![A-Za-z])"
+)
 
 
 def _refuse(status: Status, reason: NumericReason, message: str) -> compute.NumericRefusal:

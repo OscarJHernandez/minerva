@@ -435,3 +435,36 @@ def test_non_degenerate_twin_of_the_zero_width_cases_still_diverges(
     assert r.improper is not None
     assert r.improper.verdict == "diverges"
     assert r.status is not Status.OK
+
+
+# --- a tail with a parameter: the declared sign decides (QA 2026-12-22) ---------------------------------------
+# int_0^oo L^2 x e^(-L x) dx = Gamma(2) = 1 for L > 0 (substitute u = L x); it diverges for L <= 0.
+GAMMA_DENSITY = "L**2*x*exp(-L*x)"
+
+
+def test_an_exponential_tail_converges_for_a_positive_rate(engine: Engine) -> None:
+    result = run(engine, GAMMA_DENSITY, "0", "oo", L=["positive"])
+    assert result.status is Status.OK and result.result_latex == "1"
+    assert verdict(engine, "x**3*exp(-L*x) + 5*exp(-2*L*x)", "0", "oo", L=["positive"]) == (
+        "converges_absolutely"
+    )
+
+
+@pytest.mark.parametrize("assumptions", [{}, {"L": ["real"]}, {"L": ["negative"]}])
+def test_the_same_tail_is_not_decided_without_a_positive_rate(engine: Engine, assumptions) -> None:
+    result = run(engine, GAMMA_DENSITY, "0", "oo", **assumptions)
+    assert result.status is not Status.OK and result.result_latex is None
+
+
+def test_one_growing_term_is_enough_to_stop_the_rule(engine: Engine) -> None:
+    for source in ("exp(-L*x) + exp(L*x)", "exp(-L*x) + a", "exp(-L*x + x)"):
+        result = run(engine, source, "0", "oo", L=["positive"], a=["positive"])
+        assert result.status is not Status.OK, source
+
+
+@pytest.mark.parametrize(("target", "expected"), [("1", "confirmed"), ("2", "differs")])
+def test_the_users_value_of_such_an_integral_is_compared(
+    engine: Engine, target: str, expected: str
+) -> None:
+    result = run(engine, GAMMA_DENSITY, "0", "oo", target=target, L=["positive"])
+    assert result.claim_verdict == expected

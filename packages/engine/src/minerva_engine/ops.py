@@ -14,7 +14,7 @@ from typing import Any, Literal
 import sympy as sp
 from pydantic import ValidationError
 
-from .build import NotationLog
+from .build import MAX_NUMERIC_RANGE, NotationLog
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import check_claims, split_equation
 from .distributions.guard import DISTRIBUTION_REFUSAL, contains_distribution
@@ -65,6 +65,7 @@ def parse_expression(
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
     special_functions: bool = False,
+    max_numeric_range: int = MAX_NUMERIC_RANGE,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -85,6 +86,7 @@ def parse_expression(
             random_variables=random_variables,
             normalizations=normalizations,
             special_functions=special_functions,
+            max_numeric_range=max_numeric_range,
         )
     else:
         expr = parse_text(
@@ -101,6 +103,7 @@ def parse_expression(
             random_variables=random_variables,
             normalizations=normalizations,
             special_functions=special_functions,
+            max_numeric_range=max_numeric_range,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces

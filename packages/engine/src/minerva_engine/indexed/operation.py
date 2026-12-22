@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import time
 
+import mpmath
 import sympy as sp
 
+from ..build import MAX_CONSTANT_RANGE, MAX_NUMERIC_RANGE
 from ..distributions.models import Condition
 from ..errors import (
     LimitError,
@@ -25,9 +27,11 @@ from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
 from ..verify import constant_decimal
 from . import rewrite
-from .instantiate import InstanceError, check_derivative_indexed, verify_equal_indexed
+from .instantiate import InstanceError, check_derivative_indexed, explicit, verify_equal_indexed
 from .means import resolve_sample_means, undeclared_means
-from .models import SumReason, SumsInput, SumsResult, SumStep
+from .models import InstanceVerification, SumReason, SumsInput, SumsResult, SumStep
+
+MAX_SHOWN_DIGITS = 120  # of an exact total shown as a fraction; a longer one is given as a decimal
 
 TITLES = {
     "expand": "Finite sum or product expansion",
@@ -65,7 +69,71 @@ def _read(text: str, data: SumsInput, limits: Limits) -> sp.Expr:
         ),
         limits,
         allow_sums=True,
+        # a sum of plain numbers is added up exactly; everything else keeps the bound of the instance checks
+        max_numeric_range=MAX_CONSTANT_RANGE
+        if data.action == "evaluate_constant"
+        else MAX_NUMERIC_RANGE,
     )
+
+
+def _long_sums(expr: sp.Expr) -> bool:
+    """Whether a numeric range is longer than the instance checks allow. Such an expression is accepted only as a sum
+    of rational numbers: no symbol, no data, no product, every term rational (tried on the first terms here, and
+    the exact total has to be a rational number too)."""
+    long = [
+        node
+        for node in expr.atoms(sp.Sum, sp.Product)
+        for _, lower, upper in node.limits
+        if lower.is_Integer and upper.is_Integer and upper - lower + 1 > MAX_NUMERIC_RANGE
+    ]
+    if not long:
+        return False
+    refusal = (
+        f"a numeric range is limited to {MAX_NUMERIC_RANGE} terms; up to {MAX_CONSTANT_RANGE} are added up only for a "
+        "sum of rational numbers with no symbol in it"
+    )
+    if expr.free_symbols or expr.atoms(sp.Product, sp.Indexed):
+        raise LimitError(refusal)
+    for node in long:
+        first = node.function.subs({index: lower for index, lower, _ in node.limits})
+        second = node.function.subs({index: lower + 1 for index, lower, _ in node.limits})
+        if len(node.limits) > 1 or node.function.atoms(sp.Sum):
+            raise LimitError(refusal)
+        if first.has(sp.zoo, sp.nan) or second.has(sp.zoo, sp.nan):
+            raise MinervaMathError("a term of the sum is undefined (a division by zero)")
+        if not (first.is_Rational and second.is_Rational):
+            raise LimitError(refusal)
+    return True
+
+
+def _digits(total: sp.Expr) -> int:
+    """About how many digits the fraction p/q has (without writing it: Python refuses to print a huge integer)."""
+    p, q = sp.fraction(total)
+    return int((int(p).bit_length() + int(q).bit_length()) * 0.30103) + 1
+
+
+def _added_up(expr: sp.Expr, total: sp.Expr) -> bool:
+    """A second value of a long constant sum: its terms in floating point at 60 digits, smallest index last. True if
+    it agrees with the exact `total` to 40 digits."""
+
+    def value(node: sp.Basic) -> mpmath.mpf:
+        if isinstance(node, sp.Sum):
+            ((index, lower, upper),) = node.limits
+            term = sp.lambdify(index, node.function, "mpmath")
+            return mpmath.fsum(
+                mpmath.mpf(term(mpmath.mpf(k))) for k in range(int(upper), int(lower) - 1, -1)
+            )
+        if not node.has(sp.Sum):
+            return mpmath.mpf(str(sp.N(node, 70)))
+        return sp.lambdify(slots := [sp.Dummy() for _ in node.args], node.func(*slots), "mpmath")(
+            *[value(a) for a in node.args]
+        )
+
+    with mpmath.workdps(60):
+        if not total.is_Rational:
+            return False
+        exact = mpmath.mpf(int(total.p)) / int(total.q)
+        return bool(abs(value(expr) - exact) <= mpmath.mpf(10) ** -40 * max(1, abs(exact)))
 
 
 def sums(data: SumsInput, limits: Limits) -> SumsResult:
@@ -100,7 +168,8 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
 
     conditions: list[Condition] = []
     try:
-        result = _apply(data, expr, candidate, conditions)
+        long = data.action == "evaluate_constant" and _long_sums(expr)
+        result = explicit(expr) if long else _apply(data, expr, candidate, conditions)
     except (InstanceError, LimitError) as exc:
         return _fail(data, Status.RESOURCE_LIMIT, "resource_limit", str(exc), started)
     except MinervaMathError as exc:
@@ -108,7 +177,7 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
     if isinstance(result, SumsResult):  # a refusal from the rewrite itself
         result.duration_ms = (time.monotonic() - started) * 1000
         return result
-    if data.action != "check" and sp.srepr(result) == sp.srepr(expr):
+    if data.action != "check" and not long and sp.srepr(result) == sp.srepr(expr):
         decimal = constant_decimal(expr)
         return SumsResult(
             status=Status.UNCHANGED,
@@ -127,8 +196,6 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
         if data.action == "differentiate":
             variable = _variable(data, expr)
             derivative, sizes = check_derivative_indexed(expr, variable, result)
-            from .models import InstanceVerification
-
             verification = InstanceVerification(
                 sizes=sizes,
                 instances_checked=len(sizes),
@@ -137,6 +204,16 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
                 note=derivative.note,
             )
             passed = derivative.passed
+        elif long:
+            derivative = None
+            passed = _added_up(expr, result)
+            verification = InstanceVerification(
+                method="exact addition of the terms, against the same terms added at 60 digits",
+                sizes=[{}],
+                instances_checked=1,
+                instances_agreed=int(passed),
+                passed=passed,
+            )
         else:
             derivative = None
             verification = verify_equal_indexed(expr, result)
@@ -145,6 +222,18 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
         return _fail(data, Status.RESOURCE_LIMIT, "resource_limit", str(exc), started)
 
     elapsed = (time.monotonic() - started) * 1000
+    if passed and long and _digits(result) > MAX_SHOWN_DIGITS:
+        decimal = constant_decimal(result)
+        return SumsResult(
+            status=Status.UNCHANGED,
+            action=data.action,
+            input_latex=to_latex(expr),
+            decimal=decimal,
+            verification=verification,
+            message=f"the sum is {decimal} (15 significant digits): its exact fraction, too long to show, was computed "
+            "exactly and agrees with the terms added at 60 digits",
+            duration_ms=elapsed,
+        )
     if not passed:
         return SumsResult(
             status=Status.NOT_VERIFIED,

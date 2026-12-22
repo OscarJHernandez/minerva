@@ -6,6 +6,7 @@ from minerva_api.agent.segments import (
     mark_formulas,
     split_segments,
 )
+from minerva_api.agent.verification_claims import stated_inputs
 
 
 def _formulas(text: str) -> list[str]:
@@ -44,3 +45,34 @@ def test_a_marked_formula_keeps_its_delimiters_and_still_parses() -> None:
     assert marked.endswith("x^2 + 1 = y (not checked by a tool).")
     assert _formulas(marked) == _formulas(text)
     assert mark_formulas(text, set(), "!") == text
+
+
+# -- a value the user gave is an input, not an unchecked equation (QA 2026-12-22) -------------------------------
+
+
+def _inputs(reply: str, *messages: str, trace: tuple[object, ...] = ()) -> list[str]:
+    segments = split_segments(reply, set())
+    kept = stated_inputs(segments, [split_segments(m, set()) for m in messages], trace)
+    return [segments[i].value for i in sorted(kept)]
+
+
+def test_values_the_user_gave_are_inputs() -> None:
+    user = "A test has $c = 1.96$, $\\sigma = 1$. What is its power at $n = 7$?"
+    reply = "With $n = 7$ and $c = 1.96$, $\\sigma=1$, the power is $P = 0.75$ and $n^2 = 49$."
+    assert _inputs(reply, user) == ["n = 7", "c = 1.96", "\\sigma=1"]
+
+
+def test_another_value_or_another_name_is_still_a_claim() -> None:
+    user = "Take $n = 7$."
+    assert _inputs("So $n = 8$, $m = 7$ and $7 = n + 0$.", user) == []
+    assert _inputs("So $n = 7$.", "Take $n = m$.") == []
+
+
+def test_the_users_own_result_is_still_a_claim() -> None:
+    for message in (
+        "I get $E = 42$.",
+        "Is $E = 42$?",
+        "So $E = 42$, right?",
+        "My answer: $E = 42$ gives it",
+    ):
+        assert _inputs("Yes, $E = 42$.", message) == [], message

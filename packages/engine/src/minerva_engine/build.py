@@ -165,6 +165,9 @@ GREEK_OVER_FUNCTION = frozenset({"gamma"})
 MAX_FUNCTION_ARGS = 4
 MAX_SUM_DEPTH = 2  # nested sums and products
 MAX_NUMERIC_RANGE = 64  # explicit numeric bounds, so that instance checks stay small
+MAX_CONSTANT_RANGE = (
+    5000  # the same for one sum of rational numbers (`sums`, action `evaluate_constant`)
+)
 
 # Names that people write for a Dirac delta or a step function but that are ordinary symbols
 # everywhere else: `\\delta(x)` is delta times x. Only the distribution operation may read them
@@ -254,8 +257,11 @@ class Builder:
         random_variables: Iterable[str] = (),
         moment_notation: bool = False,
         special_functions: bool = False,
+        max_numeric_range: int = MAX_NUMERIC_RANGE,
     ) -> None:
         self.limits = limits or Limits()
+        # Only `sums` raises this, for a sum without symbols that it adds up exactly.
+        self.max_numeric_range = max_numeric_range
         # Riemann and Hurwitz zeta, Dirichlet eta, polylog, digamma, Airy and Lambert W (`SPECIAL_FUNCTIONS`): read
         # only where the operation can check them (`complex_plane`); everywhere else they are refused as before.
         self.special_functions = special_functions
@@ -617,8 +623,8 @@ class Builder:
         if lower.is_Integer and upper.is_Integer:
             if lower > upper:
                 raise ParseError("the range of this sum is empty (lower bound above upper bound)")
-            if upper - lower + 1 > MAX_NUMERIC_RANGE:
-                raise LimitError(f"a numeric range is limited to {MAX_NUMERIC_RANGE} terms")
+            if upper - lower + 1 > self.max_numeric_range:
+                raise LimitError(f"a numeric range is limited to {self.max_numeric_range} terms")
         elif (upper - lower + 1).is_nonnegative is not True:
             raise RangeNotProvable(
                 "cannot show that the range is non-empty: declare the upper bound positive "

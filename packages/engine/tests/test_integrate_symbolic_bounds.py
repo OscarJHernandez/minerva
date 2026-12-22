@@ -229,3 +229,21 @@ def test_a_premise_does_not_rescue_a_value_off_by_a_millionth() -> None:
     assert check_definite(f, r, r1, r0, good, **kwargs).passed
     assert not check_definite(f, r, r1, r0, good * (1 + sp.Rational(1, 10**6)), **kwargs).passed
     assert not check_definite(f, r, r1, r0, good + sp.Rational(1, 10**6), **kwargs).passed
+
+
+def test_an_order_that_holds_only_for_large_parameters_is_sampled_there(engine: Engine) -> None:
+    # 2 sqrt(s) < s needs s > 4, beyond the ordinary sampling region (QA problem b01).
+    result = ordered(engine, "s", r"2\sqrt{s}", "s", "lower_lt_upper", s=["positive"])
+    assert result.status is Status.OK, result.message
+    assert result.evidence == "conditional"
+    assert result.quadrature is not None and result.quadrature.points_checked >= 4
+
+
+def test_the_far_points_still_reject_a_wrong_value() -> None:
+    r, s = sp.symbols("r s", positive=True)
+    low, good = 2 * sp.sqrt(s), s**2 - 2 * s ** sp.Rational(3, 2)
+    kwargs = {"deadline": time.monotonic() + 30, "order": "lower_lt_upper"}
+    assert check_definite(s, r, low, s, good, **kwargs).passed
+    assert not check_definite(s, r, low, s, good * (1 + sp.Rational(1, 10**6)), **kwargs).passed
+    # an order that no positive s satisfies stays without evidence
+    assert not check_definite(s, r, s + 1, s, -s, **kwargs).passed

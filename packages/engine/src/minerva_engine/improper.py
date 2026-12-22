@@ -533,21 +533,93 @@ def _from_limits(g: sp.Expr, t: sp.Symbol, at_infinity: bool) -> _Local:
     return _Local("unknown", "the behaviour at the end is outside the cases decided exactly")
 
 
+def _leading(expr: sp.Expr, x: sp.Symbol) -> tuple[int, sp.Expr] | None:
+    """(degree, leading coefficient) of a polynomial in x whose coefficients are real, else None."""
+    poly = expr.as_poly(x)
+    if poly is None or any(a.has(x) or a.is_real is not True for a in poly.all_coeffs()):
+        return None
+    return (0, sp.Integer(0)) if poly.is_zero else (int(poly.degree()), poly.LC())
+
+
+def _decays(f: sp.Expr, x: sp.Symbol, end: int) -> bool:
+    """True when every term of f is `exp(q(x))` with q a polynomial that provably tends to -infinity at the end
+    (`end` is +1 or -1), times factors bounded there by a power of |x|: a constant, a power of a polynomial, a
+    logarithm of one, an exponential that does not grow, a sine or cosine of a real polynomial. Everything is read
+    from the declared signs of the parameters; an undecided sign is False, never assumed."""
+
+    def tends(q: sp.Expr) -> int | None:
+        """-1, 0 or 1: q tends to -infinity, is constant, or tends to +infinity; None if not decided."""
+        led = _leading(sp.expand(q), x)
+        if led is None:
+            return None
+        degree, coeff = led
+        if degree == 0:
+            return 0
+        towards = coeff if end == 1 or degree % 2 == 0 else -coeff
+        return 1 if towards.is_positive else -1 if towards.is_negative else None
+
+    def tame(factor: sp.Expr) -> bool:
+        if not factor.has(x):
+            return factor.is_finite is not False
+        if isinstance(factor, sp.sin | sp.cos):
+            return _leading(sp.expand(factor.args[0]), x) is not None
+        if isinstance(factor, sp.log):
+            inner = factor.args[0]
+            if isinstance(inner, sp.exp):
+                return tends(inner.args[0]) is not None
+            return tends(inner) == 1
+        if isinstance(factor, sp.Abs):
+            return tame(factor.args[0])
+        base, exponent = factor.as_base_exp()
+        if exponent.has(x) or exponent.is_real is not True:
+            return False
+        if isinstance(base, sp.log | sp.sin | sp.cos | sp.Abs) and base is not factor:
+            return bool(exponent.is_nonnegative) and tame(base)
+        # a polynomial that tends to an infinity (or -infinity) is not 0 there, so a negative power is bounded
+        return tends(base) in (1, -1)
+
+    for term in sp.Add.make_args(sp.expand(f)):
+        exponent: sp.Expr = sp.Integer(0)
+        for factor in sp.Mul.make_args(term):
+            if isinstance(factor, sp.exp):
+                exponent += factor.args[0]
+            elif not tame(factor):
+                return False
+        if tends(exponent) != -1:
+            return False
+    return True
+
+
 def local(f: sp.Expr, x: sp.Symbol, c: sp.Expr, direction: int) -> _Local:
     """The convergence of the integral next to `c`, from one side (or at an infinite end)."""
     at_infinity = c is sp.oo or c is -sp.oo
     g = _at(f, x, c, direction)
+    if at_infinity and g.free_symbols - {_T} and _decays(f, x, 1 if c is sp.oo else -1):
+        return _Local(
+            "abs",
+            "every term is an exponential that decays, by the declared signs of its parameters, times factors that "
+            "grow at most like a power, so |f| <= K/x^2",
+            exact_form=False,
+        )
     if at_infinity and g.has(sp.sin, sp.cos):
         return _oscillatory(f, x, c)
     parts = _lead(g, _T)
     if parts is not None:
         return _from_lead(*parts, at_infinity)
     if g.free_symbols - {_T}:
-        names = ", ".join(sorted(s.name for s in g.free_symbols - {_T}))
+        parameters = sorted(g.free_symbols - {_T}, key=lambda s: s.name)
+        not_real = ", ".join(s.name for s in parameters if s.is_real is not True)
+        if not_real:
+            return _Local(
+                "unknown",
+                f"a parameter in an exponent or coefficient ({not_real}) must be declared real, for example positive "
+                "(and the leading behaviour is then decided only for a power of the variable)",
+            )
+        names = ", ".join(s.name for s in parameters)
         return _Local(
             "unknown",
-            f"a parameter in an exponent or coefficient ({names}) must be declared real, for example positive "
-            "(and the leading behaviour is then decided only for a power of the variable)",
+            f"the declared assumptions on the parameters ({names}) do not decide the behaviour at this point: it is "
+            "decided for a power of the variable, and at infinity for an exponential whose rate has a declared sign",
         )
     return _from_limits(g, _T, at_infinity)
 

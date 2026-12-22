@@ -211,6 +211,9 @@ class NormalizationKind(StrEnum):
     IDENTITY_SYMBOL = "identity_symbol"
     # a name from `definitions` replaced by its expression, in parentheses, before checking (`matrix.definitions`).
     MATRIX_DEFINITION = "matrix_definition"
+    # `\Phi(x)` written out as `1/2 + erf(x/sqrt 2)/2` when the user's own messages speak of a normal distribution
+    # (`minerva_api.agent.normal_cdf`).
+    NORMAL_CDF = "normal_cdf"
 
 
 class Normalization(BaseModel):

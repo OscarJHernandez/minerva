@@ -222,6 +222,69 @@ def _is_call_input(formula: str, inputs: set[tuple[str, Fraction | str]]) -> boo
     return match is not None and (_name(match[1]), _value(match[2])) in inputs
 
 
+# A value the user presents as their own result ("I get $E = 42$", "is $c = 3$?") is a claim, not an input.
+_OWN_RESULT = re.compile(
+    r"\b(?:get|got|find|found|obtain(?:ed)?|calculated?|computed?|conclude|answer|result|claim|so|therefore|thus|"
+    r"hence|gives?|gave|comes?\s+(?:out|to)|should|check|right|correct)\b|\?",
+    re.IGNORECASE,
+)
+
+
+# "What is its power at $n = 7$?": in the user's own message an "at" anywhere names a place.
+_GIVEN_AT = re.compile(_WHERE.pattern + r"|\bat\s+$", re.IGNORECASE)
+
+
+def _user_values(messages: Iterable[Iterable[Any]]) -> set[tuple[str, Fraction | str]]:
+    """The `name = number` pairs the user's messages state as given: every one that follows "for", "with", "at" ...,
+    and every other one in a sentence that neither asks nor reports a result of theirs."""
+    found: set[tuple[str, Fraction | str]] = set()
+    for segments in messages:
+        words = ""
+        pending: list[tuple[str, Fraction | str]] = []
+
+        def close(sentence: str, pairs: list[tuple[str, Fraction | str]]) -> None:
+            if _OWN_RESULT.search(sentence) is None:
+                found.update(pairs)
+
+        for segment in segments:
+            if segment.type == "text":
+                first, *rest = _SENTENCE.split(segment.value)
+                words += first
+                for piece in rest:
+                    close(words, pending)
+                    words, pending = piece, []
+                continue
+            conditional = _GIVEN_AT.search(words) is not None
+            for part in re.split(r",|;|\\q?quad", segment.value):
+                pair = _pair(part)
+                if pair is not None:
+                    (found.add if conditional else pending.append)(pair)
+        close(words, pending)
+    return found
+
+
+def _pair(formula: str) -> tuple[str, Fraction | str] | None:
+    """`symbol = plain number` as (name, value), or None."""
+    match = _ASSIGNMENT.match(formula)
+    if match is None or _SYMBOL.fullmatch(match[1]) is None:
+        return None
+    value = _value(match[2])
+    return (_name(match[1]), value) if isinstance(value, Fraction) else None
+
+
+def stated_inputs(
+    segments: Sequence[Any], user_messages: Iterable[Iterable[Any]], trace: Iterable[Any]
+) -> set[int]:
+    """The positions of `symbol = number` formulas that only repeat an input: a value the user gave, a value an
+    accepted call was made with. Any other value of the same symbol, and any other equation, is not among them."""
+    given = _user_values(user_messages) | _call_inputs(trace)
+    return {
+        index
+        for index, segment in enumerate(segments)
+        if segment.type != "text" and _pair(segment.value) in given
+    }
+
+
 def _compact(latex: str) -> str:
     """One spelling of a formula for a comparison as text: `\\int_0^1 x^2\\,dx=\\frac12` is `\\int_{0}^{1}x^{2}dx=\\frac{1}{2}`."""
     text = re.sub(r"\\[,;:!]|\\left|\\right|\\mathrm|\s+", "", latex).rstrip(".,;")

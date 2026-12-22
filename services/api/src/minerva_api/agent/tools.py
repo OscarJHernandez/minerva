@@ -109,6 +109,7 @@ from .mathinput import (
     transport_line,
     wants_retry,
 )
+from .normal_cdf import phi_hint
 from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
 from .segments import normalize
@@ -5730,6 +5731,8 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
             "may derive a verified differential equation for the integral."
         )
     hints += _relation_hints(name, arguments, output)
+    if (reading := phi_hint(name, arguments)) is not None:
+        hints.append(reading)
     if output.status == "resource_limit":
         hints.append(RESOURCE_LIMIT_HINTS.get(name, RESOURCE_LIMIT_HINT))
     if hints:

@@ -186,3 +186,7 @@
 - {id: groups_sylow_count, query: "number of Sylow subgroups", expect: groups.sylow, max_rank: 1}
 - {id: groups_order_15, query: "why is every group of order 15 cyclic", expect: groups.order_pq, max_rank: 1}
 - {id: groups_order_8, query: "how many groups of order 8", expect: groups.order_8, max_rank: 1}
+- {id: forms_wedge_sign, query: "sign when reordering a wedge product of one-forms", expect: geometry.wedge_reordering, max_rank: 1}
+- {id: forms_exterior_derivative, query: "exterior derivative of a differential form", expect: geometry.exterior_derivative, max_rank: 1}
+- {id: ball_volume_n, query: "volume of the unit ball in n dimensions", expect: geometry.ball_volume, max_rank: 1}
+- {id: sphere_area_n, query: "surface area of a hypersphere", expect: geometry.ball_volume, max_rank: 1}

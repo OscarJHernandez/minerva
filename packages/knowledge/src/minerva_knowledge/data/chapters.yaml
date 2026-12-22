@@ -241,11 +241,13 @@
 - id: math.differential_geometry
   book: mathematics
   title: Differential geometry
-  summary: Connections, curvature and geodesics in coordinates (what Minerva's geometry tool computes and checks).
+  summary: Connections, curvature and geodesics in coordinates (what Minerva's geometry tool computes and checks), differential forms, and the volume of the n-ball.
   sections:
     - {id: connection, title: Connection and covariant derivative}
     - {id: curvature, title: Curvature}
     - {id: geodesics, title: Geodesics}
+    - {id: differential_forms, title: Differential forms}
+    - {id: volumes, title: Volumes and areas}
 - id: physics.mechanics
   book: physics
   title: Classical mechanics

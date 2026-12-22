@@ -496,3 +496,25 @@ def test_many_or_long_formulas_are_not_listed_in_the_note() -> None:
     assert unchecked_note([["a = b"], ["a = b", "c = d"]]).count("$") == 4
     assert "$" not in unchecked_note([["a = b", "c = d", "e = f", "g = h"]])
     assert "$" not in unchecked_note([["a = b\n+ c"]])
+
+
+@pytest.mark.parametrize(("value", "flagged"), [("1", 0), ("2", 1)])
+def test_a_density_the_tool_normalised_may_be_said_to_integrate_to_one(
+    ctx: ToolContext, value: str, flagged: int
+) -> None:
+    """QA 2026-12-22: the call used to be refused for its positive rate, so a true sentence got the note."""
+    arguments = {
+        "latex": r"\lambda^2 x e^{-\lambda x}",
+        "variable": "x",
+        "lower": "0",
+        "upper": r"\infty",
+        "assumptions": {"lambda": ["positive"]},
+    }
+    reply = (
+        r"The density integrates to one: $\int_0^\infty \lambda^2 x e^{-\lambda x}\,dx = "
+        + value
+        + "$, verified by independent numerical quadrature."
+    )
+    msg = final(play(ReplayLLM([call("integrate", arguments), say(reply)]), ctx, limits=LIMITS))
+    assert msg["trace"][0]["status"] == "ok"
+    assert msg["debug"]["unbacked_verification_claims"] == flagged

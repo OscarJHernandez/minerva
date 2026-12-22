@@ -30,6 +30,7 @@ from .build import (
     BESSEL_LETTERS,
     FUNCTIONS,
     FUNCTIONS_2,
+    MAX_NUMERIC_RANGE,
     SPECIAL_LATEX_WORDS,
     Builder,
     JetBinding,
@@ -1729,6 +1730,7 @@ def parse_latex(
     moment_notation: bool = False,
     reject_bare_symbol_calls: bool = False,
     special_functions: bool = False,
+    max_numeric_range: int = MAX_NUMERIC_RANGE,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1756,6 +1758,7 @@ def parse_latex(
         random_variables=random_variables,
         moment_notation=moment_notation,
         special_functions=special_functions,
+        max_numeric_range=max_numeric_range,
     )
     if denominators is not None:
         builder.denominators = denominators

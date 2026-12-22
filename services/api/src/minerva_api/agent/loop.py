@@ -60,6 +60,7 @@ from .field_followup import is_card_restatement
 from .handbook_guard import HANDBOOK_TOOLS, handbook_text, handbook_withheld
 from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
+from .normal_cdf import read_normal_cdf
 from .params import EffectiveParams
 from .pion_route import pion_close
 from .problem_scope import explicit_conversion, formulation_issue
@@ -155,6 +156,7 @@ from .vector_summary import (
     referenced_electric_field,
 )
 from .verification_claims import (
+    stated_inputs,
     unbacked_claims,
     unchecked_claimed_formulas,
     unchecked_note,
@@ -555,13 +557,14 @@ async def _run_route(
         if known_tool is not None:
             arguments, shape_notes = repair_arguments(known_tool.args_model, arguments)
         arguments, clean_notes = prepare_arguments(route.tool, arguments)
+        arguments, phi_notes = read_normal_cdf(route.tool, arguments, make_ctx(()).user_messages)
         output = await _cancellable(
             max(remaining(), TOOL_MIN_SECONDS),
             run_in_threadpool,
             execute,
             call.name,
             arguments,
-            make_ctx((*shape_notes, *clean_notes)),
+            make_ctx((*shape_notes, *clean_notes, *phi_notes)),
         )
     except Exception:
         output = None
@@ -1736,7 +1739,8 @@ async def _run_turn(
                                 known_tool.args_model, arguments
                             )
                         arguments, clean_notes = prepare_arguments(call.name, arguments)
-                        input_notes = (*shape_notes, *clean_notes)
+                        arguments, phi_notes = read_normal_cdf(call.name, arguments, user_messages)
+                        input_notes = (*shape_notes, *clean_notes, *phi_notes)
                 if (
                     standalone
                     and refusal is None
@@ -2386,6 +2390,12 @@ async def _run_turn(
                     for index, formula in introduced_premises(closing_segments)
                     if formula in user_premises
                 }
+                # `n = 7` that the user gave, or a checked call was made with, is an input and not a claim.
+                given_values = stated_inputs(
+                    closing_segments,
+                    [split_segments(message, set()) for message in user_messages],
+                    trace,
+                )
                 # Chosen once, before the check: the check marks a claim it links to a tool result
                 # `from_tool`, so a second selection after it would be shorter than `claims.segments`.
                 claim_indices = [
@@ -2395,6 +2405,7 @@ async def _run_turn(
                     and is_claim(segment.value)
                     and segment.status != "from_tool"
                     and index not in cited_premises
+                    and index not in given_values
                 ]
                 claims = Block(
                     kind="text", segments=[closing_segments[index] for index in claim_indices]
