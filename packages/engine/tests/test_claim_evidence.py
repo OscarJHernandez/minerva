@@ -724,3 +724,41 @@ def test_a_relation_between_the_cards_own_quantities_is_not_a_conflict(
     """Re-test of p10: S = k(ln Z + U/kT) was marked as conflicting with the card that shows S, Z and U."""
     assert run([r"k = k_B", right], TWO_LEVEL_CARD)[1].evidence_rule != "mismatch"
     assert run([r"k = k_B", wrong], TWO_LEVEL_CARD)[1].evidence_rule == "mismatch"
+
+
+# The frequency row of a verified `perturbation_series` (van der Pol, order 2) as the tool prints it.
+FREQUENCY = [
+    ClaimEvidence(
+        latex=r"\omega = 1 + \epsilon^{2} \left(- \frac{1}{16}\right) + O(\epsilon^{3})",
+        source="r1",
+    )
+]
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"\omega = 1 - \frac{\epsilon^2}{16} + O(\epsilon^3)",
+        r"\omega = 1 - \frac{1}{16}\epsilon^2 + \mathcal{O}\left(\epsilon^3\right)",
+    ],
+)
+def test_a_truncated_expansion_restated_with_its_remainder_is_supported(claim: str) -> None:
+    [found] = run([claim], FREQUENCY)
+    assert found.status == "supported" and found.evidence_source == "r1"
+    assert found.evidence_basis == "numeric"
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"\omega = 1 + \frac{\epsilon^2}{16} + O(\epsilon^3)",  # a sign
+        r"\omega = 1 - \frac{\epsilon^2}{16.0001} + O(\epsilon^3)",  # a small factor
+        r"\omega = 1 - \frac{\epsilon}{16} + O(\epsilon^3)",  # the wrong order
+        r"\omega = 1 - \frac{\epsilon^2}{16} + O(\epsilon^4)",  # a remainder nobody established
+        r"\omega = 1 + O(\epsilon^3)",  # a dropped term
+        r"\Omega = 1 - \frac{\epsilon^2}{16} + O(\epsilon^3)",  # another quantity
+    ],
+)
+def test_a_changed_truncated_expansion_stays_unchecked(claim: str) -> None:
+    [found] = run([claim], FREQUENCY)
+    assert found.status == "unverified"

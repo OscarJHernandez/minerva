@@ -225,11 +225,15 @@ class EvidenceIndex:
     def __init__(
         self, evidence: list[ClaimEvidence], assumptions: dict[str, list[str]], limits: Limits
     ) -> None:
+        from .claims import split_remainder
+
         self.declared_symbols = frozenset(assumptions)
         self.items: list[tuple[ClaimEvidence, sp.Expr, sp.Expr]] = []
         # rows whose left side is an index label: (row, canonical label, parsed right side)
         self.indexed: list[tuple[ClaimEvidence, IndexLabel, sp.Expr]] = []
         self.quantities: list[tuple[ClaimEvidence, str, sp.Expr]] = []
+        # truncated expansions `name = P + O(R)`: (row, left side, P, R)
+        self.truncated: list[tuple[ClaimEvidence, sp.Expr, sp.Expr, sp.Expr]] = []
         for item in evidence:
             if item.role in _LABELS:
                 parts = _quantity_parts(item.latex, item.role)
@@ -240,6 +244,13 @@ class EvidenceIndex:
                 continue
             sides = _split(item.latex)
             if sides is None:
+                continue
+            split = split_remainder(sides[1])
+            if split is not None:
+                parts_read = [_parse(s, assumptions, limits) for s in (sides[0], *split)]
+                name, kept, remainder = parts_read
+                if name is not None and kept is not None and remainder is not None:
+                    self.truncated.append((item, name, kept, remainder))
                 continue
             label = read_index_label(sides[0])
             if label is not None and is_index_label(label, sides[0], assumptions, limits):
@@ -287,6 +298,31 @@ class EvidenceIndex:
                 found = self._proportional(a, b, item, c, d)
                 if found is not None:
                     return found
+        return None
+
+    def match_truncated(
+        self, sides: list[str], assumptions: dict[str, list[str]], limits: Limits
+    ) -> EvidenceMatch | None:
+        """`name = P + O(R)` against the verified truncated expansions (a frequency of `perturbation_series`), newest
+        first: the same name, the same terms and the same remainder, each an exact symbolic zero. The remainder is
+        the one the tool stated; nothing about it is concluded from the text."""
+        from .claims import split_remainder
+
+        split = split_remainder(sides[1]) if len(sides) == 2 else None
+        if split is None or not self.truncated:
+            return None
+        name, kept, remainder = (_parse(s, assumptions, limits) for s in (sides[0], *split))
+        if name is None or kept is None or remainder is None:
+            return None
+        for item, own, polynomial, order in reversed(self.truncated):
+            if name == own and _same(kept, polynomial) and _same(remainder, order):
+                return EvidenceMatch(
+                    source=item.source,
+                    rule="same_left_side",
+                    basis="numeric",
+                    restrictions=item.restrictions,
+                    detail="the truncated expansion of the verified result, term for term, with its remainder order",
+                )
         return None
 
     @property

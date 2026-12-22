@@ -192,7 +192,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   verified conserved quantity or momentum, or the series and indexed-row kinds described below. The result's restrictions travel with the match; it is never "proved" unless
   both the tool's check and the link were symbolic zeros; matrices, vectors, distributions and sums are never linked;
   a wrong equation stays unchecked (not contradicted). Lone symbols are not claims. Add a wrong twin to
-  `test_claim_evidence.py` for every new rule. One outcome is not a match and not a contradiction: a claim that reuses a
+  `test_claim_evidence.py` for every new rule. A truncated expansion a tool printed with its remainder (`\omega = 1 - \epsilon^2/16 + O(\epsilon^3)` of
+  `perturbation_series`) links only a claim with the same name, terms and remainder order (`EvidenceIndex.match_truncated`,
+  exact symbolic zeros); anything else with Big-O stays unchecked. A decimal the conversation gave to four or more
+  significant digits is read as a rounding, so an equation half a unit of its last digit closes is unchecked, not
+  contradicted (`ClaimChecker._within_rounding`). One outcome is not a match and not a contradiction: a claim that reuses a
   tool's own name for a verified conserved quantity or momentum (`C_{4} = ...`, from `analyze_lagrangian`,
   `find_conserved_quantities` or `search_invariants`, which set roles and variables) with a right side that provably
   differs (`counterexample.find_counterexample`: a gap confirmed at 60 and 120 digits, never noise, a pole or an

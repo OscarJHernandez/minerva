@@ -942,6 +942,21 @@ class ClaimChecker:
         if self.places is not None and self.places.location(sides) is not None:
             return ClaimCheck(status="unverified", kind="relation", detail=_PLACE_DETAIL)
         if _BIG_O.search(latex):
+            truncated = (
+                self.evidence.match_truncated(sides, self.assumptions, self.limits)
+                if self.evidence is not None
+                else None
+            )
+            if truncated is not None:
+                return ClaimCheck(
+                    status="supported",
+                    detail=truncated.detail,
+                    kind="relation",
+                    evidence_source=truncated.source or None,
+                    evidence_rule=truncated.rule,
+                    evidence_basis=truncated.basis,
+                    restrictions=list(truncated.restrictions),
+                )
             return ClaimCheck(status="unverified", kind="relation", detail=_BIG_O_DETAIL)
         if not distribution_notation(latex):
             indexed = self._indexed_claim(sides)
