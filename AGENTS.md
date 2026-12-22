@@ -1726,7 +1726,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   same ends. The system, momenta, paths, times and numbers are the USER's: missing momenta are a typed refusal that may suggest
   names, and what no user message states is labelled. It never proposes a path, never says "minimum" (a motion makes the action
   stationary) and names a failing equation without writing the right path. Constants with no declared sign are compared where the
-  roots are real, and the row says so. Do not loosen the comparisons; wrong twins (a sign, a frequency, 1e-6) are in
+  roots are real, and the row says so. When the user gives every number, the numbers decide before any assumed sign. Every size
+  is relative (atoms, SI units: no absolute floor). Do not loosen the comparisons; wrong twins (a sign, a frequency, 1e-6) are in
   `test_check_trajectory.py`.
 - Ordinary differential equations (`ode/`, tools and endpoints `ode_analyze`, `ode_solve_symbolic`, `ode_solve_numerical`;
   overview `docs/ode.md`). Derivative notation is read only in `ode/reading.py`. A closed form is shown only if it,

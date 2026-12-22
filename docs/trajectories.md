@@ -49,7 +49,8 @@ value, and no result calls it a minimum.
 - At most four coordinates and six paths. L must depend on the coordinates, velocities and time only.
 - A path with pieces or corners needs both times and a number for every constant. It is checked on each smooth piece,
   and the equations fail at a corner where a momentum jumps. A path that is not continuous is not a motion, and no
-  action is given for it.
+  action is given for it. Only the momenta of a Hamiltonian system may jump: the action is then taken piece by piece.
+- When the numbers of the system are given, they decide: a statement that holds at them only is worded so.
 - Constants with no declared sign are treated as positive where a root would otherwise be complex, and the row
   states this.
 - The checks are numerical unless a row says exactly zero. An action is called infinite only when the measured growth
