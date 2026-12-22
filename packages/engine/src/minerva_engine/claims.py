@@ -341,6 +341,19 @@ def _text(latex: str) -> str:
     return _TRAILER.sub("", latex).strip().rstrip(" ,;.")
 
 
+def _names_a_quantity_e(sides: list[str], parsed: list[sp.Expr]) -> bool:
+    """One side is a bare `e` and another is not close to Euler's number."""
+    if not any(side.strip() == "e" for side in sides):
+        return False
+    for value in parsed:
+        if not value.is_number:
+            return True
+        number = complex(sp.N(value, 15))
+        if not abs(number - complex(sp.N(sp.E, 15))) < _NEAR_EULER:
+            return True
+    return False
+
+
 def _definition(parsed: list[sp.Expr]) -> tuple[sp.Symbol, sp.Expr] | None:
     """`symbol = expression` where the expression does not contain the symbol."""
     if len(parsed) != 2:
@@ -429,6 +442,13 @@ _RESERVED_DETAIL = (
     "a definition of a quantity named E or I; those letters are also Euler's number and the imaginary "
     "unit in prose, so a lone one is a label here and is not tested (a name such as E_0 or W would be)"
 )
+# `e = 1/50` in prose is an eccentricity, a charge or an error, not Euler's number. Only a value written close to
+# Euler's number (`e = 2.72`) is still read as a statement about the constant and tested.
+_LONE_E_DETAIL = (
+    "a definition of a quantity named e; that letter is also Euler's number, so a lone one is a label here "
+    "and is not tested (a name such as e_0 would be)"
+)
+_NEAR_EULER = 0.05
 _SPACES = re.compile(r"\s+")
 # A component of a tensor or connection written by its label (`\Gamma^{r}{}_{t t} = ...`, `claim_evidence`): it is
 # linked to a verified row with the same label, or not tested at all; never read as powers or products.
@@ -834,6 +854,8 @@ class ClaimChecker:
         if any(contains_indexed(p) for p in parsed):
             # sampling numbers cannot stand in for data vectors or random variables
             return ClaimCheck(status="unverified", detail=_INDEXED_DETAIL)
+        if _names_a_quantity_e(sides, parsed):
+            return ClaimCheck(status="unverified", kind="relation", detail=_LONE_E_DETAIL)
         chain = _arithmetic_assignment(parsed, sides)
         if chain is not None:
             _, values = chain

@@ -583,3 +583,16 @@ def test_wrong_decimal_claims_still_fail(claim: str) -> None:
 def test_a_short_decimal_is_consistent_to_its_written_digits() -> None:
     assert check_claim(_ISSUE_314 + "-0.94", {}, L).status == "holds"
     assert check_claim(_ISSUE_314 + "-0.9375", {}, L).status == "holds"
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [r"e = \frac{1}{50}", r"e = 0", r"\frac{1}{50} = e", r"e = \frac{r_0}{a} - 1", "e = 1.6"],
+)
+def test_a_lone_e_with_another_value_is_a_name_and_not_eulers_number(formula: str) -> None:
+    assert check_claim(formula, {}, L).status == "unverified"
+
+
+@pytest.mark.parametrize("formula", [r"e = 2.75", r"e^{1} = 3", r"\mathrm{e} = 3", r"e + 1 = 4"])
+def test_a_wrong_statement_about_eulers_number_is_still_contradicted(formula: str) -> None:
+    assert check_claim(formula, {}, L).status == "fails"

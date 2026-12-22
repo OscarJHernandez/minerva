@@ -135,8 +135,20 @@ _RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|ne|approx|equiv|sim|propto
 _NOT_ESTABLISHED = ("unchecked", "contradicted")
 
 
+def _is_condition(formula: str, before: str) -> bool:
+    """A symbol given a plain number right after "for", "when" ... (or "at" that opens the sentence)."""
+    match = _ASSIGNMENT.match(formula)
+    return (
+        match is not None
+        and _SYMBOL.fullmatch(match[1]) is not None
+        and isinstance(_value(match[2]), Fraction)
+        and _WHERE.search(before) is not None
+    )
+
+
 def _sentences(segments: Iterable[Any]) -> Iterable[tuple[str, list[Any]]]:
-    """A text block's sentences as (words, formula segments): formulas are atoms, a sentence ends only in text."""
+    """A text block's sentences as (words, formulas): formulas are atoms, a sentence ends only in text. A formula
+    that only states where the sentence holds (`_is_condition`) is left out."""
     words: list[str] = []
     formulas: list[Any] = []
     for segment in segments:
@@ -146,7 +158,7 @@ def _sentences(segments: Iterable[Any]) -> Iterable[tuple[str, list[Any]]]:
             for piece in pieces[1:]:
                 yield "".join(words), formulas
                 words, formulas = [piece], []
-        else:
+        elif not _is_condition(segment.value, "".join(words)):
             formulas.append(segment)
     yield "".join(words), formulas
 
@@ -154,6 +166,13 @@ def _sentences(segments: Iterable[Any]) -> Iterable[tuple[str, list[Any]]]:
 _ASSIGNMENT = re.compile(r"^\s*([^=<>]+?)\s*=\s*([^=<>]+?)\s*[.,;]?\s*$")
 # The arguments of a call that say where it was made, by tool: they are chosen, never a result.
 _NAMED_PLACES = {"series": ("point",), "integrate": ("lower", "upper")}
+
+
+# "at $R = 1$ that is your value", "verified for $x = 2$": the relation says where, it is not what was checked.
+_WHERE = re.compile(r"(?:^\W*at|\b(?:for|when|with|if|where|setting|taking))\s+$", re.IGNORECASE)
+
+
+_SYMBOL = re.compile(r"\\?[A-Za-z]+(?:_(?:\w|\{\w+\}))?")
 
 
 def _name(text: str) -> str:

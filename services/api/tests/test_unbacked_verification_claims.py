@@ -422,3 +422,32 @@ def test_an_integral_bound_is_an_input_and_a_wrong_value_is_not(ctx: ToolContext
         msg = final(play(ReplayLLM([call("integrate", arguments), say(reply)]), ctx, limits=LIMITS))
         assert msg["trace"][0]["status"] == "ok"
         assert msg["debug"]["unbacked_verification_claims"] == flagged, place
+
+
+@pytest.mark.parametrize(
+    ("before", "formula", "flagged"),
+    [
+        ("As a check, the area is found; at ", "R = 1", 0),
+        ("This was verified numerically for ", r"\lambda_{1} = 2.5", 0),
+        # wrong twins: a result, a value that is not a number, a longer left side
+        ("This was verified numerically: the minimum is at ", "x = 5", 1),
+        ("This was verified numerically, giving ", "x = 5", 1),
+        ("This was verified numerically for ", "x = 2 y", 1),
+        ("This was verified numerically for ", "x + y = 2", 1),
+    ],
+)
+def test_a_relation_that_says_where_the_check_was_made_is_not_the_claim(
+    before: str, formula: str, flagged: int
+) -> None:
+    from minerva_api.agent.events import Block, Segment
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    block = Block(
+        kind="text",
+        segments=[
+            Segment(type="text", value=before),
+            Segment(type="math", value=formula, status="unchecked"),
+            Segment(type="text", value=", confirmed symbolically."),
+        ],
+    )
+    assert unchecked_formula_claims([block], [], EVIDENCE) == flagged
