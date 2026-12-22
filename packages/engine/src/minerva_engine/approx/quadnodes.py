@@ -19,6 +19,7 @@ from typing import Any
 import mpmath
 import sympy as sp
 
+from ..clock import REPEAT
 from ..variational.quadrature import _legendre_rule
 
 ORDER = 16
@@ -109,7 +110,7 @@ def time_limit(seconds: float) -> Iterator[None]:
         raise _TimeUp
 
     previous = signal.signal(signal.SIGALRM, handler)
-    signal.setitimer(signal.ITIMER_REAL, seconds)
+    signal.setitimer(signal.ITIMER_REAL, seconds, REPEAT)
     try:
         yield
     except _TimeUp:

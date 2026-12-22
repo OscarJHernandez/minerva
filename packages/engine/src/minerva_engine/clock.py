@@ -13,6 +13,11 @@ import threading
 import time
 from collections.abc import Iterator
 
+# Python discards an exception raised while a finaliser or a garbage-collection callback runs. A timer that fires
+# once can be lost that way, and the block then runs on without a limit, so every timer fires again until its block
+# has ended.
+REPEAT = 0.5  # seconds
+
 
 class TimeUp(Exception):
     """The deadline passed inside the block."""
@@ -37,7 +42,7 @@ def stop_at(deadline: float | None) -> Iterator[None]:
         raise TimeUp
 
     previous = signal.signal(signal.SIGALRM, expire)
-    signal.setitimer(signal.ITIMER_REAL, max(0.01, remaining))
+    signal.setitimer(signal.ITIMER_REAL, max(0.01, remaining), REPEAT)
     try:
         yield
     finally:

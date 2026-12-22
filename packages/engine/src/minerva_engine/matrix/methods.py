@@ -19,6 +19,7 @@ from typing import Any
 import mpmath as mp
 import sympy as sp
 
+from ..clock import REPEAT
 from ..latexprint import to_latex
 from .expressions import (
     MAX_DERIV,
@@ -150,7 +151,7 @@ def symbolic_budget(p: Problem, fraction: float = 0.35) -> Iterator[None]:
         raise SymbolicTimeout
 
     previous = signal.signal(signal.SIGALRM, expired)
-    signal.setitimer(signal.ITIMER_REAL, seconds)
+    signal.setitimer(signal.ITIMER_REAL, seconds, REPEAT)
     try:
         yield
     finally:
