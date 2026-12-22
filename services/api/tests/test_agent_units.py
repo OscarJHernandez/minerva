@@ -301,6 +301,9 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "minimal_polynomial",
             "galois_group",
             "lie_algebra",  # irreps of simple Lie algebras: weights and characters recomputed
+            "spin_multiplets",  # weight differences checked by repeated coupling
+            "finite_probability",  # exact fractions recomputed by a second route
+            "solve_conditions",  # every solution substituted back
             "group_theory",  # finite groups: every claim recomputed by a second route
             "statistical_mechanics",
             "stochastic_process",
