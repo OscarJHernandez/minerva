@@ -190,3 +190,8 @@
 - {id: forms_exterior_derivative, query: "exterior derivative of a differential form", expect: geometry.exterior_derivative, max_rank: 1}
 - {id: ball_volume_n, query: "volume of the unit ball in n dimensions", expect: geometry.ball_volume, max_rank: 1}
 - {id: sphere_area_n, query: "surface area of a hypersphere", expect: geometry.ball_volume, max_rank: 1}
+# --- QA 2026-12-22: answers the chat could not support ---
+- {id: spinning_polarised_cylinder, query: "magnetic field of a spinning polarised cylinder from its bound charges", expect: em.constitutive.moving_bound_charge, max_rank: 1}
+- {id: donations_until_total, query: "number of exponential donations until the total reaches a level", expect: prob.poisson_process.arrivals_to_reach_level, max_rank: 1}
+- {id: stationary_density_sde, query: "Fokker-Planck equation stationary probability density zero current", expect: prob.fokker_planck.one_dimensional, max_rank: 1}
+- {id: stationary_density_noise, query: "stationary density of a process driven by white noise", expect: prob.fokker_planck.one_dimensional, max_rank: 1}

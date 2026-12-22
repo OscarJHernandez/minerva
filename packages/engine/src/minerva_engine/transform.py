@@ -145,7 +145,21 @@ def _cost_function(goal: str, target: frozenset[str]) -> Callable[[sp.Expr], Cos
         return lambda e: (_terms(e), _sums(e))
     if goal == "rewrite":
         return lambda e: (_foreign_functions(e, target), _ops(e))
-    return lambda e: (_ops(e), _nodes(e))
+    return lambda e: (_ops(e) + FACTORIAL_WEIGHT * _factorials(e), _nodes(e))
+
+
+FACTORIAL_WEIGHT = 6  # a polynomial in place of a binomial coefficient may be a little longer
+
+
+def _factorials(expr: sp.Basic) -> int:
+    return sum(
+        isinstance(n, sp.binomial | sp.factorial | sp.gamma) for n in sp.preorder_traversal(expr)
+    )
+
+
+def _combsimp(expr: sp.Expr) -> sp.Expr:
+    """Factorials, binomials and Gamma functions through Gamma, then factored."""
+    return sp.factor(sp.gammasimp(expr.rewrite(sp.gamma)))
 
 
 @dataclass(frozen=True)
@@ -231,6 +245,9 @@ class _Search:
             ("sympy.factor", sp.factor),
             ("sympy.cancel", sp.cancel),
         ]
+        if expr.has(sp.binomial, sp.factorial, sp.gamma):
+            # a ratio of binomials is a rational function: `simplify` alone leaves it as written
+            builtins.append(("sympy.combsimp", _combsimp))
         if with_simplify:
             builtins.insert(0, ("sympy.simplify", sp.simplify))
         for name, fn in builtins:

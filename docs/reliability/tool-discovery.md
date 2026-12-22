@@ -162,7 +162,7 @@ shrinking pillbox. The geometry and laws remain conditional. General interfaces,
 and arbitrary material models require other checks.
 
 Run `uv run python scripts/reference_audit.py` to distinguish citation presence from independent
-review. All 822 entries have source metadata and a locator or URL. Five have a recorded partial
-cross-check in the [review ledger](reference-reviews.json). The other 817 still need review.
+review. All 825 entries have source metadata and a locator or URL. Five have a recorded partial
+cross-check in the [review ledger](reference-reviews.json). The other 820 still need review.
 A changed statement or locator expires the review. Handbook verification at the declared level,
-including 541 stated entries, cannot certify every cited edition or transcription.
+including 544 stated entries, cannot certify every cited edition or transcription.

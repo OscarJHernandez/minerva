@@ -1157,13 +1157,22 @@ class _Parser:
         self.expect_op("}")
         if not self.accept_op("^"):
             raise ParseError(f"write the bounds as \\{name}_{{i=a}}^{{b}}")
-        upper = self.script()
+        upper = sp.oo if self.b.allow_infinite_sums and self._infinity() else self.script()
         index = self.b.open_sum(index_name, lower)
         try:
             body = self.term()
         finally:
             self.b.close_sum(index_name)
         return self.b.summation("sum" if name == "sum" else "product", body, index, lower, upper)
+
+    def _infinity(self) -> bool:
+        """Reads an upper limit that is `\\infty`, with or without braces and a plus sign."""
+        for shape in (["infty"], ["{", "infty", "}"], ["{", "+", "infty", "}"]):
+            tokens = self.t[self.i : self.i + len(shape)]
+            if [t.text for t in tokens] == shape:
+                self.i += len(shape)
+                return True
+        return False
 
     def _has_equals_before_close(self) -> bool:
         """Does the braced group just opened contain a top-level `=` (the `i=a` of a sum's lower limit)?"""
@@ -1291,7 +1300,7 @@ class _Parser:
             return self._apply_two(word)
         raise ParseError(
             f"unsupported \\{cmd}{{{word}}}: it is no function that is read here, and a name of several letters is "
-            "not read as one symbol: write a single letter, with a subscript if needed (such as x_{new})"
+            "not read as one symbol: write a single letter, with a subscript if needed (such as x_{new}), or a product letter by letter"
         )
 
     def _bessel(self, cmd: str, word: str) -> sp.Expr:
@@ -1731,6 +1740,7 @@ def parse_latex(
     reject_bare_symbol_calls: bool = False,
     special_functions: bool = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
+    allow_infinite_sums: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1759,6 +1769,7 @@ def parse_latex(
         moment_notation=moment_notation,
         special_functions=special_functions,
         max_numeric_range=max_numeric_range,
+        allow_infinite_sums=allow_infinite_sums,
     )
     if denominators is not None:
         builder.denominators = denominators

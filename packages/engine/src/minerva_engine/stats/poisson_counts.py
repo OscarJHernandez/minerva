@@ -24,7 +24,9 @@ Count = Annotated[int, Field(strict=True, ge=0, le=24)]
 class PoissonTerm(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rate: str = Field(
-        min_length=1, max_length=128, description="Poisson mean in plain text syntax, e.g. lam_1."
+        min_length=1,
+        max_length=128,
+        description="Poisson mean in plain text syntax, e.g. lambda*t.",
     )
     weight: Weight = Field(description="Positive integer multiplier of this distinct count.")
 

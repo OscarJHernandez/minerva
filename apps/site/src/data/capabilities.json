@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 822,
+  "handbook_entries": 825,
   "groups": [
     {
       "id": "math",
@@ -13454,6 +13454,64 @@
           ]
         },
         {
+          "id": "limit-difference-of-harmonic-sums",
+          "title": "The difference of two sums with the same terms, for a general positive integer k",
+          "op": "limit",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sum_{j=1}^{kN}\\frac{1}{j}-\\sum_{j=1}^{N}\\frac{1}{j}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "N -> \\infty",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "k integer, positive",
+          "outputs": [
+            {
+              "label": "Limit",
+              "latex": "\\log{\\left(k \\right)}"
+            }
+          ],
+          "checks": [
+            "along the variable: $\\log{\\left(k \\right)}$ (partial sums; extrapolated, uncertainty 3.265e-28 at N=3200)"
+          ],
+          "notes": [
+            "Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).",
+            "N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers",
+            "the terms the two sums share cancel exactly, which leaves $\\sum_{j=N + 1}^{N k} \\frac{1}{j}$",
+            "checked for k = 2, 3, 4, not for every value"
+          ]
+        },
+        {
+          "id": "limit-variable-hidden-in-a-name",
+          "title": "A variable that only appears inside a name is refused, never read as a constant",
+          "op": "limit",
+          "status": "unsupported",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "H_{kN}-H_{N}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "N -> \\infty",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "H_N, H_kN contains N only inside a name, so nothing here depends on N through it and no limit can be taken. Write it out in N: a harmonic number H_{N} is \\sum_{j=1}^{N} \\frac{1}{j}, any other sequence is its formula. If it really is a constant, give it another name."
+          ]
+        },
+        {
           "id": "limit-claimed-value-off-by-one-in-a-million",
           "title": "A claimed value that is off by 1e-6 does not match",
           "op": "limit",
@@ -17181,7 +17239,8 @@
       "needs_model": false,
       "summary": "Expand, factor and differentiate finite sums and products with symbolic bounds, over indexed data (`Sum(x[i]^2, (i, 1, n))` in text, `\\sum_{i=1}^{n} x_i^2` in LaTeX). A rewrite is shown only if it agrees with the original on explicit expansions at several sizes (always including n of at least 2) with a separate unknown for every element; sampling one number per symbol would accept `sum x^2 = (sum x)^2 / n`, which is true for n = 1, so no other operation accepts a sum. Agreement at those sizes is evidence, not a proof for every n.",
       "limits": [
-        "Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\\sum_x`) are declined.",
+        "Bounds must be provably non-empty integers (declare the upper bound an integer and positive); sums with no bounds (`\\sum_x`) are declined.",
+        "An infinite series is evaluated only alone (one index, no indexed data) and only if its convergence is decided by the ratio of successive terms, comparison with 1/n^2 or alternating signs. The region of convergence is stated as a condition and the closed form is compared with partial sums of the original terms, which is numerical evidence. An undecided or divergent series, and one with no closed form found, are declined.",
         "`\\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\\text{emp}}` and `q_{\\hat\\theta}` are names. `N(x | \\mu, \\sigma^2)` and `\\mathcal{N}(x | \\mu, \\sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.",
         "The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).",
         "At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.",
@@ -17267,6 +17326,52 @@
           ],
           "notes": [
             "checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size"
+          ]
+        },
+        {
+          "id": "sum-infinite-geometric-mean",
+          "title": "An infinite series, the mean of a geometric count",
+          "op": "sums",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sum_{n=1}^{\\infty} n e^{-\\lambda t}\\left(1-e^{-\\lambda t}\\right)^{n-1}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "lambda positive; t positive",
+          "outputs": [
+            {
+              "label": "Result",
+              "latex": "\\mathrm{e}^{\\lambda t}"
+            }
+          ],
+          "checks": [
+            "6 of 6 points agree with partial sums of the original terms at sampled parameters inside the region of convergence"
+          ],
+          "notes": [
+            "the series converges (the ratio of successive terms) and its value agrees with partial sums of its terms at 6 sampled points; numerical evidence, not a proof"
+          ]
+        },
+        {
+          "id": "sum-infinite-divergent",
+          "title": "A divergent series is refused",
+          "op": "sums",
+          "status": "unsupported",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sum_{n=1}^{\\infty} \\frac{1}{n}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Refused (unsupported_form).",
+            "this series does not converge (ratio of successive terms, or terms that fall no faster than 1/n), so it has no value"
           ]
         },
         {

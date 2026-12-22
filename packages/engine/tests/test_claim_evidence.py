@@ -630,3 +630,35 @@ def test_declared_i_remains_an_ordinary_symbol_in_mismatch() -> None:
     evidence = [ClaimEvidence(latex="U = 2 i", source="r1", role="statmech_quantity")]
     (result,) = check_claims(["U = i"], {"i": ["positive"]}, [], budget_limits(), evidence=evidence)
     assert result.evidence_rule == "mismatch"
+
+
+Z_TWO_LEVELS = [
+    ClaimEvidence(
+        latex=r"Z = g_1 \mathrm{e}^{-\beta E_1} + g_2 \mathrm{e}^{-\beta E_2}",
+        source="r1",
+        role="conserved",
+    )
+]
+
+
+def test_a_result_with_its_letters_exchanged_is_not_said_to_differ() -> None:
+    (result,) = run(
+        [r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} + g_2 \mathrm{e}^{-\beta\varepsilon_2}"],
+        Z_TWO_LEVELS,
+    )
+    assert result.status != "supported"  # which letter stands for which was not stated
+    assert result.evidence_rule != "mismatch"
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} - g_2 \mathrm{e}^{-\beta\varepsilon_2}",  # a sign
+        r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} + g_1 \mathrm{e}^{-\beta\varepsilon_2}",  # a weight
+        r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} + 1.000001 g_2 \mathrm{e}^{-\beta\varepsilon_2}",
+        r"Z = g_1 \mathrm{e}^{-\beta E_1} + g_2 \mathrm{e}^{\beta E_2}",  # the same letters, wrong
+    ],
+)
+def test_exchanged_letters_do_not_hide_a_wrong_result(wrong: str) -> None:
+    (result,) = run([wrong], Z_TWO_LEVELS)
+    assert result.status == "unverified" and result.evidence_rule == "mismatch"

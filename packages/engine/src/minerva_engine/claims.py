@@ -812,7 +812,7 @@ class ClaimChecker:
                 )
         sides = split_equation(latex)
         if sides is None:
-            return ClaimCheck(status="not_an_equation")
+            return self._rounded_constant(latex) or ClaimCheck(status="not_an_equation")
         restated = self._match_operation(latex, sides)
         if restated is not None:
             return restated
@@ -938,6 +938,30 @@ class ClaimChecker:
             detail=f"not an identity ({detail}); it may still be an equation to solve or a definition",
             kind="identity",
         )
+
+    def _rounded_constant(self, latex: str) -> ClaimCheck | None:
+        """`1 - 0.9^{20} \\approx 0.8784`: a constant and its decimal, compared to the digits written. Only agreement
+        is a verdict; `\\approx` says how close nothing is, so a gap is left as it was and is never called wrong."""
+        if _APPROXIMATELY.search(latex) is None:
+            return None
+        sides = split_equation(_APPROXIMATELY.sub("=", latex))
+        if (
+            sides is None
+            or self._is_vector(latex)
+            or mentions_name(_text(latex), self.matrices)
+            or group_notation(latex)
+            or distribution_notation(latex)
+            or applied_function_notation(latex)
+        ):
+            return None
+        try:
+            parsed = [parse_latex(side, self.assumptions, self.limits) for side in sides]
+        except MinervaMathError:
+            return None
+        if any(contains_distribution(p) or contains_indexed(p) for p in parsed):
+            return None
+        written = _compare_written_decimals(parsed, sides)
+        return written if written is not None and written.status == "holds" else None
 
     def _match_operation(self, latex: str, sides: list[str]) -> ClaimCheck | None:
         """`supported` if the claim restates a derivative or integral a tool verified in the operator's own notation
@@ -1166,6 +1190,7 @@ def _compare(parsed: list[sp.Expr]) -> tuple[str, str]:
     return "holds", f"{agreed}/{checked} sample points agree"
 
 
+_APPROXIMATELY = re.compile(r"\\approx(?![A-Za-z])|≈")
 _BARE_DECIMAL = re.compile(r"\s*[-+]?\s*\d+\.(\d+)\s*")
 
 

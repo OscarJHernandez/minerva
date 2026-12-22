@@ -217,3 +217,34 @@ def test_quadrature_verifier_rejects_a_wrong_value() -> None:
         1 / x**2, x, sp.Integer(-1), sp.Integer(1), sp.Integer(-2), deadline=deadline
     )
     assert not pole.passed
+
+
+WHOLE = ["integer", "nonnegative"]
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (r"\binom{k+m}{k} p^k (1-p)^m", "1/(k + m + 1)"),
+        (r"p^k (1-p)^m", "gamma(k + 1)*gamma(m + 1)/gamma(k + m + 2)"),
+    ],
+)
+def test_a_beta_integral_with_integer_exponents_has_no_hypergeometric_function(
+    engine: Engine, source: str, expected: str
+) -> None:
+    data = ExpressionInput(input=source, assumptions={"k": WHOLE, "m": WHOLE})
+    result = engine.integrate(data, "p", "0", "1")
+    assert result.status is Status.OK
+    assert result.quadrature is not None and result.quadrature.passed
+    assert result.result_text == expected
+
+
+def test_the_short_form_is_not_shown_when_it_needs_an_order_nobody_stated(engine: Engine) -> None:
+    # 1/(n + 1) holds for k <= n only: for k > n the binomial coefficient, and so the integral, is 0
+    data = ExpressionInput(
+        input=r"\binom{n}{k} p^k (1-p)^{n-k}", assumptions={"k": WHOLE, "n": WHOLE}
+    )
+    result = engine.integrate(data, "p", "0", "1")
+    assert result.status is Status.OK
+    assert "hyper" in result.result_text
+    assert any("n = k + m" in note for note in result.notes)

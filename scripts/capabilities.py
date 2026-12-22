@@ -2211,9 +2211,11 @@ def run_sums(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
         outputs.append({"label": "Result", "latex": r.result_latex})
         if r.verification:
             v = r.verification
+            what = f"{v.instances_agreed} of {v.instances_checked}"
             checks.append(
-                f"{v.instances_agreed} of {v.instances_checked} explicit instances agree; "
-                + v.describe()
+                f"{what} explicit instances agree; " + v.describe()
+                if not v.method.startswith("partial sums")
+                else f"{what} points agree with {v.method}"
             )
     elif r.reason:
         notes.append(f"Refused ({r.reason}).")

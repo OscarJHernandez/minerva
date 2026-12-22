@@ -111,3 +111,36 @@
   keywords: [fundamental matrix, absorbing markov chain, absorption probability, expected duration to absorption, transient states, first step analysis, hitting time, gambler's ruin]
   reference: {source: "Kemeny and Snell, Finite Markov Chains (Van Nostrand, 1960)", locator: "Section 3.2 (the fundamental matrix)"}
   notes: "Then I - Q is invertible. N_ij is the expected number of visits to transient state j starting from i. The vector t gives the expected number of steps before the chain enters a closed class. B_ij is the probability of ending in closed class j, and each row of B sums to 1. They solve the first-step relations B = R + Q B and t = 1 + Q t.\n\nFor a continuous-time chain, use the same formulas on the embedded jump chain for B. The expected duration solves -Q_TT t = 1."
+
+- id: prob.poisson_process.arrivals_to_reach_level
+  title: Number of exponential steps needed to reach a level
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'N = \min\{n : X_1+\dots+X_n \ge t\} = 1 + N(t),\qquad N(t)\sim\mathrm{Poisson}(\lambda t)'
+  validity: "X₁, X₂, … are independent exponential variables with rate λ > 0 (mean 1/λ), and t > 0 is fixed."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "§5.3 (the Poisson process)"}
+  keywords: [poisson process, exponential gaps, interarrival times, waiting time, number of arrivals, first passage, stop when the total reaches, number of terms until the sum exceeds, renewal count]
+  notes: "N(t) counts the partial sums that are at most t, and the step that crosses the level is one more. So N itself is not Poisson: N ≥ 1, E[N] = 1 + λt and Var(N) = λt. To see it, P(N(t) = k) = P(S_k ≤ t) − P(S_{k+1} ≤ t) for the gamma distributed sums S_k, which gives e^{−λt}(λt)^k/k!."
+  symbols:
+    - {name: "X_i", meaning: "Size of step i, for example the gap between two arrivals"}
+    - {name: "N", meaning: "Number of steps when the running total first reaches t"}
+    - {name: "N(t)", meaning: "Number of arrivals up to t"}
+
+- id: prob.fokker_planck.one_dimensional
+  title: Fokker-Planck equation and stationary density of a one-dimensional diffusion
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\frac{\partial p}{\partial t} = -\frac{\partial J}{\partial x},\qquad J = a(x)\,p - \frac{\sigma^2}{2}\frac{\partial p}{\partial x}'
+  validity: "X solves dX = a(X) dt + σ dW with a constant σ > 0 and a standard Wiener process W. In white-noise form this is dX/dt = a(X) + σξ(t) with ⟨ξ(t)ξ(s)⟩ = δ(t − s). p(x, t) is the density of X at time t."
+  reference: {source: "Gardiner, Handbook of Stochastic Methods, 3rd ed. (Springer, 2004)", locator: "Chapter 5 (the Fokker-Planck equation)"}
+  keywords: [fokker planck equation, stationary density, stationary probability density, white noise, langevin equation, diffusion process, probability current, zero current, drift and diffusion, stochastic differential equation, ornstein uhlenbeck, forward kolmogorov equation]
+  notes: "J is the probability current. A stationary density has ∂J/∂x = 0. On the whole line, with p vanishing at both ends, this means J = 0, which is a first-order equation for p.\n\nIts solution is p(x) = C exp((2/σ²) ∫ˣ a(s) ds), and it exists only if this can be normalised. With a restoring drift written as dX/dt = −φ(X) + σξ(t), put a = −φ, so the exponent is −(2/σ²) ∫ φ.\n\nCheck the size of the noise first. The factor 1/2 belongs to unit white noise as defined above, and another normalisation of ξ changes it. If σ depends on x, the Itô and Stratonovich readings differ and this form does not apply."
+  symbols:
+    - {name: "a(x)", meaning: "Drift"}
+    - {name: "σ", meaning: "Noise amplitude"}
+    - {name: "J", meaning: "Probability current"}
+    - {name: "p", meaning: "Probability density of X"}

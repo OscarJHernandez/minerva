@@ -234,12 +234,10 @@ def test_a_total_too_long_to_write_is_a_decimal_without_a_fraction(engine: Engin
 @pytest.mark.parametrize(
     ("latex", "action"),
     [
-        (r"\sum_{i=1}^{5001} i", "evaluate_constant"),
+        (r"\sum_{i=1}^{100001} i", "evaluate_constant"),
         (r"\sum_{i=1}^{100} x^i", "evaluate_constant"),
-        (r"\sum_{i=1}^{100}\sqrt{i}", "evaluate_constant"),
         (r"\sum_{i=1}^{100} x_i", "evaluate_constant"),
-        (r"\prod_{i=1}^{100} i", "evaluate_constant"),
-        (r"\sum_{i=1}^{100} i", "expand"),
+        (r"\prod_{i=1}^{100} x i", "evaluate_constant"),
     ],
 )
 def test_every_other_long_range_is_still_refused(engine: Engine, latex: str, action: str) -> None:
@@ -261,3 +259,68 @@ def test_the_second_addition_rejects_a_wrong_total() -> None:
     assert _added_up(series, right)
     assert not _added_up(series, right - sp.Rational(1, 100))  # one term dropped
     assert not _added_up(series, right + sp.Rational(1, 10**30))
+
+
+# -- sums and products of any numbers have a decimal value (QA 2026-12-22: log and root terms were refused) -------
+
+
+@pytest.mark.parametrize(
+    ("latex", "reference"),
+    [
+        (r"\sum_{k=1}^{100}\log k", lambda: sp.loggamma(101)),
+        (r"\prod_{k=1}^{200}\left(1-\frac{k}{365}\right)", lambda: sp.ff(364, 200) / 365**200),
+        (r"\log\prod_{k=1}^{100}\frac{k}{k+1}", lambda: -sp.log(101)),
+        # Euler-Maclaurin: zeta(1/2) + 2 sqrt(N) + 1/(2 sqrt N) - 1/(24 N^(3/2)) + ...
+        (
+            r"\sum_{k=1}^{20000}\frac{1}{\sqrt{k}}",
+            lambda: (
+                sp.zeta(sp.Rational(1, 2))
+                + 2 * sp.sqrt(20000)
+                + 1 / (2 * sp.sqrt(20000))
+                - sp.Integer(20000) ** sp.Rational(-3, 2) / 24
+            ),
+        ),
+    ],
+)
+def test_a_sum_of_numbers_without_a_closed_form_is_a_decimal(
+    engine: Engine, latex: str, reference
+) -> None:
+    result = constant(engine, latex)
+    assert result.status is Status.UNCHANGED and result.result_latex is None
+    expected = sp.N(reference(), 30)
+    assert abs(sp.Float(result.decimal, 20) / expected - 1) < 2e-14
+    assert result.verification and result.verification.passed
+
+
+def test_a_closed_form_of_many_roots_carries_its_decimal(engine: Engine) -> None:
+    result = constant(engine, r"\sum_{k=1}^{50}\sqrt{k}")
+    assert result.status is Status.OK
+    assert abs(float(result.decimal) - sum(k**0.5 for k in range(1, 51))) < 1e-10
+    assert constant(engine, r"\sum_{k=1}^{4} k").decimal is None  # the exact 10 says it all
+
+
+def test_a_sum_that_is_not_one_real_number_has_no_decimal(engine: Engine) -> None:
+    complex_total = constant(engine, r"\sum_{k=1}^{100}\log(-k)")
+    assert complex_total.status is Status.NOT_VERIFIED and complex_total.decimal is None
+    pole = constant(engine, r"\sum_{k=1}^{100}\frac{1}{\sqrt{k-5}}")
+    assert pole.status is Status.PARSE_ERROR and pole.decimal is None
+
+
+def test_a_cancellation_deeper_than_the_working_digits_is_not_a_value() -> None:
+    from minerva_engine.indexed.operation import _decimal_total
+
+    k = sp.Symbol("k", integer=True)
+    # 1/(2 k + 1) terms swamped by +-10^40: at 30 digits nothing of the sum is left.
+    huge = sp.Integer(10) ** 40 * sp.sqrt(2)
+    total = sp.Sum((-1) ** k * huge + 1 / sp.sqrt(k), (k, 1, 100))
+    assert _decimal_total(total) is None
+    plain = _decimal_total(sp.Sum(1 / sp.sqrt(k), (k, 1, 100)))
+    assert plain is not None and abs(float(plain) - sum(j**-0.5 for j in range(1, 101))) < 1e-12
+
+
+def test_an_undecided_range_says_how_to_state_the_order(engine: Engine) -> None:
+    positive = ["integer", "positive"]
+    refused = constant(engine, r"\sum_{j=k}^{h} 1", h=positive, k=positive)
+    assert refused.status is Status.CONDITIONS_NOT_SATISFIED and "h = k + d" in refused.message
+    stated = constant(engine, r"\sum_{j=k}^{k+d} 1", d=positive, k=positive)
+    assert stated.status is Status.OK and stated.result_latex == "d + 1"

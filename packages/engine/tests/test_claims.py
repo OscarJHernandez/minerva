@@ -596,3 +596,20 @@ def test_a_lone_e_with_another_value_is_a_name_and_not_eulers_number(formula: st
 @pytest.mark.parametrize("formula", [r"e = 2.75", r"e^{1} = 3", r"\mathrm{e} = 3", r"e + 1 = 4"])
 def test_a_wrong_statement_about_eulers_number_is_still_contradicted(formula: str) -> None:
     assert check_claim(formula, {}, L).status == "fails"
+
+
+@pytest.mark.parametrize(
+    ("latex", "status"),
+    [
+        (r"1 - 0.9^{20} \approx 0.8784", "holds"),
+        (r"1 - 0.9^{20} \approx 0.8785", "not_an_equation"),  # never called wrong
+        (r"\sqrt{2} \approx 1.41", "holds"),
+        (r"\pi ≈ 3.14", "holds"),
+        (r"\pi \approx 3.15", "not_an_equation"),
+        (r"x \approx 0.5", "not_an_equation"),
+        (r"\sin x \approx x", "not_an_equation"),
+        (r"e \approx 3", "not_an_equation"),  # no decimal says how close is meant
+    ],
+)
+def test_a_constant_and_its_rounded_decimal(latex: str, status: str) -> None:
+    assert check_claims([latex], {}, [], budget_limits())[0].status == status

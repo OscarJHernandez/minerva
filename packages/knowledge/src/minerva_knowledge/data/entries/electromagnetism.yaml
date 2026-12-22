@@ -436,6 +436,23 @@
   applies_to: ["em:constitutive"]
   notes: "D is the electric displacement and E the electric field."
 
+- id: em.constitutive.moving_bound_charge
+  title: Currents of a moving polarised body
+  kind: equation
+  chapter: physics.electromagnetism
+  section: constitutive
+  verification: stated
+  statement_latex: '\mathbf{J} = \rho_b\,\mathbf{v},\quad \mathbf{K} = \sigma_b\,\mathbf{v},\qquad \rho_b = -\nabla\cdot\mathbf{P},\quad \sigma_b = \mathbf{P}\cdot\hat{\mathbf{n}}'
+  validity: "A rigid body with permanent polarisation P whose material moves with velocity v, slow compared with light. For a rotation, v = ω × r."
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§4.2.1 (bound charges) and §5.1.3 (currents)"}
+  keywords: [bound charge, moving bound charge, spinning dielectric, rotating polarised cylinder, bound current, convection current, volume current, surface current, magnetic field of a spinning cylinder]
+  notes: "The moving charge is a current even when ∇ × P = 0. For a long cylinder of radius a that spins about its axis at angular velocity ω, each layer at radius s is a solenoid, so the field on the axis is B = μ₀ω(∫₀ᵃ ρ_b s ds + a σ_b) = μ₀ωλ/(2π). Here λ is the total charge per unit length. Bound charge adds up to λ = 0, so the volume and surface contributions cancel on the axis for every radial polarisation P(s)."
+  symbols:
+    - {name: "ρ_b, σ_b", meaning: "Bound volume and surface charge density"}
+    - {name: "J, K", meaning: "Volume and surface current density"}
+    - {name: "v", meaning: "Velocity of the material at the point"}
+    - {name: "n̂", meaning: "Outward unit normal of the body"}
+
 - id: em.constitutive.magnetising
   title: Magnetising field
   kind: equation

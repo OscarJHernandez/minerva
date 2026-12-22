@@ -518,3 +518,144 @@ def test_a_density_the_tool_normalised_may_be_said_to_integrate_to_one(
     msg = final(play(ReplayLLM([call("integrate", arguments), say(reply)]), ctx, limits=LIMITS))
     assert msg["trace"][0]["status"] == "ok"
     assert msg["debug"]["unbacked_verification_claims"] == flagged
+
+
+# -- a definition or a sign the call was made with is no unchecked result (Apollo b04, 2026-12-22) --------------
+
+
+@pytest.mark.parametrize(
+    ("formula", "counted"),
+    [
+        (r"\lambda > 0", 0),
+        (r"f(x) = \lambda e^{-\lambda x}", 0),
+        (r"f(x) = \lambda\,e^{-\lambda x}", 0),
+        (r"\lambda < 0", 1),  # not the declared sign
+        (r"\mu > 0", 1),  # never declared
+        (r"f(x) = \lambda e^{\lambda x}", 1),  # not what the call was given
+        (r"f(x) = x", 1),  # too short to say it was the input
+        (r"I = \lambda e^{-\lambda x}", 1),  # a value, not a function defined
+    ],
+)
+def test_only_what_the_call_was_given_is_left_out_of_the_note(formula: str, counted: int) -> None:
+    from types import SimpleNamespace
+
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    def step(accepted: bool) -> SimpleNamespace:
+        return SimpleNamespace(
+            name="integrate",
+            status="ok",
+            evidence=SimpleNamespace(accepted=accepted, verified=accepted),
+            arguments={
+                "latex": r"\lambda e^{-\lambda x} \cdot \lambda x",
+                "variable": "x",
+                "assumptions": {"lambda": ["positive"]},
+            },
+        )
+
+    assert (
+        unchecked_formula_claims([_block("unchecked", formula)], [step(True)], EVIDENCE) == counted
+    )
+    # a call that was not accepted excuses nothing
+    assert unchecked_formula_claims([_block("unchecked", formula)], [step(False)], EVIDENCE) == 1
+
+
+@pytest.mark.parametrize(
+    ("formula", "counted"),
+    [
+        (r"\det M = -a", 0),  # the equation the check was given, `\det(M) = -a`
+        (r"\det(M) = -a", 0),
+        (r"a \neq 0", 0),  # the declared assumption
+        (r"\det M = a", 1),  # the other sign
+        (r"\det N = -a", 1),
+        (r"b \neq 0", 1),  # never declared
+        (r"MN = NM", 1),
+    ],
+)
+def test_a_matrix_equation_that_was_checked_is_left_out_of_the_note(
+    formula: str, counted: int
+) -> None:
+    """Tutoring QA 2026-12-22 (m08): the reply said that det M = -a was checked, it was, and a note said it was not."""
+    from types import SimpleNamespace
+
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    def step(accepted: bool, action: str = "identity") -> SimpleNamespace:
+        return SimpleNamespace(
+            name="matrix_calculus",
+            status="ok",
+            evidence=SimpleNamespace(accepted=accepted, verified=accepted),
+            arguments={
+                "latex": r"\det(M) = -a",
+                "action": action,
+                "assumptions": {"a": ["nonzero"]},
+            },
+        )
+
+    block = _block("unchecked", formula)
+    assert unchecked_formula_claims([block], [step(True)]) == counted
+    if counted == 0 and "det" in formula:
+        assert unchecked_formula_claims([block], [step(True, "gradient")]) == 1
+
+
+def test_a_lagrangian_written_as_a_formula_loads_the_mechanics_tools() -> None:
+    from minerva_api.agent.toolsets import groups_in_text
+
+    rope = r"A rope slides off a table. I wrote $L=\frac12\mu\ell\dot x^2+\mu g x^2$. Is the potential term right?"
+    assert "mechanics" in groups_in_text(rope)
+    for other in (
+        r"The length is $L = 3$ and the speed is $\dot x$.",
+        r"Take $L = \mu x$ and integrate it.",
+    ):
+        assert "mechanics" not in groups_in_text(other)
+
+
+def test_an_offer_to_verify_claims_nothing() -> None:
+    offer = "I haven't run a tool on this: it is a counting argument; say the word if you want it verified numerically."
+    assert count_claims(offer) == 0
+    assert count_claims("You wanted a result, and it was verified numerically.") == 1
+
+
+def test_an_equation_beside_a_typeset_operator_does_not_lose_a_term() -> None:
+    from minerva_api.agent.segments import formula_spans
+
+    def read(text: str) -> list[str]:
+        return [text[a:b] for a, b in formula_spans(text)]
+
+    assert read("Use n \u2212 1 = 7 only then.") == []
+    assert read("so 6 \u00d7 7 = 42 here") == []
+    assert read("and x = 3 \u00d7 14 here") == []
+    assert read("Use n - 1 = 7 only then.") == ["n - 1 = 7"]
+    assert read("Result \u2014 x = 3 holds") == ["x = 3"]
+
+
+def test_spinor_questions_load_the_dirac_tools() -> None:
+    from minerva_api.agent.toolsets import groups_in_text
+
+    gordon = r"With on-shell spinors show $\bar u(p')\sigma_{\mu\nu}(p+p')^\nu u(p)=i\,\bar u(p')(p'-p)_\mu u(p)$."
+    assert "qft" in groups_in_text(gordon)
+    assert "qft" in groups_in_text(r"the bilinear $\bar{u}\gamma^\mu u$")
+    for other in (r"$\sigma^2 = \mu$ for the sample mean $\bar x$", r"$\sigma_\mu = 2$"):
+        assert "qft" not in groups_in_text(other)
+
+
+@pytest.mark.parametrize(
+    ("formula", "counted"),
+    [
+        (r"\propto r^D", 0),  # half a relation: "a mass $\propto r^D$"
+        (r"M \propto r^D", 1),
+        (r"M = r^D", 1),
+    ],
+)
+def test_half_a_relation_is_not_named_in_the_note(formula: str, counted: int) -> None:
+    from types import SimpleNamespace
+
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    step = SimpleNamespace(
+        name="integrate",
+        status="ok",
+        evidence=SimpleNamespace(accepted=True, verified=True),
+        arguments={"latex": "x", "variable": "x"},
+    )
+    assert unchecked_formula_claims([_block("unchecked", formula)], [step], EVIDENCE) == counted

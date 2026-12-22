@@ -196,6 +196,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exception) stays `unchecked` with a note naming the verified equation and `evidence_rule: "mismatch"` in the debug
   claims (`EvidenceIndex.mismatch`); the segment carries `differs: true` (omitted when absent, so stored rows keep their
   shape) and the chat marks it "differs" with that note, never as contradicted or proved wrong. The name must be the same: another name on the left is the model's own quantity.
+  A right side that is the verified one with letters exchanged one for one (`\varepsilon_1` for `E_1`, `claim_evidence._renamed`) is
+  neither a mismatch nor supported: it stays unchecked.
   A bare i that the user did not declare and the verified expression did not use cannot establish a
   mismatch. Counterterms, irrep values and gas expansions use a fixed quantity label and an equivalent
   right side. Keep the approximation sign, representation and normalization explicit. See the
@@ -276,7 +278,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   corruption operator `syntax:braced_exponent`, not a `DAMAGE` row, because `clean_transport` is format-independent and in LaTeX
   the braces are syntax), then the name reader (`notation/names.read_command_name`, the fields of `mathinput.NAME_*`: a Greek
   name written `\nu`, `\theta_{1}` or as a Unicode letter in `variable`, `constants`, the keys of `assumptions`... is the name
-  `nu`, `theta_1`, a `name_spelling` normalization; inverse: corruption operator `names:latex_greek`), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
+  `nu`, `theta_1`, a `name_spelling` normalization; inverse: corruption operator `names:latex_greek`; an
+  assumption on `g1` is read as one on the `g_1` of a LaTeX formula that never writes `g1`, `mathinput._assumed_names`), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
   `dX_dt`, `x dot` are the velocity of a *declared* coordinate; the keyword is case-insensitive and the stem exact). A
   name with two readings, two spellings of one derivative in the same expression, a declared name, or a velocity of an
   undeclared coordinate is **refused with a typed `InputCode`** and the candidates, never guessed; a LaTeX letter run
@@ -1128,7 +1131,11 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   integer when it bounds a sum and the result says so; `Sum.doit` is never called, the partial sums are evaluated term by
   term at N = 25, 50, ..., 3200 at 30 and 50 digits and at parameters sampled from the assumptions) is extrapolated by
   Richardson elimination with the exponents measured from the data; the candidate must agree within the measured
-  uncertainty, which must itself be below 1e-9 (relative). A two-sided limit is stated only if both one-sided limits were
+  uncertainty, which must itself be below 1e-9 (relative). A difference of two sums with the same terms and first
+  index is joined into one first (`_joined`: the shared terms cancel exactly, and only when the order of the upper
+  limits is decided by the assumptions), and a positive integer in a bound is sampled at 2, 3, 4 (`BOUND_VALUES`), which
+  the result says. A variable that stands only inside a name (`H_{kN}` as N grows) is refused (`_no_hidden_variable`):
+  every sample would read it as a constant. A two-sided limit is stated only if both one-sided limits were
   verified and agree; both verified and different is "the limit does not exist" (`unsupported`,
   `one_sided_limits_differ`; the verified one-sided values are shown); if either side is not verified, so is the two-sided
   limit. Oscillation (`sin(1/x)`, `x sin x`) has no candidate and is never verified, a slowly convergent or divergent
@@ -1181,7 +1188,9 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   Definite integrals are verified by independent adaptive quadrature at sampled parameter values, never
   by the fundamental theorem (it would "verify" `\int_{-1}^{1} x^{-2}\,dx = -2`); a quadrature with a large
   error estimate counts as no agreement, and convergence conditions the declared assumptions do not imply
-  give `conditions_not_satisfied`. Do not add a symbolic-only path.
+  give `conditions_not_satisfied`. Do not add a symbolic-only path. A 2F1 value is replaced by its Gamma form only if that
+  form passes the same quadrature check for every parameter the assumptions allow (`1/(n+1)` for a Beta integral with
+  `n - k` needs `k <= n`: the note asks for `n = k + m`).
   Bounds may be expressions in declared parameters (`integrate.bound_conditions`): such a bound must be provably
   real and the order of the bounds decided by the assumptions, else `conditions_not_satisfied` naming the
   condition; quadrature then samples the parameters of the bounds too, and with a symbolic bound a sampled point
@@ -1724,7 +1733,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   expanded by us, never `Sum.doit`/`simplify`, at several sizes that always include n >= 2, one fresh symbol per element)
   under the ordinary sampled check and symbolic zero; it is worded "checked for n = ...", never "proved for every n".
   Ranges must be provably non-empty (`range_not_provable` otherwise), indices are bound once (no shadowing, no use outside
-  the sum), at most two nested, infinite sums are `unsupported`, and `x_{ij}`/`x_{i,j}` are refused as ambiguous.
+  the sum), at most two nested, an infinite sum is read by the `sums` operation only (next paragraph), and `x_{ij}`/`x_{i,j}` are refused as ambiguous.
   `check_identity` routes an equation that contains `\sum`/`\prod` to this same instance checker
   (`identity_check._check_indexed_identity`): agreement is `numerically_equal` worded "checked for N = ..." (never
   `proved_equal`), a disagreement confirmed at an instance is `not_identity` with elements named `x_{1}`; `differentiate`
@@ -1737,6 +1746,16 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   A numeric range holds at most 64 terms, except in `evaluate_constant` of a sum of rational numbers (no symbol, product,
   nesting or indexed data), which is added up exactly for up to 5000 terms (`build.MAX_CONSTANT_RANGE`) and shown only if
   the same terms added at 60 digits agree; a total of more than 120 digits is given as a decimal (status `unchanged`), never as a fraction.
+  Any other un-nested sum or product of plain numbers (logarithms, roots, up to `build.MAX_DECIMAL_RANGE` = 100000 terms) has a decimal only:
+  its terms taken forwards at 30 digits and backwards at 60 must agree to 18, else `not_verified`; it is worded as a number, never a closed form.
+  A range between two symbols whose order the user stated is written `h = k + d` with `d` a positive integer (the refusal says so).
+- Infinite series (`indexed/infinite.py`; `Builder(allow_infinite_sums=...)`, on only for `sums` with `evaluate_constant`, `expand` or
+  `check`): one index, alone, no indexed data. Convergence is decided on the terms (limit of `|a(n+1)/a(n)|` below 1, a rational
+  term falling at least like `1/n^2`, or an alternating rational term falling to zero); anything else is refused as undecided and
+  a divergent series has no value. `|u| < 1` is a condition of the result, established only from the declared assumptions. SymPy
+  only proposes the closed form: it is shown only if partial sums of the original terms at sampled parameters inside the region
+  agree to 1e-25. It is worded "checked numerically", never proved. Do not add a sum the convergence test does not
+  decide or a comparison that evaluates the proposal on both sides; wrong twins are in `test_infinite_sums.py`.
 - Expectations (`stats/`, operation `expectation`): `E`, `Var`, `Cov` are unevaluated functions of **declared** random
   variables (`random`); an undeclared symbol is a `parse_error`. Independence is never assumed: `independent` groups are
   the only source of it, a result that used one is `conditional` ("holds given ...") and Minerva never checks the premise,
@@ -1915,7 +1934,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
 - Exact numbers from the user's numbers (`numeric/`, operation `numeric`, tool `evaluate_numeric` alone in the group
   `numeric`, card `numeric`): an expression at given values, list summaries, distances and nearest centers, and
   precision/recall/F1/accuracy of a binary confusion matrix. Numbers are integers, decimals (read exactly: 0.1 is
-  1/10) or fractions, bounded in count and size by the schema. Every value is exact and shown only if an independent
+  1/10) or fractions, bounded in count and size by the schema; a value of `evaluate` may also be a closed real constant of
+  numbers, roots and pi (`\sqrt{3}`, `compute._constant`), never a symbol or a unit. Every value is exact and shown only if an independent
   second implementation agrees (mpmath at 80 digits on the ORIGINAL parsed expression, never the simplified one; a
   two-pass mpmath variance against the exact one-pass formula; NumPy for median/min/max; F1 as a harmonic mean);
   otherwise `not_verified` and nothing is shown. An undefined point (division by zero, log 0, a denominator the

@@ -1,5 +1,7 @@
 """A time-limited closing keeps its words and marks the equations no tool checked (QA after PR 313)."""
 
+from types import SimpleNamespace
+
 from minerva_api.agent.segments import (
     formula_spans,
     leave_out_formulas,
@@ -76,3 +78,61 @@ def test_the_users_own_result_is_still_a_claim() -> None:
         "My answer: $E = 42$ gives it",
     ):
         assert _inputs("Yes, $E = 42$.", message) == [], message
+
+
+# -- an equation ends with its line, and a list marker is not a minus (QA 2026-12-22) ---------------------------
+
+
+def test_a_list_item_does_not_continue_the_equation_above() -> None:
+    text = "Prior p = 0 : 1/5 = 0.2\n- p = 1/2\n* q = 1/4\n1. r = 3\n2) s = 4"
+    assert _formulas(text)[-4:] == ["p = 1/2", "q = 1/4", "r = 3", "s = 4"]
+    assert not any("0.2" in f and "1/2" in f for f in _formulas(text))
+
+
+def test_a_minus_inside_a_line_stays_part_of_the_equation() -> None:
+    assert _formulas("So y = 3 - 1/2 here.") == ["y = 3 - 1/2"]
+    assert _formulas("-x = 3") == ["-x = 3"]
+    assert _formulas("a = 0.1 - p = 1/2") == ["a = 0.1 - p = 1/2"]
+
+
+def test_the_equations_of_two_plain_lines_are_two_formulas() -> None:
+    assert _formulas("x = 1\ny = 2") == ["x = 1", "y = 2"]
+
+
+# -- the problem a differential-equation call was given is not a result (QA 2026-12-22) -------------------------
+
+
+def _ode_call(status: str = "ok", accepted: bool = True) -> SimpleNamespace:
+    return SimpleNamespace(
+        name="ode_solve_symbolic",
+        status=status,
+        evidence=SimpleNamespace(accepted=accepted),
+        arguments={
+            "equations": [r"\ddot s = g\sin\theta", r"\ddot n = -g\cos\theta"],
+            "conditions": [
+                {"unknown": "s", "order": 0, "at": "0", "value": "0"},
+                {"unknown": "s", "order": 1, "at": "0", "value": "0"},
+                {"unknown": "n", "order": 0, "at": "0", "value": "0"},
+                {"unknown": "n", "order": 1, "at": "0", "value": "v_0"},
+            ],
+        },
+    )
+
+
+def test_the_equations_and_conditions_of_a_solved_problem_are_inputs() -> None:
+    reply = (
+        r"Solving $\ddot{s} = g \sin\theta$ and $\ddot n = -g\cos\theta$ with $s(0)=n(0)=0$, "
+        r"$\dot s(0)=0$ and $\dot{n}(0) = v_{0}$ gives $s(t) = \frac{1}{2} g t^2 \sin\theta$."
+    )
+    kept = _inputs(reply, trace=(_ode_call(),))
+    assert len(kept) == 5 and not any("frac" in k for k in kept)
+    assert _inputs(reply, trace=(_ode_call(status="unsupported"),)) == []
+    assert _inputs(reply, trace=(_ode_call(accepted=False),)) == []
+
+
+def test_a_changed_equation_or_condition_is_still_a_claim() -> None:
+    reply = (
+        r"With $\ddot n = g\cos\theta$, $n(0) = 1$, $s(1) = 0$, $\ddot s(0) = 0$, $\dot n(0) = -v_0$, "
+        r"$s(0) = \dot n(0) = 0$ and $x(0) = 0$."
+    )
+    assert _inputs(reply, trace=(_ode_call(),)) == []

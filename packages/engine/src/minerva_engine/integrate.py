@@ -638,6 +638,27 @@ def definite_value(
             quadrature=check,
             **common,
         )
+    hints: list[str] = []
+    if value.has(sp.hyper) and time.monotonic() < deadline:
+        # A Beta integral with integer exponents comes back as a 2F1 at 1, which nothing downstream reduces.
+        # The closed form replaces it only after the same quadrature check of the original integrand.
+        try:
+            closed = sp.gammasimp(sp.hyperexpand(value))
+        except Exception:  # SymPy raises many things for what it cannot do: keep the checked form
+            closed = value
+        if not closed.has(sp.hyper, sp.Integral, sp.Piecewise, sp.oo, sp.zoo, sp.nan):
+            again = check_definite(
+                f, symbol, lower, upper, closed, deadline=deadline, order=order, regions=regions
+            )
+            if again.passed:
+                value, check = closed, again
+            else:
+                hints.append(
+                    "The value is left as a hypergeometric function: its shorter form did not agree with "
+                    "quadrature for every parameter the assumptions allow. If one integer is never larger "
+                    "than another, write the larger one as a sum (n = k + m with m a nonnegative integer) "
+                    "and integrate again."
+                )
     numeric = None
     if not value.free_symbols:
         try:
@@ -645,7 +666,7 @@ def definite_value(
         except (TypeError, ValueError):
             numeric = None
     premise: dict[str, object] = {}
-    notes = ["Checked against numerical quadrature, not against an antiderivative."]
+    notes = ["Checked against numerical quadrature, not against an antiderivative.", *hints]
     message = "Integrated with SymPy; the value was verified by independent quadrature."
     if order is not None:
         text = order_premise_latex(lower, upper, order)

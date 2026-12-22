@@ -132,8 +132,8 @@
   group: sums
   kind: unsupported
   operation: sums
-  source: "Out of scope: infinite sums and products"
-  input: "Sum(1/2**i, (i, 1, oo))"
+  source: "Out of scope: infinite products"
+  input: "Product(1/2**i, (i, 1, oo))"
   assumptions: {}
   vars: {}
   request: {action: evaluate_constant}

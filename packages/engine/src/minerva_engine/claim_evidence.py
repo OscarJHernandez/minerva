@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from itertools import permutations
 from typing import Literal
 
 import sympy as sp
@@ -139,6 +140,27 @@ def _agree(a: sp.Expr, b: sp.Expr, symbolic: bool = False) -> tuple[bool, bool]:
     except Exception:
         return False, False
     return bool(v.passed and v.numeric_points_checked >= 4), bool(v.symbolic_zero)
+
+
+MAX_RENAMED = 4
+
+
+def _renamed(claim: sp.Expr, verified: sp.Expr) -> bool:
+    """True when `claim` is `verified` with letters exchanged one for one (`E_1`, `E_2` written `\\varepsilon_1`,
+    `\\varepsilon_2`). The two then differ as functions of their own symbols without contradicting each other, so
+    the claim is not said to differ. It is not supported either: which letter stands for which is not stated.
+    Letters that both sides use keep their meaning, so a wrong sign or a dropped term is still a difference."""
+    by_name = {s.name: s for s in verified.free_symbols}
+    shared = {s: by_name[s.name] for s in claim.free_symbols if s.name in by_name}
+    new = sorted((s for s in claim.free_symbols if s not in shared), key=lambda s: s.name)
+    kept = {s.name for s in shared}
+    old = sorted((s for s in verified.free_symbols if s.name not in kept), key=lambda s: s.name)
+    if not new or len(new) != len(old) or len(new) > MAX_RENAMED:
+        return False
+    return any(
+        _agree(claim.xreplace({**shared, **dict(zip(new, order, strict=True))}), verified)[0]
+        for order in permutations(old)
+    )
 
 
 def _split(latex: str) -> list[str] | None:
@@ -322,7 +344,7 @@ class EvidenceIndex:
                 found = find_counterexample(
                     b, d, budget=Budget(points=40, seconds=1.0), kinds=("random", "special")
                 )
-                if found.counterexample is not None:
+                if found.counterexample is not None and not _renamed(b, d):
                     return EvidenceMismatch(source=item.source, latex=item.latex, role=item.role)
         return None
 

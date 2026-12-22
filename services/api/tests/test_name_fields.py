@@ -314,3 +314,33 @@ def test_ode_text_conditions_and_comparison_may_use_the_unicode_letter(ctx: Tool
     # `conditions` of another tool are not formulas of this kind and are left alone
     same, _ = prepare_arguments("solve_recurrence", {"conditions": ["P_0 = θ"]})
     assert same["conditions"] == ["P_0 = θ"]
+
+
+ENTROPY = r"\ln\left(1+\frac{g_2}{g_{1}}e^{-x}\right)"
+
+
+def test_an_assumption_on_g1_is_read_as_the_g_1_of_the_formula() -> None:
+    cleaned, notes = prepare_arguments(
+        "limit",
+        {"latex": ENTROPY, "variable": "x", "assumptions": {"g1": ["positive"], "g2": ["real"]}},
+    )
+    assert cleaned["assumptions"] == {"g_1": ["positive"], "g_2": ["real"]}
+    assert {(n.source, n.target) for n in notes} == {("g1", "g_1"), ("g2", "g_2")}
+
+
+@pytest.mark.parametrize(
+    ("latex", "assumptions", "more"),
+    [
+        (r"g_1 + g1", {"g1": ["positive"]}, {}),  # both spellings stand in the formula
+        (r"g_1", {"g1": ["positive"], "g_1": ["real"]}, {}),  # g_1 has its own assumption
+        (r"g_{12}", {"g1": ["positive"]}, {}),  # another symbol
+        (r"\log_1 x", {"g1": ["positive"]}, {}),  # part of a command
+        ("g_1*x", {"g1": ["positive"]}, {"format": "text"}),  # g1 is a name of its own in text
+        (r"h_1", {"g1": ["positive"]}, {}),
+    ],
+)
+def test_an_assumption_is_never_moved_to_a_name_it_may_not_mean(
+    latex: str, assumptions: dict[str, list[str]], more: dict[str, Any]
+) -> None:
+    cleaned, _ = prepare_arguments("limit", {"latex": latex, "assumptions": assumptions, **more})
+    assert cleaned["assumptions"] == assumptions

@@ -3626,6 +3626,19 @@ capabilities:
         input: "\\frac{1}{N}\\sum_{k=1}^{N}\\frac{k^2}{N^2}"
         variable: N
         point: "\\infty"
+      - id: limit-difference-of-harmonic-sums
+        title: The difference of two sums with the same terms, for a general positive integer k
+        op: limit
+        input: "\\sum_{j=1}^{kN}\\frac{1}{j}-\\sum_{j=1}^{N}\\frac{1}{j}"
+        variable: N
+        point: "\\infty"
+        assumptions: { k: [integer, positive] }
+      - id: limit-variable-hidden-in-a-name
+        title: A variable that only appears inside a name is refused, never read as a constant
+        op: limit
+        input: "H_{kN}-H_{N}"
+        variable: N
+        point: "\\infty"
       - id: limit-claimed-value-off-by-one-in-a-million
         title: A claimed value that is off by 1e-6 does not match
         op: limit
@@ -4858,7 +4871,8 @@ capabilities:
       every element; sampling one number per symbol would accept `sum x^2 = (sum x)^2 / n`, which is true for
       n = 1, so no other operation accepts a sum. Agreement at those sizes is evidence, not a proof for every n.
     limits:
-      - Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\sum_x`) are declined.
+      - Bounds must be provably non-empty integers (declare the upper bound an integer and positive); sums with no bounds (`\sum_x`) are declined.
+      - An infinite series is evaluated only alone (one index, no indexed data) and only if its convergence is decided by the ratio of successive terms, comparison with 1/n^2 or alternating signs. The region of convergence is stated as a condition and the closed form is compared with partial sums of the original terms, which is numerical evidence. An undecided or divergent series, and one with no closed form found, are declined.
       - >-
         `\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\text{emp}}` and `q_{\hat\theta}` are names. `N(x | \mu, \sigma^2)` and `\mathcal{N}(x | \mu, \sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.
       - The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).
@@ -4886,6 +4900,17 @@ capabilities:
         input: '\sum_{i=1}^{n}(x_i-\mu)^2'
         assumptions: { n: [integer, positive], x: [real], mu: [real] }
         action: expand
+      - id: sum-infinite-geometric-mean
+        title: An infinite series, the mean of a geometric count
+        op: sums
+        input: '\sum_{n=1}^{\infty} n e^{-\lambda t}\left(1-e^{-\lambda t}\right)^{n-1}'
+        assumptions: { lambda: [positive], t: [positive] }
+        action: evaluate_constant
+      - id: sum-infinite-divergent
+        title: A divergent series is refused
+        op: sums
+        input: '\sum_{n=1}^{\infty} \frac{1}{n}'
+        action: evaluate_constant
       - id: sum-ml-sample-mean
         title: A declared sample mean inside a sum
         op: sums

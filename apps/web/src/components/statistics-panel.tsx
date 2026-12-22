@@ -194,7 +194,12 @@ function checkLines(
   if (kind === "sums") {
     const r = result as SumsResult;
     if (r.verification) {
-      lines.push({ text: instanceWording(r.verification), ok: r.verification.passed });
+      lines.push({
+        text: isSeries(r)
+          ? `the closed form agrees with partial sums of the original terms (${r.verification.instances_agreed} of ${r.verification.instances_checked} points); evidence, not a proof`
+          : instanceWording(r.verification),
+        ok: r.verification.passed,
+      });
     }
     if (r.derivative_verification) {
       const d = r.derivative_verification;
@@ -224,12 +229,19 @@ function checkLines(
   return lines;
 }
 
+/** An infinite series is checked against partial sums, not on expansions at several sizes. */
+function isSeries(result: SumsResult): boolean {
+  return result.verification?.method?.startsWith("partial sums") ?? false;
+}
+
 function okLabel(
   kind: StatisticsKind,
-  result: { evidence?: string | null; status: Status },
+  result: { evidence?: string | null; status: Status; series?: boolean },
 ): string {
   const conditional = result.evidence === "conditional";
-  if (kind === "sums") return "Checked on explicit instances";
+  if (kind === "sums") {
+    return result.series ? "Checked numerically" : "Checked on explicit instances";
+  }
   if (kind === "expectation") {
     return conditional ? "Holds given your independence" : "Checked on explicit distributions";
   }
@@ -303,7 +315,11 @@ export function StatisticsPanel({
         </h2>
         <StatusPill
           status={result.status}
-          okLabel={okLabel(kind, { evidence, status: result.status })}
+          okLabel={okLabel(kind, {
+            evidence,
+            status: result.status,
+            series: kind === "sums" && isSeries(result as SumsResult),
+          })}
         />
       </div>
 

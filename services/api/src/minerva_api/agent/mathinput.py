@@ -214,6 +214,8 @@ def prepare_arguments(
             out[key] = cleaned
     out, name_notes = _clean_names(out)
     notes.extend(name_notes)
+    out, name_notes = _assumed_names(tool, out)
+    notes.extend(name_notes)
     for key in CLEANED_NAME_FIELDS.get(tool, ()):
         value = out.get(key)
         if isinstance(value, str):
@@ -284,6 +286,62 @@ def _clean_names(arguments: dict[str, Any]) -> tuple[dict[str, Any], list[Normal
 
     out, changes = map_names(arguments, read)
     return out, [_name_note(before, after) for before, after in changes]
+
+
+_JOINED_NAME = re.compile(r"([A-Za-z]+)(\d+)")
+
+
+def _assumed_names(
+    tool: str, arguments: dict[str, Any]
+) -> tuple[dict[str, Any], list[Normalization]]:
+    """`assumptions` keyed `g1` for the symbol a LaTeX formula writes `g_1` or `g_{1}`.
+
+    In LaTeX `g1` is never one symbol, so the key says nothing about the formula and the assumption was lost
+    without a word (a limit then ran with complex parameters until its time was up). It is read as `g_1` only
+    if every formula of the call is LaTeX, one of them has that symbol, none has `g1` as written and `g_1` has no
+    assumption of its own."""
+    assumed = arguments.get("assumptions")
+    if not isinstance(assumed, dict):
+        return arguments, []
+    formulas = [v for k in MATH_FIELDS if isinstance(v := arguments.get(k), str)]
+    for key in MATH_LIST_FIELDS:
+        values = arguments.get(key)
+        if isinstance(values, list):
+            formulas.extend(v for v in values if isinstance(v, str))
+    if not formulas or any(_syntax(tool, arguments, f) != "latex" for f in formulas):
+        return arguments, []
+    renamed: dict[str, str] = {}
+    for name in assumed:
+        match = _JOINED_NAME.fullmatch(name) if isinstance(name, str) else None
+        if match is None:
+            continue
+        stem, digits = match.groups()
+        target = f"{stem}_{digits}"
+        letter = re.escape(stem) if len(stem) == 1 else rf"\\{stem}"
+        written = re.compile(
+            rf"(?<![A-Za-z\\]){letter}\s*_\s*(?:{digits}(?!\d)|\{{\s*{digits}\s*\}})"
+        )
+        if len(digits) > 1:
+            written = re.compile(rf"(?<![A-Za-z\\]){letter}\s*_\s*\{{\s*{digits}\s*\}}")
+        joined = re.compile(rf"(?<![A-Za-z\\]){letter}\s*{digits}(?!\d)")
+        if (
+            target not in assumed
+            and any(written.search(f) for f in formulas)
+            and not any(joined.search(f) for f in formulas)
+        ):
+            renamed[name] = target
+    if not renamed:
+        return arguments, []
+    out = {**arguments, "assumptions": {renamed.get(k, k): v for k, v in assumed.items()}}
+    return out, [
+        Normalization(
+            kind=NormalizationKind.NAME_SPELLING,
+            source=name,
+            target=target,
+            note=f"the assumption on {name} is about the symbol the formula writes {target}",
+        )
+        for name, target in renamed.items()
+    ]
 
 
 def transport_line(notes: tuple[Normalization, ...]) -> str | None:

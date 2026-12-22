@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from fractions import Fraction
 from typing import Any
 
@@ -168,12 +168,46 @@ def read_number(text: str, what: str = "a value") -> Fraction:
     )
 
 
+# `\\sqrt{3}`, `1/\\sqrt{2\\pi}`, `sqrt(3)/2`: numbers, pi, roots, fractions, products, powers and brackets, nothing
+# else. A letter of any other kind (a unit, a symbol, `e`, `i`) does not match, so it is refused as before.
+_CONSTANT = re.compile(
+    r"(?:\\(?:sqrt|frac|pi|left|right|cdot)(?![A-Za-z])|(?<![A-Za-z\\])(?:sqrt(?=\s*\()|pi)(?![A-Za-z])"
+    r"|[\d.\s+\-*/^(){}])+"
+)
+MAX_CONSTANT = 80
+
+
+def _constant(text: str, limits: Limits) -> sp.Expr | None:
+    """The exact real number a value such as `\\sqrt{3}` writes, or None if it is not one of this closed form."""
+    source = text.strip()
+    if len(source) > MAX_CONSTANT or not re.search(r"sqrt|pi", source):
+        return None
+    if _CONSTANT.fullmatch(source) is None:
+        return None
+    try:
+        value = parse_expression(
+            ExpressionInput(input=source, format="latex" if "\\" in source else "text"), limits
+        )
+    except MinervaMathError:
+        return None
+    if not isinstance(value, sp.Expr) or value.free_symbols or _is_undefined(value):
+        return None
+    return value if value.is_real is True and value.is_finite is True else None
+
+
 def _rational(value: Fraction) -> sp.Rational:
     return sp.Rational(value.numerator, value.denominator)
 
 
 def _mpf(value: Fraction) -> mp.mpf:
     return mp.mpf(value.numerator) / value.denominator
+
+
+def _number_mpf(value: Fraction | sp.Expr) -> mp.mpf:
+    """The value at the working precision: a constant is evaluated by mpmath from its own tree."""
+    if isinstance(value, Fraction):
+        return _mpf(value)
+    return mp.mpf(sp.lambdify([], value, modules="mpmath")())
 
 
 def _terminating(value: sp.Rational, digits: int) -> str | None:
@@ -288,8 +322,8 @@ def _is_undefined(value: sp.Expr) -> bool:
     )
 
 
-def _exact_value(expr: sp.Expr, values: dict[sp.Symbol, sp.Rational]) -> sp.Expr:
-    """The exact route: the rationals put into the tree, then a bounded tidy (kept only if it is shorter)."""
+def _exact_value(expr: sp.Expr, values: Mapping[sp.Symbol, sp.Expr]) -> sp.Expr:
+    """The exact route: the exact values put into the tree, then a bounded tidy (kept only if it is shorter)."""
     value = expr.xreplace(values)
     if not _is_undefined(value) and sp.count_ops(value) <= TIDY_OPS:
         tidy = sp.simplify(value)
@@ -299,9 +333,9 @@ def _exact_value(expr: sp.Expr, values: dict[sp.Symbol, sp.Rational]) -> sp.Expr
 
 
 def _independent_value(
-    expr: sp.Expr, symbols: Sequence[sp.Symbol], values: Sequence[Fraction]
+    expr: sp.Expr, symbols: Sequence[sp.Symbol], values: Sequence[Fraction | sp.Expr]
 ) -> mp.mpc | _Undefined | None:
-    """The original expression through mpmath on the same rationals; None if mpmath cannot evaluate it."""
+    """The original expression through mpmath on the same values; None if mpmath cannot evaluate it."""
     try:
         function: Callable[..., Any] = sp.lambdify(
             list(symbols), expr, modules="mpmath", dummify=True
@@ -310,7 +344,7 @@ def _independent_value(
         return None
     with mp.workdps(DPS):
         try:
-            out = mp.mpc(function(*(_mpf(v) for v in values)))
+            out = mp.mpc(function(*(_number_mpf(v) for v in values)))
         except ZeroDivisionError:
             return UNDEFINED
         except (TypeError, ValueError, OverflowError, AttributeError, NameError):
@@ -320,7 +354,7 @@ def _independent_value(
         return out
 
 
-def _check_assumptions(symbol: sp.Symbol, value: sp.Rational, given: str) -> None:
+def _check_assumptions(symbol: sp.Symbol, value: sp.Expr, given: str) -> None:
     for fact in _FACTS:
         if getattr(symbol, f"is_{fact}") is True and getattr(value, f"is_{fact}") is not True:
             raise NumericRefusal(
@@ -433,10 +467,11 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
     for d in denominators:
         free |= d.free_symbols
     by_name = {s.name: s for s in free if isinstance(s, sp.Symbol)}
-    given: dict[str, tuple[str, Fraction]] = {}
+    given: dict[str, tuple[str, Fraction | sp.Expr]] = {}
     atomic = set(placeholders.values())
     for name, text in data.values.items():
-        number = read_number(text, f"the value of {name}")
+        constant = _constant(text, limits)
+        number = constant if constant is not None else read_number(text, f"the value of {name}")
         if name.strip() in atomic:
             holder = next(p for p, k in placeholders.items() if k == name.strip())
             given[holder] = (name, number)
@@ -455,8 +490,9 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
         notes.append(f"values given for names the expression does not contain: {', '.join(unused)}")
     symbols = sorted(by_name.values(), key=lambda s: s.name)
     fractions = [given[s.name][1] for s in symbols]
-    subs: dict[sp.Symbol, sp.Rational] = {
-        s: _rational(f) for s, f in zip(symbols, fractions, strict=True)
+    subs: dict[sp.Symbol, sp.Expr] = {
+        s: _rational(f) if isinstance(f, Fraction) else f
+        for s, f in zip(symbols, fractions, strict=True)
     }
     for s in symbols:
         _check_assumptions(s, subs[s], given[s.name][0])

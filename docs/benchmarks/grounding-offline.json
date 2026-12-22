@@ -574,11 +574,12 @@
               "method.poly.abel_ruffini"
             ],
             "result_sizes": [
-              2
+              3
             ],
             "retrieved": [
               "method.poly.abel_ruffini",
-              "galois.sn_not_solvable"
+              "galois.sn_not_solvable",
+              "prob.fokker_planck.one_dimensional"
             ],
             "searched": true,
             "searches": 1,
@@ -700,8 +701,8 @@
               "rel.velocity_addition",
               "em.induction.rotating_rod_emf",
               "nn.mse_output_gradient",
-              "em.induction.rod_velocity_decay",
-              "vector.laplacian_scalar"
+              "vector.laplacian_scalar",
+              "em.induction.rod_velocity_decay"
             ],
             "searched": true,
             "searches": 1,
@@ -1843,10 +1844,10 @@
             "retrieved": [
               "method.poly.abel_ruffini",
               "galois.sn_not_solvable",
+              "prob.fokker_planck.one_dimensional",
               "method.poly.galois_criterion",
               "galois.transitive_subgroups_s5",
-              "galois.complex_conjugation",
-              "em.continuity"
+              "galois.complex_conjugation"
             ],
             "searched": true,
             "searches": 1,
@@ -1972,7 +1973,7 @@
               "em.induction.rotating_rod_emf",
               "vector.grad_product",
               "vector.grad_sum",
-              "vector.adv_scalar"
+              "vector.laplacian_scalar"
             ],
             "searched": true,
             "searches": 1,
@@ -2330,8 +2331,8 @@
               "tree.entropy_impurity",
               "rank.elo_update",
               "statmech.free_energy",
-              "rank.elo_sgd",
               "cls.fisher_criterion",
+              "rank.elo_sgd",
               "method.pde.eigenfunction_expansion_green"
             ],
             "searched": true,

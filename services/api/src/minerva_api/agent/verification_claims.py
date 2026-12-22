@@ -54,6 +54,7 @@ _NOT_MADE = re.compile(
         | \b(?:once|until|before|when|whenever|after)\s+(?:it\s+is\s+|it's\s+|this\s+is\s+)?{_FILLER}
         | \b(?:if|whether|unless)\s+(?:\w+\s+){{1,3}}(?:is|are|was|were|has|have)\s+{_FILLER}
         | \byou(?:'ve|\s+have)?\s+{_FILLER}
+        | \b(?:want|like|prefer|need)\s+{_FILLER}
         | {_START}(?:use|try|apply|run|do|perform|make|compare|check|get|look\s+for|ask\s+for)\s+{_FILLER}
         | {_START}if\b.*\b(?:is|are)\s+
     )$""",
@@ -217,6 +218,112 @@ def _call_inputs(trace: Iterable[Any]) -> set[tuple[str, Fraction | str]]:
     return found
 
 
+_SIGN = re.compile(
+    r"^\s*([^=<>\\]+|\\[A-Za-z]+(?:_\S+)?)\s*(>|<|\\geq?|\\leq?|\\neq?)\s*0\s*[.,;]?\s*$"
+)
+_SIGNS = {
+    ">": {"positive"},
+    "<": {"negative"},
+    "\\ge": {"positive", "nonnegative"},
+    "\\le": {"negative", "nonpositive"},
+    "\\ne": {"nonzero", "positive", "negative"},
+}
+_FUNCTION_OF = re.compile(r"^\s*[A-Za-z](?:_(?:\w|\{\w+\}))?\(\\?[A-Za-z]+\)\s*=\s*([^=<>]+)$")
+_MIN_PART = 6  # a shorter right side (`x`, `2x`) is inside almost any formula
+
+
+def _restates_input(formula: str, trace: Iterable[Any]) -> bool:
+    """`\\lambda > 0` where an accepted call declared that sign, or `f(x) = E` where E stands
+    verbatim in the expression an accepted call was given: what the computation started from, never its result."""
+    accepted = [
+        step.arguments
+        for step in trace
+        if getattr(step, "status", None) == "ok"
+        and getattr(step, "evidence", None) is not None
+        and step.evidence.accepted
+    ]
+    sign = _SIGN.match(formula)
+    if sign is not None:
+        name, wanted = _name(sign[1]), _SIGNS[re.sub("q$", "", sign[2])]
+        for arguments in accepted:
+            declared = arguments.get("assumptions")
+            values = declared.get(name, []) if isinstance(declared, Mapping) else []
+            if wanted & set([values] if isinstance(values, str) else values):
+                return True
+        return False
+    defined = _FUNCTION_OF.match(formula)
+    if defined is None:
+        return False
+    body = _compact(defined[1])
+    return len(body) >= _MIN_PART and any(
+        re.search(rf"(?<![\w^.]){re.escape(body)}(?![\w^])", _compact(text)) is not None
+        for arguments in accepted
+        for text in (arguments.get("latex"), arguments.get("expression"))
+        if isinstance(text, str)
+    )
+
+
+# `\\dot s(0)`, `y'(0)`, `s(0)`: an unknown at a point, as a condition of a differential equation is written.
+_AT = re.compile(
+    r"^(?:\\(?P<dots>d{1,2})ot\{?\s*)?(?P<name>\\?[A-Za-z]+(?:_(?:\w|\{\w+\}))?)\}?(?P<primes>'*)"
+    r"\((?P<at>[^()=]+)\)$"
+)
+
+
+def _condition(side: str) -> tuple[str, int, Fraction | str] | None:
+    """The unknown, the order of the derivative and the point of `\\dot s(0)`, or None."""
+    match = _AT.match(re.sub(r"\\left|\\right|\s+(?=\()", "", side.strip()))
+    if match is None or (match["dots"] and match["primes"]):
+        return None
+    order = len(match["dots"] or "") + len(match["primes"])
+    return _name(match["name"]), order, _value(match["at"])
+
+
+def _side_value(text: str) -> Fraction | str:
+    value = _value(text)
+    return value if isinstance(value, Fraction) else _compact(value)
+
+
+def _restates_problem(formula: str, trace: Iterable[Any]) -> bool:
+    """An equation or a condition an accepted differential-equation call was given (`\\ddot n = -g\\cos\\theta`,
+    `s(0) = n(0) = 0`): the problem that was solved, word for word, and not a result. A changed sign, value, point or
+    order is not in it."""
+    equations: set[str] = set()
+    conditions: set[tuple[str, int, Fraction | str, Fraction | str]] = set()
+    for step in trace:
+        evidence = getattr(step, "evidence", None)
+        if (
+            step.name not in ("ode_solve_symbolic", "ode_solve_numerical")
+            or getattr(step, "status", None) != "ok"
+            or evidence is None
+            or not evidence.accepted
+        ):
+            continue
+        for equation in step.arguments.get("equations") or ():
+            if isinstance(equation, str):
+                equations.add(_undotted(equation))
+        for c in step.arguments.get("conditions") or ():
+            if isinstance(c, Mapping) and {"unknown", "value"} <= c.keys():
+                try:
+                    order = int(c.get("order", 0))
+                except (TypeError, ValueError):
+                    continue
+                at, value = _value(str(c.get("at", "0"))), _side_value(str(c["value"]))
+                conditions.add((_name(str(c["unknown"])), order, at, value))
+    if _undotted(formula) in equations:
+        return True
+    *sides, last = formula.rstrip(" .,;").split("=")
+    named = [_condition(side) for side in sides]
+    return bool(named) and all(
+        c is not None and (*c, _side_value(last)) in conditions for c in named
+    )
+
+
+def _undotted(equation: str) -> str:
+    """One spelling of an equation of motion: `\\ddot{s}` and `\\ddot s` are the same."""
+    return _compact(re.sub(r"\\(d{1,2}ot)\s*\{(\\?[A-Za-z]+)\}", r"\\\1 \2", equation))
+
+
 def _is_call_input(formula: str, inputs: set[tuple[str, Fraction | str]]) -> bool:
     match = _ASSIGNMENT.match(formula)
     return match is not None and (_name(match[1]), _value(match[2])) in inputs
@@ -276,12 +383,15 @@ def stated_inputs(
     segments: Sequence[Any], user_messages: Iterable[Iterable[Any]], trace: Iterable[Any]
 ) -> set[int]:
     """The positions of `symbol = number` formulas that only repeat an input: a value the user gave, a value an
-    accepted call was made with. Any other value of the same symbol, and any other equation, is not among them."""
+    accepted call was made with, and to an equation or condition an accepted differential-equation call was given.
+    Any other value of the same symbol, and any other equation, is not among them."""
+    trace = list(trace)
     given = _user_values(user_messages) | _call_inputs(trace)
     return {
         index
         for index, segment in enumerate(segments)
-        if segment.type != "text" and _pair(segment.value) in given
+        if segment.type != "text"
+        and (_pair(segment.value) in given or _restates_problem(segment.value, trace))
     }
 
 
@@ -289,6 +399,7 @@ def _compact(latex: str) -> str:
     """One spelling of a formula for a comparison as text: `\\int_0^1 x^2\\,dx=\\frac12` is `\\int_{0}^{1}x^{2}dx=\\frac{1}{2}`."""
     text = re.sub(r"\\[,;:!]|\\left|\\right|\\mathrm|\s+", "", latex).rstrip(".,;")
     text = re.sub(r"\\[dt]frac", r"\\frac", text)
+    text = re.sub(r"\\det\((\\?[A-Za-z]+)\)", r"\\det\1", text)  # `\det(M)` is `\det M`
     text = re.sub(r"\\frac([0-9A-Za-z])", r"\\frac{\1}", text)
     text = re.sub(r"(\\frac\{[^{}]*\})([0-9A-Za-z])", r"\1{\2}", text)
     return re.sub(r"([_^])([0-9A-Za-z]|\\[A-Za-z]+)", r"\1{\2}", text)
@@ -296,9 +407,20 @@ def _compact(latex: str) -> str:
 
 def _confirmed_values(trace: Iterable[Any]) -> set[str]:
     """`\\int_a^b f\\,dx = V` for each value V of the USER that `integrate` compared with quadrature and confirmed. The
-    formula keeps its own mark (a claim check is not a closed form the tool found), but a sentence that says it was checked is right."""
+    formula keeps its own mark (a claim check is not a closed form the tool found), but a sentence that says it was checked is right.
+    The same holds for the one equation a `matrix_calculus` identity check was given and that held at every matrix tried."""
     found: set[str] = set()
     for step in trace:
+        if step.name == "matrix_calculus" and step.arguments.get("action") == "identity":
+            evidence, text = getattr(step, "evidence", None), step.arguments.get("latex")
+            if (
+                step.status == "ok"
+                and evidence is not None
+                and evidence.accepted
+                and isinstance(text, str)
+            ):
+                found.add(_compact(text))
+            continue
         if step.name != "integrate" or getattr(step, "claim_verdict", None) != "confirmed":
             continue
         a = step.arguments
@@ -311,6 +433,10 @@ def _confirmed_values(trace: Iterable[Any]) -> set[str]:
                 )
             )
     return found
+
+
+# `$\\propto r^D$` after a word ("a size $\\propto r^D$"): half a relation, which says nothing a tool could check.
+_FRAGMENT = re.compile(r"\s*(?:=|≈|\\(?:propto|sim|approx)(?![A-Za-z]))")
 
 
 def unchecked_claimed_formulas(
@@ -337,7 +463,10 @@ def unchecked_claimed_formulas(
                 for f in formulas
                 if getattr(f, "status", None) in _NOT_ESTABLISHED
                 and _RELATION.search(f.value)
+                and not _FRAGMENT.match(f.value)
                 and not _is_call_input(f.value, inputs)
+                and not _restates_input(f.value, trace)
+                and not _restates_problem(f.value, trace)
                 and _compact(f.value) not in confirmed
             ]
             if named:

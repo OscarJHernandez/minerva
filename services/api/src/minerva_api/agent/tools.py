@@ -1490,6 +1490,14 @@ def _enumeration_note(e: Any) -> str:
     )
 
 
+# Tutoring QA 2026-12-22: a wrong intercept was called correct after `(a-b)^2 = (b-a)^2` was proved. The verdict was
+# right and said nothing about the user's formula.
+_SIDES_ONLY = (
+    "this shows only that these two sides are equal: it confirms a formula of the user only if that formula is one "
+    "side and the other side comes from the problem itself"
+)
+
+
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     """Is the user's one equation an identity? The engine's verdict, with the point where it fails."""
     result = ctx.engine.check_identity(
@@ -1525,6 +1533,7 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
                 f"symbolic_zero={v.symbolic_zero} "
                 f"({'symbolic and numeric evidence' if v.symbolic_zero else 'numeric evidence only, not a proof'})"
             )
+        parts.append(_SIDES_ONLY)
     a = result.along
     if a is not None:
         sym, num = a.symbolic, a.numeric
@@ -2367,6 +2376,27 @@ def _singular_lines(result: VectorResult, lines: list[str], known: list[str]) ->
     )
 
 
+_BOLD_VECTOR = re.compile(r"\\mathbf\{(\\?[A-Za-z]+)\}")
+_BOLD_GREEK = re.compile(r"\\mathbf\{(\\[A-Za-z]+)\}")
+
+
+def _vector_restatements(expression: str, value: str) -> list[str]:
+    """`expression = value` as the tool prints it and in the other spellings of the same vectors: an arrow or
+    `\\boldsymbol` for bold, and a zero vector written `0`. The operators, the letters, their order and the value
+    are the tool's own, so another component, sign or operand matches none of them."""
+    values = [value, "0", r"\vec{0}"] if value == r"\mathbf{0}" else [value]
+    found: list[str] = []
+    for shown in values:
+        equation = f"{expression} = {shown}"
+        found += [
+            equation,
+            _BOLD_VECTOR.sub(r"\\vec{\1}", equation),
+            _BOLD_VECTOR.sub(r"\\boldsymbol{\1}", equation),
+            _BOLD_GREEK.sub(r"\\boldsymbol{\1}", equation),
+        ]
+    return list(dict.fromkeys(found))
+
+
 def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     log_vector(result)  # status, reason, counters: never a field name or an expression
     card = Card(
@@ -2397,7 +2427,7 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
             if (
                 result.action == "evaluate" and result.input_latex
             ):  # a reply restating `\nabla(...) = result`
-                known.append(f"{result.input_latex} = {result.result_latex}")
+                known.extend(_vector_restatements(result.input_latex, result.result_latex))
             for intermediate in result.intermediates:
                 lines.append(
                     f"- Intermediate only: ${intermediate.input_latex} = {intermediate.result_latex}$ "
@@ -6285,7 +6315,7 @@ TOOLS["sums"] = Tool(
     "through a sum. Indexed data x_i inside \\sum are separate unknowns. A result is shown only if it "
     "agrees with the original on explicit expansions at several sizes (including n >= 2); it is NOT "
     "a proof for every n and must be worded 'checked for n = ...'. Bounds must be provably non-empty "
-    "(declare n an integer and positive); infinite sums are refused.",
+    "(declare n an integer and positive); \\sum_{n=1}^{\\infty} is evaluated if it converges.",
     SumsArgs,
     run_sums,
 )

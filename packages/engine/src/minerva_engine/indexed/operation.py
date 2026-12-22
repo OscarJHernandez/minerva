@@ -12,7 +12,7 @@ import time
 import mpmath
 import sympy as sp
 
-from ..build import MAX_CONSTANT_RANGE, MAX_NUMERIC_RANGE
+from ..build import MAX_CONSTANT_RANGE, MAX_DECIMAL_RANGE, MAX_NUMERIC_RANGE
 from ..distributions.models import Condition
 from ..errors import (
     LimitError,
@@ -27,9 +27,11 @@ from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
 from ..verify import constant_decimal
 from . import rewrite
+from .infinite import infinite_sum, is_infinite
 from .instantiate import InstanceError, check_derivative_indexed, explicit, verify_equal_indexed
 from .means import resolve_sample_means, undeclared_means
 from .models import InstanceVerification, SumReason, SumsInput, SumsResult, SumStep
+from .randoms import RANDOM_TYPES
 
 MAX_SHOWN_DIGITS = 120  # of an exact total shown as a fraction; a longer one is given as a decimal
 
@@ -69,10 +71,11 @@ def _read(text: str, data: SumsInput, limits: Limits) -> sp.Expr:
         ),
         limits,
         allow_sums=True,
-        # a sum of plain numbers is added up exactly; everything else keeps the bound of the instance checks
-        max_numeric_range=MAX_CONSTANT_RANGE
-        if data.action == "evaluate_constant"
+        # a sum of plain numbers is added up; everything else keeps the bound of the instance checks
+        max_numeric_range=MAX_DECIMAL_RANGE
+        if data.action in ("evaluate_constant", "expand")
         else MAX_NUMERIC_RANGE,
+        allow_infinite_sums=data.action in ("evaluate_constant", "expand", "check"),
     )
 
 
@@ -103,7 +106,117 @@ def _long_sums(expr: sp.Expr) -> bool:
             raise MinervaMathError("a term of the sum is undefined (a division by zero)")
         if not (first.is_Rational and second.is_Rational):
             raise LimitError(refusal)
+        if node.limits[0][2] - node.limits[0][1] + 1 > MAX_CONSTANT_RANGE:
+            raise LimitError(refusal)
     return True
+
+
+def _only_numbers(expr: sp.Expr) -> bool:
+    """A sum or product of plain numbers over numeric ranges, not nested: it has a decimal value whatever its terms are."""
+    nodes = expr.atoms(sp.Sum, sp.Product)
+    return (
+        bool(nodes)
+        and not expr.free_symbols
+        and not expr.has(sp.Indexed, *RANDOM_TYPES)
+        and all(
+            len(node.limits) == 1
+            and not node.function.has(sp.Sum, sp.Product)
+            and node.limits[0][1].is_Integer
+            and node.limits[0][2].is_Integer
+            for node in nodes
+        )
+    )
+
+
+def _numeric_length(expr: sp.Expr) -> int:
+    """The number of terms of the longest range between two integers."""
+    return max(
+        (
+            int(upper - lower) + 1
+            for node in expr.atoms(sp.Sum, sp.Product)
+            for _, lower, upper in node.limits
+            if lower.is_Integer and upper.is_Integer
+        ),
+        default=0,
+    )
+
+
+def _is_long(expr: sp.Expr) -> bool:
+    return _numeric_length(expr) > MAX_NUMERIC_RANGE
+
+
+def _in_floating_point(expr: sp.Expr, digits: int, backwards: bool) -> mpmath.mpf | mpmath.mpc:
+    """The value of `_only_numbers` input at `digits` digits, each sum or product taken term by term."""
+
+    def value(node: sp.Basic) -> mpmath.mpf | mpmath.mpc:
+        if isinstance(node, sp.Sum | sp.Product):
+            ((index, lower, upper),) = node.limits
+            term = sp.lambdify(index, node.function, "mpmath")
+            numbers = range(int(lower), int(upper) + 1)
+            terms = (term(mpmath.mpf(k)) for k in (reversed(numbers) if backwards else numbers))
+            total = mpmath.mpf(0) if isinstance(node, sp.Sum) else mpmath.mpf(1)
+            for number in terms:
+                total = total + number if isinstance(node, sp.Sum) else total * number
+            return total
+        if not node.has(sp.Sum, sp.Product):
+            return sp.lambdify((), node, "mpmath")()
+        slots = [sp.Dummy() for _ in node.args]
+        return sp.lambdify(slots, node.func(*slots), "mpmath")(*[value(a) for a in node.args])
+
+    with mpmath.workdps(digits):
+        return mpmath.mpmathify(value(expr))
+
+
+def _decimal_total(expr: sp.Expr) -> str | None:
+    """The value to 15 significant digits: the terms in one order at 30 digits against the other order at 60. None
+    where they disagree (a cancellation deeper than 30 digits) or the value is not a finite real number."""
+    low = _in_floating_point(expr, 30, backwards=False)
+    high = _in_floating_point(expr, 60, backwards=True)
+    if not (mpmath.isfinite(low) and mpmath.isfinite(high)):
+        return None
+    if mpmath.im(high) != 0 or mpmath.im(low) != 0:
+        return None
+    with mpmath.workdps(60):
+        if abs(high - low) > mpmath.mpf(10) ** -18 * abs(high):
+            return None
+    return str(mpmath.nstr(mpmath.re(high), 15))
+
+
+def _as_decimal(data: SumsInput, expr: sp.Expr, started: float) -> SumsResult:
+    try:
+        decimal = _decimal_total(expr)
+    except ZeroDivisionError:
+        return _fail(
+            data,
+            Status.PARSE_ERROR,
+            "parse_error",
+            "a term of the sum is undefined (a division by zero)",
+            started,
+        )
+    if decimal is None:
+        return _fail(
+            data,
+            Status.NOT_VERIFIED,
+            "verification_failed",
+            "the terms added in the two orders, at 30 and at 60 digits, did not give one real number; not shown",
+            started,
+        )
+    return SumsResult(
+        status=Status.UNCHANGED,
+        action=data.action,
+        input_latex=to_latex(expr),
+        decimal=decimal,
+        verification=InstanceVerification(
+            method="the terms taken one by one, forwards at 30 digits and backwards at 60 digits",
+            sizes=[{}],
+            instances_checked=1,
+            instances_agreed=1,
+            passed=True,
+        ),
+        message=f"a number, not a closed form: {decimal} (15 significant digits), from the terms "
+        "taken one by one, forwards at 30 digits and backwards at 60 digits",
+        duration_ms=(time.monotonic() - started) * 1000,
+    )
 
 
 def _digits(total: sp.Expr) -> int:
@@ -157,6 +270,13 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
             expr, candidate = resolve_sample_means([expr, candidate], data.sample_means)
         else:
             (expr,) = resolve_sample_means([expr], data.sample_means)
+        if is_infinite(expr) or (candidate is not None and is_infinite(candidate)):
+            return infinite_sum(data, expr, candidate, started)
+        if data.action == "expand" and _only_numbers(expr):
+            # nothing to expand in a sum of plain numbers: the question is its value
+            data = data.model_copy(update={"action": "evaluate_constant"})
+        elif data.action == "expand" and _numeric_length(expr) > MAX_NUMERIC_RANGE:
+            raise LimitError(f"a numeric range is limited to {MAX_NUMERIC_RANGE} terms")
     except RangeNotProvable as exc:
         return _fail(data, Status.CONDITIONS_NOT_SATISFIED, "range_not_provable", str(exc), started)
     except LimitError as exc:
@@ -168,8 +288,16 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
 
     conditions: list[Condition] = []
     try:
-        long = data.action == "evaluate_constant" and _long_sums(expr)
+        numbers = data.action == "evaluate_constant" and _only_numbers(expr)
+        try:
+            long = data.action == "evaluate_constant" and _long_sums(expr)
+        except LimitError:
+            if numbers and _is_long(expr):
+                return _as_decimal(data, expr, started)
+            raise
         result = explicit(expr) if long else _apply(data, expr, candidate, conditions)
+        if numbers and not long and isinstance(result, sp.Expr) and _only_numbers(result):
+            return _as_decimal(data, expr, started)
     except (InstanceError, LimitError) as exc:
         return _fail(data, Status.RESOURCE_LIMIT, "resource_limit", str(exc), started)
     except MinervaMathError as exc:
@@ -252,6 +380,8 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
         input_latex=to_latex(expr),
         result_latex=to_latex(result),
         result_text=to_text(result),
+        # a closed form that is a number but not a rational one, such as a sum of fifty square roots
+        decimal=None if result.is_Rational else constant_decimal(result),
         steps=[
             SumStep(
                 title=TITLES[data.action],
