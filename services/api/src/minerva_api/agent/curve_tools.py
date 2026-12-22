@@ -20,6 +20,7 @@ from minerva_engine.curve_motion import MAX_CURVES, argument_hint
 from pydantic import BaseModel, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
+from .arguments import ARGUMENT_REFUSED
 from .choice import delegation_active
 from .events import Card
 from .mathinput import SyntaxChoice, curve_syntax
@@ -179,7 +180,7 @@ class CurveMotionArgs(BaseModel):
                 extra += [str(k) for k in item if k not in CurveCandidate.model_fields]
         if extra:
             raise ValueError(
-                f"nothing was computed, because of an argument this tool does not have: {argument_hint(dict.fromkeys(extra))}"
+                f"nothing was computed, {ARGUMENT_REFUSED}: {argument_hint(dict.fromkeys(extra))}"
             )
         return data
 

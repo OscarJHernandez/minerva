@@ -297,6 +297,7 @@ def test_a_condition_the_tool_does_not_have_is_refused_by_name(
     out = execute("curve_motion", {"action": "time", **INCLINE, **extra}, ctx)
     assert out.status == "error" and said in out.for_model, out.for_model
     assert "nothing was computed" in out.for_model and not out.arguments_valid
+    assert "ignored" not in out.for_model  # the call was refused: nothing was ignored
 
 
 def test_an_unused_value_gives_no_time(ctx: ToolContext) -> None:

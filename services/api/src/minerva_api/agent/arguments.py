@@ -54,6 +54,8 @@ from .mathinput import MATH_FIELDS, MATH_LIST_FIELDS
 # Names a model uses for "the formula" in a tool whose formula field is called something else.
 FORMULA_ALIASES = ("expression", "expr", "formula", "input", "math", "integrand", "equation")
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+# How a tool's own validator says that it names every argument it does not have (`tools` then adds no line of its own).
+ARGUMENT_REFUSED = "because of an argument this tool does not have"
 
 
 def _unwrap(annotation: Any) -> Any:
