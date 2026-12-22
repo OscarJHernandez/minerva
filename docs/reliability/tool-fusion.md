@@ -92,15 +92,16 @@ are preserved at `c3d1bb0e`. Treat the refresh as a development diagnostic.
   mismatched votes and scores. The fit reads only development rows. The core audit cannot fit.
   Input and vote digests in the reports identify the run. Timings and complete answer quality
   should be measured with the agent harness before changing default selection.
-- Three tool descriptions have been reworded since the measurement. `sums` now says that a convergent
+- Four tool descriptions have been reworded since the measurement. `sums` now says that a convergent
   infinite series is evaluated, where it said that infinite sums are refused. `curve_motion` adds that
   corners, pieces, cusps and a vertical start are handled. `variation` says that it evaluates the integral
-  along paths the user gives, where that was left to the card's form. The scores and votes were not
+  along paths the user gives, where that was left to the card's form. `quantum_perturbation` names orders
+  up to 4, the checks of the user's own coefficients and the two-dimensional oscillator. The scores and votes were not
   repeated. The test restores the measured sentences before it compares the input digest, so any
   other change of a description still fails.
 - `perturbation_series`, `check_trajectory`, `spin_multiplets`, `finite_probability` and `solve_conditions` were registered after the measurement. `UNMEASURED` in
-  `scripts/bench_tool_discovery.py` names it, and the tests of the committed local-model reports leave its
-  description and its two prompts out until the next run.
+  `scripts/bench_tool_discovery.py` names them, and the tests of the committed local-model reports leave their
+  descriptions and prompts out until the next run.
 
 ## Reproduce
 

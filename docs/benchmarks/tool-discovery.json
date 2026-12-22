@@ -236,7 +236,7 @@
           ]
         }
       },
-      "mrr": 0.7207,
+      "mrr": 0.7206,
       "top1": {
         "hits": 30,
         "n": 48,
@@ -313,7 +313,7 @@
           ]
         }
       },
-      "mean_schemas": 16.531
+      "mean_schemas": 16.344
     },
     "rank_paired": {
       "exact_two_sided_p": 0.11846923828125,
@@ -395,7 +395,7 @@
           ]
         }
       },
-      "mean_schemas": 17.988
+      "mean_schemas": 17.841
     },
     "auto": {
       "abstained": null,
@@ -608,7 +608,7 @@
           ]
         }
       },
-      "mrr": 0.6306,
+      "mrr": 0.6304,
       "top1": {
         "hits": 42,
         "n": 82,
@@ -694,7 +694,7 @@
           ]
         }
       },
-      "mean_schemas": 15.451
+      "mean_schemas": 15.305
     },
     "rank_paired": {
       "exact_two_sided_p": 0.08715855330228806,
@@ -702,7 +702,7 @@
       "wins": 9
     }
   },
-  "inputs_sha256": "9ad7256a04bdee99fa3b64fa9fc9029328f0628fb9bf50e9829947bf5af22a23",
+  "inputs_sha256": "c9564897b209886944dcb020f7d06bd154353bddd81f61c1bcf977b5ba616e85",
   "paraphrases": {
     "abstention_paired": {
       "exact_two_sided_p": 1.0,
@@ -1676,7 +1676,7 @@
         "auto": false,
         "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 5
       },
       "approximation": {
         "augmented": false,
@@ -1725,7 +1725,7 @@
         "auto": false,
         "bm25_rank": 15,
         "lsa_only": false,
-        "lsa_rank": 41
+        "lsa_rank": 40
       },
       "check_trajectory": {
         "augmented": true,
@@ -1921,7 +1921,7 @@
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 12
+        "lsa_rank": 11
       },
       "information_theory": {
         "augmented": true,
@@ -1970,7 +1970,7 @@
         "auto": true,
         "bm25_rank": 34,
         "lsa_only": false,
-        "lsa_rank": 29
+        "lsa_rank": 30
       },
       "linear_gaussian": {
         "augmented": true,
@@ -2011,7 +2011,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 3,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 3
       },
       "neural_network": {
@@ -2215,7 +2215,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 13
+        "lsa_rank": 14
       },
       "tree_ensemble": {
         "augmented": true,
@@ -2236,7 +2236,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 35
+        "lsa_rank": 38
       },
       "wkb": {
         "augmented": true,
@@ -2558,7 +2558,7 @@
           ]
         }
       },
-      "mrr": 0.64,
+      "mrr": 0.6393,
       "top1": {
         "hits": 43,
         "n": 82,
@@ -2579,11 +2579,11 @@
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 40,
+        "hits": 39,
         "n": 82,
         "wilson95": [
-          0.3826,
-          0.5941
+          0.371,
+          0.5824
         ]
       },
       "domains": {
@@ -2820,11 +2820,11 @@
           ]
         },
         "statistics": {
-          "hits": 9,
+          "hits": 8,
           "n": 12,
           "wilson95": [
-            0.4677,
-            0.9111
+            0.3906,
+            0.8619
           ]
         },
         "statmech": {
@@ -2892,7 +2892,7 @@
           ]
         }
       },
-      "mean_schemas": 15.768
+      "mean_schemas": 15.622
     },
     "rank_paired": {
       "exact_two_sided_p": 1.0,
@@ -3881,7 +3881,7 @@
         "auto": true,
         "bm25_rank": 59,
         "lsa_only": false,
-        "lsa_rank": 24
+        "lsa_rank": 23
       },
       "bayesian_computation": {
         "augmented": true,
@@ -3916,7 +3916,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 5
+        "lsa_rank": 6
       },
       "check_inequality": {
         "augmented": true,
@@ -3951,7 +3951,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 9
+        "lsa_rank": 10
       },
       "complex_plane": {
         "augmented": true,
@@ -4049,7 +4049,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 2
+        "lsa_rank": 1
       },
       "finite_probability": {
         "augmented": true,
@@ -4168,7 +4168,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 22
+        "lsa_rank": 23
       },
       "linear_gaussian": {
         "augmented": true,
@@ -4217,7 +4217,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": true,
-        "lsa_rank": 5
+        "lsa_rank": 6
       },
       "nuclear_forces": {
         "augmented": true,
@@ -4252,7 +4252,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 26
+        "lsa_rank": 25
       },
       "pde": {
         "augmented": true,
@@ -4572,11 +4572,11 @@
           ]
         },
         "mechanics": {
-          "hits": 2,
+          "hits": 3,
           "n": 7,
           "wilson95": [
-            0.0822,
-            0.6411
+            0.1582,
+            0.7495
           ]
         },
         "ml": {
@@ -4756,13 +4756,13 @@
           ]
         }
       },
-      "mrr": 0.7707,
+      "mrr": 0.7759,
       "top1": {
-        "hits": 57,
+        "hits": 58,
         "n": 82,
         "wilson95": [
-          0.5886,
-          0.7842
+          0.6013,
+          0.7947
         ]
       },
       "top3": {
@@ -5093,8 +5093,8 @@
       "mean_schemas": 16.756
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.00738525390625,
-      "losses": 13,
+      "exact_two_sided_p": 0.012939453125,
+      "losses": 12,
       "wins": 2
     }
   }
