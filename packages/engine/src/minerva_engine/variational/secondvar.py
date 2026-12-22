@@ -27,9 +27,17 @@ from .models import End
 from .numerics import JetField, Numerics, Poly, ShiftedField
 from .quadrature import Integral, _legendre_rule, fd_table, integrate
 from .setup import Problem
-from .verify import Comparison, VariationCheck, action_value, perturbation, regular_numerics
+from .verify import (
+    Comparison,
+    VariationCheck,
+    action_value,
+    perturbation,
+    regular_numerics,
+    regular_path,
+)
 
 Pair = tuple[int, int]  # (function index, derivative order)
+REGULAR_QUADRATURE2 = mp.mpf("1e-19")  # divided by h^2 it must stay below the tolerance
 STEPS2 = (mp.mpf("5e-3"), mp.mpf("2.5e-3"), mp.mpf("1.25e-3"))
 
 
@@ -104,8 +112,7 @@ def check_second_variation(
 ) -> VariationCheck:
     """Second differences of the action against the claimed quadratic form (polynomial paths)."""
     num = regular_numerics(problem, seed)
-    jets = num.jets
-    path = num.field(num.random_path(2 * max(jets.orders) + 2))
+    path = regular_path(num, accuracy=REGULAR_QUADRATURE2)
     floor = mp.mpf("1e-12") * (1 + abs(action_value(num, path)[0]))
     result = VariationCheck("passed", seed=seed)
     verdicts: list[str] = []
@@ -122,6 +129,11 @@ def check_second_variation(
             return value
 
         table = fd_table(action, claimed, scale, STEPS2, order=2, noise=max(errors), floor=floor)
+        if (
+            table.verdict == "inconclusive"
+        ):  # the h^4 left over by the extrapolation may be too large
+            steps = [h / 4 for h in STEPS2]
+            table = fd_table(action, claimed, scale, steps, order=2, noise=max(errors), floor=floor)
         result.comparisons.append(
             Comparison("bubble" if n == 0 else "generic", None, claimed, scale, table, max(errors))
         )

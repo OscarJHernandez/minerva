@@ -138,14 +138,22 @@ class Numerics:
         return values
 
     def random_path(self, degree: int, scale: float = 0.8, offset: float = 0.0) -> Poly:
-        """A random polynomial path; `offset` shifts every function by a constant (default none)."""
+        """A random polynomial path; with an `offset` it is moved off zero (`moved`)."""
+        reach = max(abs(self.lower), abs(self.upper))
         coefficients = [
-            polypath.random_coefficients(self.rng, degree, scale) for _ in self.jets.names
+            polypath.random_coefficients(self.rng, degree, scale, reach) for _ in self.jets.names
         ]
-        if offset:
-            for c in coefficients:
-                c[0] += mp.mpf(offset)
-        return Poly(coefficients)
+        path = Poly(coefficients)
+        return self.moved(path, offset) if offset else path
+
+    def moved(self, path: Poly, offset: float) -> Poly:
+        """`path` with a constant added to every function: on the interval it stays at least |offset| off zero."""
+        points = [self.lower + (self.upper - self.lower) * n / 64 for n in range(65)]
+        out = []
+        for c in path.coefficients:
+            values = [polypath.evaluate(c, s) for s in points]
+            out.append([c[0] + offset - (min(values) if offset > 0 else max(values)), *c[1:]])
+        return Poly(out)
 
     def field(self, poly: Poly) -> PolyField:
         return PolyField(poly, self.depth)

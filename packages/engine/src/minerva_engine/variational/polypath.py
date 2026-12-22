@@ -45,8 +45,12 @@ def derivatives_table(c: Sequence[mp.mpf], depth: int) -> list[Coeffs]:
     return table
 
 
-def random_coefficients(rng: random.Random, degree: int, scale: float = 1.0) -> Coeffs:
-    return [mp.mpf(rng.uniform(-1, 1)) * scale / (1 + 0.5 * k) for k in range(degree + 1)]
+def random_coefficients(
+    rng: random.Random, degree: int, scale: float = 1.0, reach: mp.mpf | int = 1
+) -> Coeffs:
+    """`reach` is the largest |s| of the interval: beyond 2 the powers are scaled, so the path stays of size one."""
+    unit = max(mp.mpf(1), mp.mpf(reach) / 2)
+    return [mp.mpf(rng.uniform(-1, 1)) * scale / (1 + 0.5 * k) / unit**k for k in range(degree + 1)]
 
 
 def admissible(
@@ -64,7 +68,7 @@ def admissible(
     cannot be met at this degree.
     """
     rows = sorted(set(vanishing))
-    p0 = random_coefficients(rng, degree, scale)
+    p0 = random_coefficients(rng, degree, scale, max(abs(a), abs(b)))
     if not rows:
         return p0
     if len(rows) > degree:

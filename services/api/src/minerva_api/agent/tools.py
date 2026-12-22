@@ -787,7 +787,8 @@ class VariationArgs(BaseModel):
         "complete boundary form and the natural boundary conditions; second: the second variation as a "
         "quadratic form; first_integrals: quantities constant along every solution of the Euler-Lagrange "
         "equations (the Beltrami/energy integral when the integrand has no explicit dependence on the "
-        "variable, and momenta of cyclic functions), each checked along random paths; evaluate: the number S along the path(s) the USER gives in `paths` "
+        "variable, and momenta of cyclic functions), each checked along random paths; with `paths`, first and "
+        "first_integrals also say whether the USER's own path is stationary; evaluate: the number S along the path(s) the USER gives in `paths` "
         "(corners, pieces and integrable singular ends are handled; several paths are listed side by side), with "
         "their bounds and `values`. Verifying by finite differences and finding stationary paths are run by "
         "the USER from the card: you cannot run them.",
@@ -862,12 +863,12 @@ class VariationArgs(BaseModel):
     paths: list[VariationPathArg] = Field(
         default_factory=list,
         max_length=6,
-        description="evaluate only: the path or paths the USER gave, one entry each. Ask if none was given.",
+        description="evaluate, first, first_integrals: the path or paths the USER gave, one entry each. Ask if evaluate has none.",
     )
     values: dict[str, str | int | float] = Field(
         default_factory=dict,
         max_length=32,
-        description="evaluate only: the USER's numbers for the parameters of the integrand, bounds and paths, "
+        description="With `paths`: the USER's numbers for the parameters of the integrand, bounds and paths, "
         'e.g. {"m": 1, "A": "1/2"}. A missing one is refused by name: ask, never fill it in.',
     )
 
@@ -2843,6 +2844,9 @@ def _variation_known(report: Any) -> list[str]:
     return [k for k in known if k]
 
 
+_LABEL_STARTS = ("Assumed by the assistant", "Chosen by the assistant")  # said to the model apart
+
+
 def _variation_lines(report: Any) -> list[str]:
     lines: list[str] = []
     a = report.analysis
@@ -2877,6 +2881,8 @@ def _variation_lines(report: Any) -> list[str]:
             )
         lines.extend(f"  note: {n}" for n in f.notes)
         lines.append(f"  check: {f.checks.statement}")
+    if report.action in ("first", "first_integrals"):
+        lines.extend(f"- note: {n}" for n in report.notes if not n.startswith(_LABEL_STARTS))
     c = getattr(report, "constraints", None)
     if c is not None:
         lines.append(
@@ -2890,7 +2896,7 @@ def _variation_lines(report: Any) -> list[str]:
         )
     fi = getattr(report, "first_integrals", None)
     if fi is not None:
-        if not fi:
+        if not fi and not any("identically zero" in n for n in report.notes):
             lines.append(
                 "- first integrals: none of the two kinds searched (the energy/Beltrami integral of an integrand "
                 "without explicit dependence on the variable, the momentum of a function absent from the "

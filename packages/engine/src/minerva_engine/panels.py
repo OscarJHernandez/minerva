@@ -38,6 +38,10 @@ SLACK = 64.0  # M * width allowed, relative to the integral of |f|
 FLOOR = 2.0**-60  # panels next to a singular end stop here, relative to the interval
 ALMOST = 2.0**-20  # ... or here, where a difference has lost all its digits
 MAX_EVALUATIONS = 12000
+FIRST_TRY = (
+    1500  # evaluations before the expression is rewritten without its removable cancellations
+)
+MAX_REWRITE = 300  # operations of an expression that is rewritten
 FEW = 1 / 16  # panels no narrower than this are left to the callers' own rules
 SAME_POWER = 0.15  # neighbouring slopes of log|f| that count as one power of the distance
 
@@ -299,8 +303,7 @@ def panels(
     Raises `Unresolved` where the integrand is singular or undefined inside the interval, or has too much structure.
     """
     try:
-        ball = _Enclosure(expr, p)
-        found = _halved(ball, lower, upper, tick, most)
+        found = _resolved(expr, p, lower, upper, tick, most)
     except _NoRule:
         return None
     first, last = _one_power(found), _one_power(_mirrored(found))
@@ -310,6 +313,37 @@ def panels(
     if all(b - a >= FEW for a, b in itertools.pairwise(ends)):
         return []
     return [_at(lower, upper, c) for c in cuts]
+
+
+def _resolved(
+    expr: sp.Expr, p: sp.Symbol, lower: Any, upper: Any, tick: Callable[[], None] | None, most: int
+) -> list[_Panel]:
+    """The panels of `expr`, or of the same function with its common factors cancelled.
+
+    A difference of two terms that are both singular at an end (the slope of `acos(1 - y) - sqrt(2y - y^2)`) makes
+    every enclosure near it wide; the cancelled form has the same values and none of that width.
+    """
+    ball = _Enclosure(expr, p)
+    try:
+        return _halved(ball, lower, upper, tick, min(most, FIRST_TRY))
+    except Unresolved:
+        if most <= FIRST_TRY:
+            raise
+    if sp.count_ops(expr) <= MAX_REWRITE:
+        shorter = _cancelled(expr, p)
+        if shorter != expr:
+            try:
+                return _halved(_Enclosure(shorter, p), lower, upper, tick, most)
+            except (Unresolved, _NoRule):
+                pass
+    return _halved(ball, lower, upper, tick, most)
+
+
+def _cancelled(e: sp.Expr, p: sp.Symbol) -> sp.Expr:
+    if not e.args or not e.has(p):
+        return e
+    e = e.func(*[_cancelled(a, p) for a in e.args])
+    return sp.factor(e) if isinstance(e, sp.Add | sp.Mul) else e
 
 
 def _at(lower: Any, upper: Any, s: Fraction) -> Any:

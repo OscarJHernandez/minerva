@@ -130,7 +130,8 @@ class VariationInput(FunctionalInput):
     action: Action = "analyze"
     integral_constraints: list[IntegralConstraint] = Field(default_factory=list, max_length=3)
     pointwise_constraints: list[PointwiseConstraint] = Field(default_factory=list, max_length=3)
-    # Numerical actions (evaluate, verify, solve, second) only; the model must ask the user for these.
+    # Numerical actions (evaluate, verify, solve, second), and `first` / `first_integrals` to test the user's own
+    # paths against the derived equations; the model must ask the user for these.
     values: dict[str, str] = Field(default_factory=dict, max_length=32)
     definitions: dict[str, str] = Field(default_factory=dict, max_length=8)
     paths: list[TrialPath] = Field(default_factory=list, max_length=6)
@@ -504,6 +505,38 @@ class FirstIntegral(BaseModel):
     )
 
 
+ALONG_STATEMENT = (
+    "Paths tested numerically at sampled points. Stationary means that the Euler-Lagrange equations hold along the "
+    "path given, for variations that vanish at its ends; it does not say minimum, maximum or unique."
+)
+AlongVerdict = Literal["stationary", "not_stationary", "undecided"]
+
+
+class AlongQuantity(BaseModel):
+    """An Euler-Lagrange residual or a first integral, evaluated along one path of the user."""
+
+    kind: Literal["euler_lagrange", "first_integral"]
+    name: str  # the function of an equation; H or the momentum of a function
+    verdict: Literal["zero", "not_zero", "constant", "not_constant", "undecided"]
+    relative_size: (
+        float  # largest residual, or the spread of the quantity, against the size of its terms
+    )
+    smallest: str | None = None  # of a first integral, over the sampled points
+    largest: str | None = None
+    symbolic_zero: bool = False  # the symbolic leg, reported apart
+
+
+class PathAlong(BaseModel):
+    """One path of the user against the Euler-Lagrange equations. It never contains another path."""
+
+    label: str
+    verdict: AlongVerdict
+    reason: str = ""
+    points: int = 0
+    quantities: list[AlongQuantity] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
 class ConstraintEcho(BaseModel):
     kind: Literal["integral", "pointwise"]
     multiplier: str
@@ -529,6 +562,7 @@ class VariationReport(BaseModel):
     message: str = ""
     reason: str | None = None  # closed code for a refusal (e.g. multiplier_name_clash)
     first_integrals: list[FirstIntegral] | None = None  # None: not asked; []: none of the two kinds
+    along: list[PathAlong] | None = None  # `first`, `first_integrals`: the user's paths tested
     constraints: ConstraintsReport | None = None
     action: Action = "analyze"
     # The integrand as Minerva read it, on every status once the input was read: a misreading is then

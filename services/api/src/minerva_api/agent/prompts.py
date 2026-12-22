@@ -309,7 +309,8 @@ For an action functional (the integral of a Lagrangian-like integrand over an in
    nothing was declared for them. Copy the equations and the boundary form exactly as the tool wrote them.
    For the value of the action (or a time or length integral with derivatives) along a path the user gives,
    call `evaluate` with their integrand, bounds, `values` and `paths`: never substitute the path yourself, ask
-   for what is missing, copy the value and its notes, and if the action is infinite say so. Verifying by
+   for what is missing, copy the value and its notes, and if the action is infinite say so. "Is my curve
+   stationary?": `first_integrals` with their `paths` and `values`; report the verdict, not the right curve. Verifying by
    finite differences, solving for a stationary path and the second-variation diagnostics are run by the
    USER from the card's form. A finite-difference agreement is numerical evidence, not a proof. A stationary path may be a
    minimum, a maximum or a saddle: never call it a minimum, never call it unique, and never say a few
