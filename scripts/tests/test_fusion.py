@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # a local Qwen3 4B, so a reworded sentence is listed here, in `docs/reliability/tool-fusion.md` too, until the next run.
 # Every other difference between the catalog and the measured inputs still fails the digest below.
 REWORDED_SINCE = {
+    "energy and normalized state through second order or order=3 or 4 (a degenerate one is refused: use "
+    "degenerate). action=degenerate (matrix only): first-order splitting and the good states, or order=2 to 4. "
+    "action=terms: one `order` laid out as its sum over intermediate states (`component` for a state coefficient). "
+    "`claims` checks the USER's own coefficients without showing the right ones. ": "energy and normalized state "
+    "through second order or order=3 (a degenerate one is refused: use "
+    "degenerate). action=degenerate (matrix only): first-order splitting and the good states. ",
     r"\sum {n=1}^{\infty} is evaluated if it converges.": "infinite sums are refused.",
     " Curves with corners or pieces (|u|, min, max, cases), cusps and a vertical start are handled.": "",
     "action=evaluate gives the value of the integral along explicit paths the USER plugs in (smooth, "
