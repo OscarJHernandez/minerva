@@ -2969,6 +2969,44 @@ def run_lie_algebra(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_small_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    """spin_multiplets, finite_probability and solve_conditions: the request is the spec without its
+    bookkeeping keys."""
+    del kb
+    from minerva_engine.finite_probability import FiniteProbabilityInput
+    from minerva_engine.solve_conditions import SolveConditionsInput
+    from minerva_engine.spin_multiplets import SpinMultipletsInput
+
+    op = spec["op"]
+    model, run = {
+        "spin_multiplets": (SpinMultipletsInput, engine.spin_multiplets),
+        "finite_probability": (FiniteProbabilityInput, engine.finite_probability),
+        "solve_conditions": (SolveConditionsInput, engine.solve_conditions),
+    }[op]
+    fields = {k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    r = run(model(**fields))
+    inputs = [
+        {"label": op, "source": "; ".join(f"{k}={v}" for k, v in fields.items()), "syntax": "text"}
+    ]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        outputs.append({"label": "Result", "text": r.message})
+        outputs += [
+            {
+                "label": row.label,
+                "text": f"{row.latex}" + (f" ({row.condition})" if row.condition else ""),
+            }
+            for row in r.rows[:3]
+        ]
+        checks += [c if isinstance(c, str) else c.name for c in r.checks]
+        notes += r.conditions
+    else:
+        notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = ComplexPlaneInput.model_validate(
@@ -3173,6 +3211,9 @@ RUNNERS = {
     "galois": run_galois,
     "groups": run_groups,
     "lie_algebra": run_lie_algebra,
+    "spin_multiplets": run_small_tool,
+    "finite_probability": run_small_tool,
+    "solve_conditions": run_small_tool,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
