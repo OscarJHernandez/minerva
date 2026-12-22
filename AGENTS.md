@@ -1783,7 +1783,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   "assumed by the assistant" on the card and in the tool text; a label, never a refusal). Every other number and every other
   numerical action runs from the card form through the direct route (`ToolContext.numeric`). `evaluate` splits a path at its
   corners and singular points (`pathvalue.py`) and shows a value only if two quadratures with different panels and a
-  different change of variables at a singular end agree; a jump of the path, or of `x'` under an `x''`, is refused, an
+  different change of variables at a singular end agree; a jump of a function the integrand differentiates, or of `x'` under an `x''`, is refused (the momentum in `p x' - H` may jump: piece by piece, with a note), a path without a value is named and left out while the others keep theirs, an
   action is called infinite only on measured growth, no principal value is taken, and an undecided end has no value. Do not
   loosen `INTEGRABLE`, `DIVERGENT` or `AGREE_REL`; wrong twins (1e-6 in a rule or a derivative, a missed corner) are in
   `test_variational_paths.py`. Panels for `evaluate` and `curve_motion` are chosen from Arb

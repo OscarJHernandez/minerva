@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..geometry.models import FunctionDecl
 from ..models import SYMBOL_DECLARATIONS, SYMBOL_NAME_MAX, Status, Verification
+from ..notation.names import clean_name
 
 Action = Literal["analyze", "first", "evaluate", "verify", "solve", "second", "first_integrals"]
 End = Literal["lower", "upper"]
@@ -91,6 +92,15 @@ class TrialPath(BaseModel):
     label: str | None = Field(default=None, max_length=40)
     analytic: dict[str, str] = Field(default_factory=dict)
     sampled: dict[str, SampledFunction] = Field(default_factory=dict)
+
+    @field_validator("analytic")
+    @classmethod
+    def _names_as_declared(cls, given: dict[str, str]) -> dict[str, str]:
+        """`\\varphi` as a key is the function `phi` that the integrand reads."""
+        out = {clean_name(key): text for key, text in given.items()}
+        if len(out) != len(given):
+            raise ValueError("a path gives one function twice, spelt differently: give it once")
+        return out
 
 
 class Sweep(BaseModel):

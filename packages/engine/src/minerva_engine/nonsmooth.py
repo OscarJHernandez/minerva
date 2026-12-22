@@ -14,7 +14,7 @@ first point where the path is not continuous. The caller compares the pieces wit
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -328,14 +328,21 @@ def limit_at(expr: sp.Expr, p: sp.Symbol, at: sp.Expr, inside: sp.Expr) -> Any:
 
 
 def jumps(
-    pieces: Sequence[Piece], p: sp.Symbol, *, between_limits: bool = False
+    pieces: Sequence[Piece],
+    p: sp.Symbol,
+    *,
+    between_limits: bool = False,
+    of: Collection[int] | None = None,
 ) -> tuple[sp.Expr, int, Any, Any] | None:
     """The first break where the path jumps: (where, which expression, value before, value after).
 
     A side without a finite limit is None and counts as a jump, unless only jumps `between_limits` are asked for.
+    `of` names the expressions looked at (all of them when it is not given).
     """
     for left, right in itertools.pairwise(pieces):
         for k, (e, g) in enumerate(zip(left.exprs, right.exprs, strict=True)):
+            if of is not None and k not in of:
+                continue
             a = limit_at(e, p, left.upper, left.lower)
             b = limit_at(g, p, right.lower, right.upper)
             if between_limits and (a is None or b is None):

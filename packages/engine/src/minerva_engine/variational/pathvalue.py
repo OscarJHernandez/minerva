@@ -2,7 +2,7 @@
 
 `action.evaluate` integrates a smooth path with a finite integrand directly. Everything else comes here: a path
 with corners (`|t - 1/3|`, `min`, `Piecewise`) is split at them, a corner that the integrand cannot take (a jump of
-the path, or of `x'` when the integrand has `x''`) is refused with its position, an end where the integrand is
+a function it differentiates, or of `x'` when the integrand has `x''`) is refused with its position, an end where the integrand is
 infinite is classified from its values at decreasing distances, and a fast oscillation is resolved by halving panels.
 
 Two routes that differ in rule, in panels and in the change of variables at a singular end must agree. "The action
@@ -84,7 +84,9 @@ def path_action(
             "the path could not be split into smooth pieces that agree with it as written"
         )
     notes: list[str] = []
-    jump = ns.jumps(pieces, t, between_limits=True)
+    # the momentum in p x' - H may jump: the integrand has no derivative of it, so no delta function appears
+    moving = [k for k, order in enumerate(orders) if order > 0]
+    jump = ns.jumps(pieces, t, between_limits=True, of=moving)
     if jump is not None:
         where, k, before, after = jump
         raise UnsupportedInput(
@@ -208,6 +210,7 @@ def _corners(
 ) -> None:
     """Refuse a jump of a derivative the integrand differentiates again; note the corners that are allowed."""
     corners: dict[str, list[str]] = {}
+    jumps: dict[str, list[str]] = {}
     for n, (left, right) in enumerate(pairwise(pieces)):
         for i, name in enumerate(names):
             ends = (left.upper, left.lower), (right.lower, right.upper)
@@ -216,6 +219,10 @@ def _corners(
                 for j, (at, inside) in enumerate(ends)
             ):
                 notes.append(f"{name} has no finite value at {t} = {ns.shown(left.upper)}.")
+                continue
+            if orders[i] == 0:
+                if ns.jumps((left, right), t, of=(i,)) is not None:
+                    jumps.setdefault(name, []).append(ns.shown(left.upper))
                 continue
             for k in range(1, orders[i]):
                 u, v = tables[n][i][k], tables[n + 1][i][k]
@@ -235,11 +242,20 @@ def _corners(
             y1 = ns.limit_at(tables[n + 1][i][1], t, right.lower, right.upper)
             if x1 is None or y1 is None or abs(x1 - y1) > mp.mpf("1e-15") * (1 + abs(x1)):
                 corners.setdefault(name, []).append(ns.shown(left.upper))
+    for name, places in jumps.items():
+        notes.append(
+            f"{name} jumps at {t} = {_listed(places)}: the integrand has no derivative of {name}, so the "
+            "integral is taken piece by piece between jumps."
+        )
     for name, places in corners.items():
-        shown = ", ".join(places[:6]) + (", ..." if len(places) > 6 else "")
+        shown = _listed(places)
         notes.append(
             f"{name} has a corner at {t} = {shown}: the integral is taken piece by piece between corners."
         )
+
+
+def _listed(places: Sequence[str]) -> str:
+    return ", ".join(places[:6]) + (", ..." if len(places) > 6 else "")
 
 
 def _prime(name: str, k: int) -> str:

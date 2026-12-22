@@ -258,6 +258,18 @@ def test_the_phase_space_action_is_that_of_the_lagrangian() -> None:
     assert a == pytest.approx(b, abs=1e-13) and a == pytest.approx(-math.sin(4), abs=1e-13)
 
 
+def test_the_phase_space_action_with_a_momentum_that_jumps() -> None:
+    step = r"\begin{cases} -1 & t<0 \\ 1 & t\ge 0 \end{cases}"
+    r = check(path("|t|", step), hamiltonian=r"\frac{p^2}{2}", momenta=["p"], lower="-1", upper="1")
+    latex = row(r, "The path: action at the given numbers").latex
+    assert number(latex, r",dt") == pytest.approx(1, abs=1e-12)
+    assert "the momentum of x jumps" in r.message  # an action, and still no motion
+    late = r"\begin{cases} 0 & t<1 \\ 2 & t\ge 1 \end{cases}"
+    r = check(path("0", late), hamiltonian=r"\frac{p^2}{2}", momenta=["p"], lower="0", upper="2")
+    latex = row(r, "The path: action at the given numbers").latex
+    assert number(latex, r",dt") == pytest.approx(-2, abs=1e-12)
+
+
 def test_past_the_conjugate_time_another_path_has_less_action_than_the_motion() -> None:
     # x = 0 solves x'' = -x; sin(pi t/4) has the same ends and S = (pi^2 - 16)/16 < 0 (T = 4 > pi)
     r = check(

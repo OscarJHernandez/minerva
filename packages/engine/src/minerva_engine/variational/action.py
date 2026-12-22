@@ -14,7 +14,7 @@ from typing import Any
 import mpmath as mp
 import sympy as sp
 
-from ..errors import LimitError, ParseError, UnsupportedInput
+from ..errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from ..models import Status
 from ..nonsmooth import is_nonsmooth
 from .models import (
@@ -212,6 +212,7 @@ def evaluate(problem: Problem, data: VariationInput, deadline: float) -> Variati
     notes: list[str] = []
     undecided: list[str] = []
     infinite: list[str] = []
+    refused: list[MinervaMathError] = []
     for path, exprs, label, sweep in runs:
         half = None
         prefix = f"{label}: " if len(runs) > 1 else ""
@@ -238,8 +239,9 @@ def evaluate(problem: Problem, data: VariationInput, deadline: float) -> Variati
         except NoValue as exc:
             undecided.append(prefix + str(exc))
             continue
-        except UnsupportedInput as exc:
-            raise type(exc)(prefix + str(exc)) from None
+        except (UnsupportedInput, LimitError) as exc:
+            refused.append(type(exc)(prefix + str(exc)))
+            continue
         if run.integral.error > AGREE_REL * max(1, abs(run.integral.value)):
             undecided.append(prefix + "the independent quadrature rules did not agree")
             continue
@@ -258,17 +260,15 @@ def evaluate(problem: Problem, data: VariationInput, deadline: float) -> Variati
                 half_data_difference=half,
             )
         )
-    if undecided:
-        return VariationReport(
-            status=Status.NOT_VERIFIED,
-            action="evaluate",
-            message="No action value is shown: " + "; ".join(undecided) + ".",
-        )
+    without = [f"{str(e).rstrip('.')}." for e in (*undecided, *refused)] + infinite
     if not trials:
+        if refused and len(refused) == len(runs):
+            raise type(refused[0])("; ".join(map(str, refused))) from None
+        shown = "No action value is shown: " if undecided else ""
         return VariationReport(
-            status=Status.NOT_VERIFIED, action="evaluate", message=" ".join(infinite)
+            status=Status.NOT_VERIFIED, action="evaluate", message=shown + " ".join(without)
         )
-    notes += [f"{text} It has no value and is not in the comparison." for text in infinite]
+    notes += [f"{text} It has no value and is not in the comparison." for text in without]
     ordering = None
     if len(trials) >= 2 and all(abs(mp.im(v)) < mp.mpf("1e-20") for v in totals):
         order = sorted(range(len(trials)), key=lambda n: mp.re(totals[n]))
@@ -296,7 +296,9 @@ def evaluate(problem: Problem, data: VariationInput, deadline: float) -> Variati
             ordering=ordering,
             notes=notes,
         ),
-        message="Action evaluated by two independent quadrature rules.",
+        message="Action evaluated "
+        + (f"for {len(trials)} of {len(runs)} paths " if without else "")
+        + "by two independent quadrature rules.",
         diagnostics=Diagnostics(stages=len(trials)),
     )
 

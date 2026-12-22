@@ -180,6 +180,72 @@ def test_paths_side_by_side_and_an_infinite_one_left_out() -> None:
     assert "not claimed to be a minimum" in r.evaluation.statement
 
 
+def test_a_path_without_a_value_does_not_hide_the_others() -> None:
+    r = run("-sqrt(1-x_dot**2)", {"x": "t/2"}, {"x": "2*t"}, {"x": "0"})
+    assert r.status is Status.OK
+    assert [t.label for t in r.evaluation.trials] == ["path 1", "path 3"]
+    assert float(r.evaluation.trials[0].action) == pytest.approx(-(3**0.5) / 2, abs=1e-12)
+    assert r.message.startswith("Action evaluated for 2 of 3 paths")
+    note = next(n for n in r.evaluation.notes if n.startswith("path 2: "))
+    assert "not real along this path" in note and "not in the comparison" in note
+
+
+def test_when_no_path_has_a_value_every_reason_is_said() -> None:
+    r = run("-sqrt(1-x_dot**2)", {"x": "3*t"}, {"x": "2*t"})
+    assert r.status is Status.UNSUPPORTED and r.evaluation is None
+    assert "path 1: " in r.message and "path 2: " in r.message
+    # one refused and one infinite: neither is a value
+    r = run("1/x", {"x": "0"}, {"x": "t"})
+    assert r.status is Status.NOT_VERIFIED and r.evaluation is None
+    assert "path 1: " in r.message and "path 2: The action is infinite" in r.message
+
+
+STEP = "Piecewise((-1, t<0), (1, True))"
+PHASE = "p*q_dot - p**2/2"
+
+
+def test_the_momentum_of_a_phase_space_action_may_jump() -> None:
+    r = run(PHASE, {"q": "abs(t)", "p": STEP}, functions=["q", "p"], lower="-1")
+    assert r.status is Status.OK, r.message
+    assert float(r.evaluation.trials[0].action) == pytest.approx(1, abs=1e-12)
+    assert any("p jumps at t = 0" in n for n in r.evaluation.notes)
+    assert not any("p has a corner" in n for n in r.evaluation.notes)
+
+
+@pytest.mark.parametrize(
+    ("integrand", "path"),
+    [
+        (PHASE, {"q": STEP, "p": "1"}),  # the function that is differentiated
+        (PHASE, {"q": "Piecewise((0, t<1/2), (1, True))", "p": STEP}),  # after a harmless jump of p
+        ("-q*p_dot - p**2/2", {"q": "abs(t)", "p": STEP}),  # the same action by parts
+    ],
+)
+def test_a_jump_of_a_differentiated_function_is_still_refused(
+    integrand: str, path: dict[str, str]
+) -> None:
+    r = run(integrand, path, functions=["q", "p"], lower="-1")
+    assert r.status is Status.UNSUPPORTED
+    assert "jumps at t = " in r.message and "not continuous" in r.message
+
+
+def test_scientific_notation_in_values_and_bounds() -> None:
+    r = run(
+        r"\frac{m}{2}\dot x^2", {"x": "2 t"}, values={"m": "1e-3"}, upper="1e-3", format="latex"
+    )
+    assert float(r.evaluation.trials[0].action) == pytest.approx(2e-6, rel=1e-9)
+
+
+def test_a_path_key_is_the_name_the_integrand_reads() -> None:
+    integrand = r"\frac{1}{2}(\dot r^2 + r^2\dot\varphi^2)"
+    path = {"r": "2", r"\varphi": "3 t"}
+    r = run(integrand, path, functions=["r", "phi"], format="latex")
+    assert r.status is Status.OK, r.message
+    assert float(r.evaluation.trials[0].action) == pytest.approx(18)
+    twice = {"r": "2", r"\varphi": "3 t", "phi": "t"}
+    with pytest.raises(ValueError, match="twice"):
+        run(integrand, twice, functions=["r", "phi"], format="latex")
+
+
 def test_an_infinite_slope_at_an_end_never_meets_a_condition_on_it() -> None:
     slope = {"function": "x", "end": "lower", "order": 1, "kind": "fixed", "value": "0"}
     r = run("x_ddot*0 + x_dot", {"x": "t**(1/3)"}, conditions=[slope])
