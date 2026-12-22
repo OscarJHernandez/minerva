@@ -71,6 +71,8 @@ $$
 
 For a second example involving a singularity, [derive the divergence of a Gaussian radial field](docs/capabilities.md#divergence-of-a-gaussian-radial-field-with-a-point-source). Minerva checks the ordinary derivative for $r>0$ and uses the flux through a shrinking sphere to recover the point source at the origin.
 
+You can also bring your own attempt. Give Minerva a path $x(t)$ and it puts it into your [Lagrangian or Hamiltonian](docs/trajectories.md), times a bead along [the curve you propose](docs/capabilities.md#motion-from-rest-along-a-proposed-curve), or tells you the first order at which your [perturbation series](docs/ode.md) stops solving the equation. It says what fails and leaves the correction to you.
+
 [Browse all worked examples →](docs/capabilities.md)
 
 ## How it works
@@ -110,7 +112,7 @@ $$
 \frac{x^2-1}{x-1}=\frac{(x-1)(x+1)}{x-1}=x+1,\quad x\ne 1.
 $$
 
-The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*.
+The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*. With a thinking model on your own Ollama host, the draft goes back to the model once with what the checks found before you see it.
 
 ### Which search methods are enabled?
 
