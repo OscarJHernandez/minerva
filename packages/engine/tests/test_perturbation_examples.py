@@ -14,6 +14,7 @@ from minerva_engine.models import Status
 from minerva_engine.quantum import degenerate, delta_well, order_terms, perturbation, well_states
 from minerva_engine.quantum.finite_coupling import rayleigh_agrees
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput, quantum_perturbation
+from pydantic import ValidationError
 
 R = sp.Rational
 G = sp.Symbol("g", positive=True)
@@ -391,7 +392,14 @@ def test_claims_for_degenerate_branches_and_units():
     assert verdicts({"E2": "5/12, -1/12"}, **ROTOR_INPUT)[0] == ["agrees"]
     assert verdicts({"E2": "5/12, 5/12"}, **ROTOR_INPUT)[0] == ["differs"]
     free = {k: v for k, v in oscillator("x^4").items() if k != "values"}
-    assert verdicts({"E2": "-21/8"}, **free)[0] == ["not compared"]
+    # Without a value for hbar an hbar-free number is compared at hbar = 1, which the verdict says.
+    found, report = verdicts({"E2": "-21/8"}, **free)
+    assert found == ["agrees"] and "hbar = 1" in (report.rows[0].condition or "")
+    found, report = verdicts({"E2": "-21/8*(1+1/10^6)", "E1": "1"}, **free)
+    assert found == ["differs"] * 2 and "`values`" in (report.rows[0].condition or "")
+    assert "21 \\hbar" not in report.model_dump_json()
+    assert verdicts({"E2": "-21/8*hbar^3"}, **free)[0] == ["agrees"]
+    assert verdicts({"E2": "-21/8*hbar^2"}, **free)[0] == ["differs"]
     assert run(**ROTOR_INPUT, claims={"c2_1": "1"}).status == Status.UNSUPPORTED
 
 
@@ -411,7 +419,94 @@ def test_refusals(changes):
     assert report.status in (Status.UNSUPPORTED, Status.PARSE_ERROR) and not report.rows
 
 
+# ---------------------------------------------------------------------------------------------- how it is written
+
+
+@pytest.mark.parametrize(
+    "potential",
+    [
+        "(a + a^dagger)^4",
+        r"(a + a^\dagger)^4",
+        r"(a + a^{\dagger})^{4}",
+        r"(a + a^(\dagger))^4",
+        "(a + a^†)^4",
+        "(a + a^{†})^4",
+        r"(\hat{a} + \hat{a}^\dagger)^4",
+        "(a_1 + a_1^dagger)^4",
+        r"4\hat{x}^4",
+        r"\frac{8 x^{4}}{2}",
+    ],
+)
+def test_spellings_of_the_ladder_operators(potential):
+    # x = (a + a^dagger)/sqrt(2) here, so every one of these is 4 x^4.
+    assert energies(outcome(**oscillator(potential) | {"order": 2}), 2) == [3, -42]
+
+
+def test_an_oscillator_has_one_mode():
+    report = run(**oscillator("a_2 + a_2^dagger"))
+    assert report.status == Status.UNSUPPORTED and "one mode" in report.message
+
+
+def test_a_command_stays_apart_from_the_next_letter():
+    found = energies(outcome(**oscillator(r"\hbar\omega x^4", scalars=["omega"])), 2)
+    want = energies(outcome(**oscillator("w*x^4", scalars=["w"])), 2)
+    assert [str(e).replace("omega", "w") for e in found] == [str(e) for e in want]
+
+
+@pytest.mark.parametrize(
+    ("potential", "words"),
+    [
+        ("N^2", "a^dagger a"),
+        ("a + adag", "a^dagger"),
+        (r"\lambda x^4", "send V alone"),
+        ("lambda*x^4", "send V alone"),
+    ],
+)
+def test_a_refused_spelling_names_the_readable_one(potential, words):
+    report = run(**oscillator(potential))
+    assert report.status in (Status.UNSUPPORTED, Status.PARSE_ERROR) and not report.rows
+    assert words in report.message
+
+
+def test_a_level_outside_the_matrix_names_its_size():
+    for level in (3, 40):
+        report = run(**matrix([0, 1], [[0, 1], [1, 0]], level=level))
+        assert report.status == Status.PARSE_ERROR and "from 1 to 2" in report.message
+
+
+def test_names_and_orders_of_the_call():
+    base = matrix(["0", "ω"], [["0", "g"], ["g", "0"]], scalars=["g", r"\omega"])
+    assert verdicts({"E2": "-g^2/omega"}, **base)[0] == ["agrees"]
+    with pytest.raises(ValidationError, match="orders 1 to 4"):
+        QuantumPerturbationInput(**base, claims={"E5": "1"})
+    report = run(**matrix(["0", r"\frac{1}{2}"], [["0", "1"], ["1", "0"]]))
+    assert report.status == Status.PARSE_ERROR and "format" not in report.message
+
+
 # ---------------------------------------------------------------------------------------------- wrong twins
+
+
+def banded(size, spacing, coupling):
+    h0 = [f"{i}*({spacing})" for i in range(size)]
+    v = [[coupling if 0 < abs(i - j) <= 2 else "0" for j in range(size)] for i in range(size)]
+    return matrix(h0, v, level=3, order=4)
+
+
+@pytest.mark.parametrize("size", [6, 8])
+@pytest.mark.parametrize("numbers", [("D", "g"), ("3/2", "7/5")])
+def test_components_that_cancel_exactly_are_not_round_off_failures(size, numbers):
+    names = [n for n in numbers if n.isalpha()]
+    report = run(**banded(size, *numbers), scalars=names)
+    assert report.status == Status.OK, [c.name for c in report.checks if not c.passed]
+
+
+@pytest.mark.parametrize("order", [1, 2, 3, 4])
+def test_the_same_components_with_a_small_error_are_rejected(monkeypatch, order):
+    monkeypatch.setattr(perturbation, "level_series", _twin(_scale_state(order, 2, NEAR)))
+    report = run(**banded(6, "3/2", "7/5"))
+    assert report.status == Status.NOT_VERIFIED and not report.rows
+    failed = [c.name for c in report.checks if not c.passed]
+    assert any(f"order {order} Schroedinger equation, unit norm" in name for name in failed)
 
 
 def _twin(change):

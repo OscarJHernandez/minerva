@@ -107,10 +107,10 @@ Units are $\hbar=m=\omega=L=1$ unless a symbol is shown; the coupling is the coe
 | 3 by 3, and 4 by 4 with two close pairs, every level | exact rationals | characteristic polynomial solved as a power series |
 | Oscillator, $V=cx$, ground state | $0,\ -c^2/2,\ 0,\ 0$ | completed square; states from the coherent state |
 | Oscillator, $V=x^2/2$, ground state | $1/4,\ -1/16,\ 1/32,\ -5/256$ | $\tfrac12\sqrt{1+\lambda}$; states from the squeezed vacuum |
-| Oscillator, $V=x^3$, $n=0$ | $0,\ -11/8,\ 0,\ -465/32$ | Schrödinger equation in $x$ solved with polynomials; $E^{(2)}=-(30n^2+30n+11)/8$, Landau and Lifshitz, Quantum Mechanics, §38 |
+| Oscillator, $V=x^3$, $n=0$ | $0,\ -11/8,\ 0,\ -465/32$ | Schrödinger equation in $x$ solved with polynomials; $E^{(2)}=-(30n^2+30n+11)/8$ and the first order of $x^4$ below: Landau and Lifshitz, Quantum Mechanics, §38 |
 | Oscillator, $V=x^3$, $n=1$ | $0,\ -71/8,\ 0,\ -5625/32$ | the same |
-| Oscillator, $V=x^4$, $n=0$ | $3/4,\ -21/8,\ 333/16,\ -30885/128$ | the same; Bender and Wu, Phys. Rev. 184, 1231 (1969) |
-| Oscillator, $V=x^4$, $n=1$ | $15/4,\ -165/8,\ 3915/16,\ -520485/128$ | the same polynomial method |
+| Oscillator, $V=x^4$, $n=0$ | $3/4,\ -21/8,\ 333/16,\ -30885/128$ | the same polynomial method; orders beyond the first: Bender and Wu, Phys. Rev. 184, 1231 (1969) |
+| Oscillator, $V=x^4$, $n=1$ | $15/4,\ -165/8,\ 3915/16,\ -520485/128$ | the same |
 | Box $[0,1]$, $V=x$, $n=1$ | $1/2,\ -0.00219452292,\ 0,\ 1.77680886\cdot10^{-7}$ | exact levels from Airy functions (60 digits); $E^{(2)}=(\pi^2-15)/(24\pi^4)$ |
 | Box, $V=\delta(x-1/2)$, $n=1$ | $2,\ -2/\pi^2$, and closed forms | exact levels of $\tan(k/2)=-k/g$ |
 | Rotor $m^2$, $V=\cos\varphi$, $m=\pm1$ | $0,\ (-1/12,\ 5/12),\ 0,\ (5/3456,\ -763/3456)$ | Mathieu characteristic values, DLMF §28.6 |
