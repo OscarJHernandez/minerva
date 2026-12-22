@@ -10,7 +10,8 @@ Conventions (documented in docs/architecture.md):
   `\\imaginaryI` / `\\mathrm{i}` for the constants. `\\pi` is pi.
 * `\\sin x` takes a single factor (with an optional power) as its argument; a bare numeric
   argument such as `\\sin 2x` is rejected as ambiguous, use parentheses. So is any argument without brackets that a
-  symbol or a number follows (`\\cos\\omega t`, `\\sin k x`, also with `\\,` between): cos(\\omega t) and
+  symbol, a number or one symbol in brackets follows (`\\cos\\omega t`, `\\cos\\omega (t)`, `\\sin k x`, also with
+  `\\,` between): cos(\\omega t) and
   cos(\\omega) t are both written so. A function name, a letter with an accent (`\\dot`, `\\hat`), a power of e, a
   differential, a bracket, a fraction, a root, `\\cdot` or `\\times` ends the argument (`\\cos\\theta\\sin\\phi`, `\\sin^2\\theta\\dot\\phi^2`).
 * `1e-3` as the whole input is the number 0.001. Inside a formula a digit, `e` or `E` and a digit written together
@@ -1487,7 +1488,7 @@ class _Parser:
             raise ParseError(f"missing argument of \\{name}")
         start = self.i
         value = self.power()
-        if tok.kind != "op" and self._symbol_next():
+        if tok.kind != "op" and (self._symbol_next() or self._lone_argument_group()):
             raise self._open_argument_error(name, start)
         return value
 
@@ -1505,10 +1506,18 @@ class _Parser:
 
     def _open_argument_error(self, name: str, start: int) -> ParseError:
         first = self.i
-        while self._symbol_next():
+        if self._lone_argument_group():  # `\cos\omega (t)`: suggested without the brackets
             self.power()
-        whole = self._group_source(start, self.i)
-        inside, rest = self._group_source(start, first), self._group_source(first, self.i)
+            inside, rest = (
+                self._group_source(start, first),
+                self._group_source(first + 1, self.i - 1),
+            )
+            whole = f"{inside} {rest}"
+        else:
+            while self._symbol_next():
+                self.power()
+            whole = self._group_source(start, self.i)
+            inside, rest = self._group_source(start, first), self._group_source(first, self.i)
         together, apart = f"\\{name}({whole})", f"\\{name}({inside}) {rest}"
         return ParseError(
             f"ambiguous argument of \\{name}: `\\{name} {whole}` may mean {together} or {apart}. Write the "
