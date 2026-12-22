@@ -83,6 +83,7 @@ from .ode.models import OdeNumericInput, OdeNumericReport
 from .operation_evidence import OperationEvidence
 from .pde.models import PdeInput, PdeResult
 from .perturbation import CompareRequest, PerturbationReport
+from .perturbation_series.models import PerturbationSeriesInput
 from .pi_groups import (
     ConstantCandidate,
     DimensionalReport,
@@ -652,6 +653,10 @@ class Engine:
         report = FieldToolReport(**outcome.value)
         report.duration_ms = ms
         return report
+
+    def perturbation_series(self, request: PerturbationSeriesInput) -> FieldToolReport:
+        """The perturbation hierarchy of equations of motion: its equations, its solution, or a check of the user's terms."""
+        return self._field_report("perturbation_series", request)
 
     def quantum_operators(self, request: QuantumOperatorsInput) -> FieldToolReport:
         """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, checked."""
