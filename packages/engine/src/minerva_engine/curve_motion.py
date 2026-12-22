@@ -55,6 +55,7 @@ from .errors import (
     ParseError,
     UnsupportedInput,
     diagnostic_of,
+    refuse_value_for_euler,
 )
 from .latexprint import to_latex
 from .models import ExpressionInput, Limits, Status
@@ -415,6 +416,7 @@ def _normalised(data: CurveMotionInput) -> CurveMotionInput:
 
 def _context(data: CurveMotionInput, limits: Limits, deadline: float) -> _Context:
     data = _normalised(data)
+    refuse_value_for_euler(data.values)
     if len(data.coordinates) > 3:
         raise _Stop(
             Status.UNSUPPORTED,
@@ -956,7 +958,9 @@ def _check_endpoints(c: _Curve, lo: sp.Expr, hi: sp.Expr, ends: tuple[sp.Expr, s
                         label="curve", curve=data.curve, start=data.start or "", end=data.end or ""
                     )
                 slack = _rounding(c, spec, ends, points)[side] if spec and gap is not None else 0
-                if gap is None or gap > slack:
+                most = ROUNDING_SHARE * (_gap(points[0], points[1]) or 0)
+                allowed = [slack + min(_half_unit(given[name]), most) for name in ctx.coords]
+                if gap is None or not _within(points[side], wants, allowed):
                     raise _Stop(
                         Status.CONDITIONS_NOT_SATISFIED,
                         "curve_misses_endpoint",
@@ -967,7 +971,7 @@ def _check_endpoints(c: _Curve, lo: sp.Expr, hi: sp.Expr, ends: tuple[sp.Expr, s
                 ctx.notes.append(
                     f"{ENDS_NOTE}the curve is at {_shown_point(points[side])} and the given point is "
                     f"{_shown_point(wants)}; they differ by {_digits(gap, 2)}, and rounding explains up "
-                    f"to {_digits(slack, 2)}. The curve is used as typed"
+                    f"to {_digits(max(allowed), 2)}. The curve is used as typed"
                 )
 
 
@@ -996,6 +1000,19 @@ def _gap(a: list[Any], b: list[Any]) -> Any | None:
 
 def _shown_point(point: list[Any]) -> str:
     return "(" + ", ".join("undefined" if x is None else _digits(x, 9) for x in point) + ")"
+
+
+def _half_unit(text: str) -> Any:
+    """Half a unit of the last digit of a coordinate typed as one rounded decimal; 0 for any other text."""
+    bare = text.strip().removeprefix("-")
+    if not _DECIMAL.fullmatch(bare) or not _is_rounded(bare):
+        return mpmath.mpf(0)
+    return mpmath.mpf(str(Decimal(5).scaleb(int(Decimal(bare).as_tuple().exponent) - 1)))
+
+
+def _within(a: list[Any], b: list[Any], allowed: list[Any]) -> bool:
+    """Whether each coordinate agrees within what rounding explains for that one."""
+    return all(abs(x - y) <= max(gap, EXACT_END) for x, y, gap in zip(a, b, allowed, strict=True))
 
 
 def _is_rounded(literal: str) -> bool:
@@ -1948,18 +1965,25 @@ def _parameter_value(c: _Curve, text: str, what: str) -> sp.Expr:
             f"value of {c.parameter} there (a point goes in `start_point` or `end_point`)",
         )
     elif point:  # a graph y(x): the point (x, y) is at the parameter value x, if it is on the curve
-        given = [_value(ctx, part, what) for part in point[1].split(",")]
+        parts = point[1].split(",")
+        given = [_value(ctx, part, what) for part in parts]
         at = given[ctx.coords.index(c.parameter)]
         with mpmath.workdps(40):
             there = [_real(_call(_fn(e, c.p), _mpf(at))) for e in c.q]
             wants = [_mpf(v) for v in given]
             gap = _gap(there, wants)
-            if gap is None or gap > EXACT_END:
+            typed = [_half_unit(part) for part in parts]
+            if gap is None or not _within(there, wants, typed):
                 raise _Stop(
                     Status.CONDITIONS_NOT_SATISFIED,
                     "curve_misses_endpoint",
                     f"the curve does not pass through the given point: at {c.parameter} = {shown(at)} it is at "
                     f"{_shown_point(there)}, and the given point is {_shown_point(wants)}",
+                )
+            if gap > EXACT_END:
+                ctx.notes.append(
+                    f"{ENDS_NOTE}the curve is at {_shown_point(there)} and the given point is "
+                    f"{_shown_point(wants)}. The curve is used as typed"
                 )
         return at
     return _value(ctx, text, what)

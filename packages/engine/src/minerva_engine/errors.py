@@ -61,6 +61,19 @@ class ParseError(MinervaMathError):
         )
 
 
+def refuse_value_for_euler(names: Iterable[str]) -> None:
+    """A number given for `e` is a charge meant as a symbol, and every formula has read it as Euler's number."""
+    if "e" in (name.strip() for name in names):
+        raise ParseError(
+            "e is Euler's number in every formula here, so it cannot be given a value. If it is a charge or another "
+            "constant of the problem, rename it, for example q_e, in the formulas and in `values`",
+            code=InputCode.RESERVED_NAME,
+            symbols=["e"],
+            suggestions=["q_e"],
+            recoverable=True,
+        )
+
+
 def diagnostic_of(exc: Exception, field: str = "latex") -> InputDiagnostic | None:
     """The typed reason carried by a parse error (None for any other exception or an uncoded one)."""
     return exc.diagnostic(field) if isinstance(exc, ParseError) else None

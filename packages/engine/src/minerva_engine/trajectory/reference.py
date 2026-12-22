@@ -25,7 +25,7 @@ from ..variational import stationary
 from ..variational.models import EndpointCondition, StationaryPath, TrialPath, VariationInput
 from ..variational.numerics import _to_mp
 from .action import Units, problem_of
-from .reading import Path, Refused, System, _solve_momenta, numbers
+from .reading import Path, System, _solve_momenta, numbers
 
 REACH = 1e-6  # the integrated motion must reach the end to this (relative)
 CONJUGATE = (
@@ -50,13 +50,9 @@ def lagrangian_of(s: System) -> tuple[sp.Expr | None, str]:
     if s.kind == "L":
         return s.function, ""
     if s.momenta is None:
-        try:
-            s.momenta = _solve_momenta(s, "the system")
-        except Refused:  # it names a path; here only the fact matters
-            return (
-                None,
-                "the momenta of this Hamiltonian are not unique functions of the velocities",
-            )
+        s.momenta = _solve_momenta(s)
+    if s.momenta is None:
+        return None, "the momenta of this Hamiltonian are not unique functions of the velocities"
     swap = dict(zip(s.p, s.momenta, strict=True))
     L = sp.Add(*(p * v for p, v in zip(s.p, s.qd, strict=True))) - s.function
     L = sp.expand(L.xreplace(swap))
