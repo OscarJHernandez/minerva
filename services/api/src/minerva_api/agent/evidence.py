@@ -70,6 +70,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "routh_reduce": "numeric",  # Euler-Lagrange residual of R on motions of L; a symbolic zero is reported apart
     "expand_motion": "series_checks",
     "perturbation_solve": "numeric",
+    "perturbation_series": "numeric",  # Cauchy integrals of the original equation, residual decay at 60 digits
     "search_invariants": "numeric",
     "find_conserved_quantities": "numeric",  # each constant: symbolic zero and numeric points on the flow
     "integrate_motion": "numeric",

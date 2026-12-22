@@ -48,6 +48,7 @@ CLEANED_FIELDS = tuple(dict.fromkeys(f for fields in CLEANED_FIELDS_OF.values() 
 # elsewhere).
 CLEANED_LIST_FIELDS: dict[str, tuple[str, ...]] = {
     "random_variable_transform": ("transform", "inverse"),
+    "perturbation_series": ("conditions", "proposed", "frequencies"),
 }
 # Bare-name arguments of single tools that hold a name or a number: `\\hbar` is the word hbar and `\\omega` the
 # name omega (the closed reading of `names.read_command_name`); a number or an expression is left alone.

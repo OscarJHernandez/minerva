@@ -156,6 +156,12 @@ BASE: dict[str, dict[str, Any]] = {
     "solve_recurrence": {"sequence": "P", "index": "m"},
     "expand_motion": {"coordinates": ["x"]},
     "perturbation_solve": {"coordinates": ["x"]},
+    "perturbation_series": {
+        "action": "equations",
+        "coordinates": ["x"],
+        "small_parameter": "lambda",
+        "order": 1,
+    },
     "integrate_motion": {
         "coordinates": ["x"],
         "initial_positions": [1],
@@ -184,6 +190,10 @@ OTHER_FIELDS: dict[tuple[str, str], tuple[str, str]] = {
     ("field_quantization", "lagrangian"): ("v^2/2 - x^2/2", "y = v^2/2 - x^2/2"),
     ("time_derivative", "lagrangian"): (r"\dot{x}^2", r"y = \dot{x}^2"),
     ("expand_motion", "lagrangian"): (r"\dot{x}^2 - x^2", r"y = \dot{x}^2 - x^2"),
+    ("perturbation_series", "lagrangian"): (
+        r"\frac{1}{2}\dot{x}^2 - \frac{1}{2}x^2 - \lambda x^4",
+        r"y = \dot{x}^2",
+    ),
     ("perturbation_solve", "lagrangian"): (
         r"\frac{1}{2}\dot{x}^2 - \frac{1}{2}x^2",
         r"y = \dot{x}^2",
@@ -246,6 +256,7 @@ def test_a_field_marked_equation_required_really_refuses_an_expression(
         ("time_derivative", "lagrangian"),
         ("expand_motion", "lagrangian"),
         ("perturbation_solve", "lagrangian"),
+        ("perturbation_series", "lagrangian"),
         ("integrate_motion", "lagrangian"),
         ("tensor_canonicalize", "expression"),
     ],

@@ -5858,6 +5858,7 @@ _FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ),
         (),
     ),
+    "perturbation_series": ((), ("proposed", "frequencies")),
     "stochastic_process": (
         ("drift_linear", "drift_offset", "drift", "diffusion", "initial_value"),
         ("sample_times", "source_weights"),
@@ -6027,6 +6028,7 @@ MATRIX_ONLY_TOOLS = frozenset(
         "routh_reduce",
         "expand_motion",
         "perturbation_solve",
+        "perturbation_series",
         "find_conserved_quantities",
         "search_invariants",
         "integrate_motion",
@@ -6624,6 +6626,23 @@ TOOLS["group_theory"] = Tool(
     "quotient without it. It is checked by exhaustive computation, never a proof for all groups.",
     GroupArgs,
     run_group_theory,
+)
+
+
+from minerva_engine.perturbation_series.models import PerturbationSeriesInput  # noqa: E402
+
+from .perturbation_series_tools import run_perturbation_series  # noqa: E402
+
+TOOLS["perturbation_series"] = Tool(
+    "perturbation_series",
+    "Perturbation theory for equations of motion, one order at a time: x(t) = x_0(t) + lambda x_1(t) + ... for one to "
+    "three unknowns, from the user's equations or a Lagrangian. action=equations: the equation of each order with the "
+    "lower orders as sources, unsolved; solve: every order solved in turn and assembled; check: the USER's own "
+    "x_0, x_1, ... tested order by order without giving the right term away. Names secular terms. "
+    "method=lindstedt expands the frequency too (one oscillator, van der Pol limit cycle) and shows the solvability "
+    "condition of each order. Checked numerically against the original equation, never proved.",
+    PerturbationSeriesInput,
+    run_perturbation_series,
 )
 
 

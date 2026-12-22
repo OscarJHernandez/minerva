@@ -62,6 +62,7 @@ DEPENDENT_TOOLS = frozenset(
         "time_derivative",
         "expand_motion",
         "perturbation_solve",
+        "perturbation_series",
         "integrate_motion",
         "find_conserved_quantities",
     }
@@ -96,6 +97,7 @@ EXEMPT: dict[str, str] = {
     "wkb": "potential V(x) in the strict text or LaTeX reader and typed numbers; damaged input is refused with a typed parse_error and every verdict has a wrong twin in packages/engine/tests/test_wkb.py",
     "nuclear_forces": "operators in the tool's own closed sigma/tau grammar with declared vectors, partial-wave names and enumerated orders; damaged input is refused with a typed parse_error (syntax, undeclared_symbol, missing_argument) and every result has a wrong twin in test_nuclear_forces.py; the registry checks the one-pion action",
     "feynman_diagrams": "interaction terms in the tool's own closed LaTeX grammar with declared names; damaged input is refused with a typed parse_error and every diagram has a wrong twin in test_feynman_diagrams.py; no benchmark reference call yet",
+    "perturbation_series": "equations of motion go through the strict reader of the ODE tools (corrupted by their own reference calls) and are only cleaned as text here; typed refusals and wrong twins are in test_perturbation_series.py and no benchmark reference call exists yet",
     "lie_algebra": "algebra and irrep names of the tool's own closed grammar with typed refusals; wrong twins are in test_lie_algebra.py and no benchmark reference call exists yet",
     "lda_collapsed": "finite corpus of integer token IDs and exact rational priors, with structural and range refusals covered by test_lda.py; no expression fields for the formula corruption suite",
     "pde": "coefficients, sizes and data are short formulas of the user's own problem, read by the engine's strict parser (a damaged one is a typed parse_error or coefficient refusal, test_pde_tool.py); no benchmark reference call yet",

@@ -300,6 +300,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "evaluate_numeric",
             "minimal_polynomial",
             "galois_group",
+            "perturbation_series",  # x = x_0 + lambda x_1 + ...: residual of the original equation, order by order
             "lie_algebra",  # irreps of simple Lie algebras: weights and characters recomputed
             "group_theory",  # finite groups: every claim recomputed by a second route
             "statistical_mechanics",

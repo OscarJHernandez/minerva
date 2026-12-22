@@ -52,6 +52,7 @@ export const TOOL_LABEL: Record<string, string> = {
   analyze_lagrangian: "Deriving equations of motion and checking symmetries",
   integrate_motion: "Integrating the equations of motion and verifying the run",
   expand_motion: "Expanding the equations of motion about the equilibrium",
+  perturbation_series: "Expanding order by order and checking each order",
   perturbation_solve: "Solving by perturbation theory and checking the residual",
   creative_telescoping:
     "Searching for a telescoping relation, proving it and checking the boundary terms",
