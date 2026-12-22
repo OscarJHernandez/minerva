@@ -173,7 +173,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   from the WHOLE conversation, not the replayed window. A new tool must be in `CORE_TOOLS` or exactly one group
   (`test_every_tool_is_core_or_in_exactly_one_group`), a new rule goes in the block of its group, and
   `test_the_smallest_request_stays_far_below_a_small_window` fails when the core grows too large. Do not send every tool
-  again "to be safe" and do not remove the estimate before a model call.
+  again "to be safe" and do not remove the estimate before a model call. `Tool.schema()` drops Pydantic's generated titles
+  because `statistics` plus `numeric` had grown past the default window, which silently dropped every earlier turn
+  (`test_every_group_leaves_room_for_the_conversation`): shorten descriptions before adding to a full group.
 - Tool names and notation (`docs/agent-reliability.md`): the prompt never writes a group name next to a tool name with a
   period; `toolsets.resolve_tool_name` accepts only closed aliases (`<group>.<tool>` when the group holds the tool,
   `functions.<tool>`, case/space) and every other name stays `unknown_tool` (never redirect). The LaTeX parser refuses
@@ -350,11 +352,18 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
   (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
 - Second look (`agent/second_look.py`, `MINERVA_AGENT_SECOND_LOOK`, default on; thinking turns on the operator's Ollama host only,
-  because it costs one more model call): a finished draft that states a relation or a decimal is held back, claim-checked, and
-  given to the model once with what the server found (a contradicted equation, a decimal within 3% of a tool's decimal that is
-  not its rounding, the last checked result missing from the draft, no accepted tool result in the turn). The model answers
-  `KEEP`, calls a tool, or writes the reply again. **A draft is never lost**: an error, a cut, an empty or malformed answer
-  shows it. It is one extra step per turn, `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
+  because it costs one more model call): a finished draft that states mathematics (a decimal, or a formula with a relation, a
+  fraction or a number) is held back, claim-checked, and given to the model once with what the server found: a contradicted
+  equation, a decimal copied wrongly from a tool result, the last checked result missing from the draft, no accepted tool result
+  in the turn. A copying slip is a *shape*, never closeness (`number_slips`): at least four significant digits, one digit changed,
+  two neighbours swapped, the power of ten off or the minus sign lost; a number any tool text or user message has, exactly or
+  with more digits, is not one. The model answers `KEEP`, calls a tool, or writes the reply again, and one closed rule decides
+  what is shown (`second_look.settle`): `KEEP` in capitals opening the first line or ending a line, or a reply without mathematics
+  the draft lacks, keeps the draft; a correction about the draft ("the draft is right up to ...", or under a third of its length) is
+  added below it; anything else replaces it; the word KEEP is never shown. **A draft is never lost**: it is held in
+  `TurnInfo.snapshot.draft` only, so an error, a cut, an empty or malformed answer or an unexpected exception shows it (the
+  exception is still logged) and Stop stores it; a server summary that closes the turn replaces it. It is one extra step per turn,
+  `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
   The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
 - Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's

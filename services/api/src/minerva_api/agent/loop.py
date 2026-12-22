@@ -227,6 +227,9 @@ class TurnSnapshot:
     debug: TurnDebug | None = None
     events: list[dict[str, Any]] = field(default_factory=list)
     events_dropped: int = 0
+    # The finished reply the model is taking a second look at (`second_look.py`), which the client has not
+    # received. The loop keeps it only here, and clears it just before it shows the draft or what replaces it.
+    draft: str | None = None
 
     def record(
         self,
@@ -1123,7 +1126,7 @@ async def _run_turn(
         getattr(llm, "with_schema", None)
     )
     constrained_used = 0
-    draft: str | None = None  # the reply the model is taking a second look at (`second_look.py`)
+    held = info.snapshot  # `held.draft`: the reply the model is taking a second look at
     looked = False  # one second look per turn
     look_now = False  # the next model call is the second look
     max_steps = limits.max_steps
@@ -1404,7 +1407,7 @@ async def _run_turn(
                 routed_now is None
                 and not hold_now
                 and limits.second_look
-                and (draft is not None or not looked)
+                and (held.draft is not None or not looked)
             )
             looking, look_now = look_now, False
             result = _Step()
@@ -1498,20 +1501,18 @@ async def _run_turn(
                         text = ev["data"]
                     else:
                         yield ev
-            if draft is not None and not calls:
-                # The second look ended: the draft stands unless a complete new reply was written.
-                usable = (
-                    text.strip()
-                    and _finish(result) == "stop"
-                    and not looks_like_tool_call(text)
-                    and not second_look.keeps(text)
+            if held.draft is not None and not calls:
+                # The second look ended: the draft stands, is replaced or gets a correction (`settle`).
+                revised = (
+                    second_look.settle(text, held.draft)
+                    if text.strip() and _finish(result) == "stop" and not looks_like_tool_call(text)
+                    else None
                 )
-                debug.second_look = "revised" if usable else "kept"
-                text = text if usable else draft
-                yield {"event": "text", "data": {"delta": text}}
+                debug.second_look = "kept" if revised is None else "revised"
+                text, held.draft = revised or held.draft, None
                 full_text.append(text)
                 order.append(text)
-                draft = None
+                yield {"event": "text", "data": {"delta": text}}
                 break
             if (
                 hold_draft
@@ -1524,6 +1525,7 @@ async def _run_turn(
                 and second_look.wants_look(text)
             ):
                 looked = True
+                held.draft = text  # before anything that can fail or be stopped
                 yield {"event": "phase", "data": {"phase": "checking"}}
                 draft_block = Block(
                     kind="text",
@@ -1551,7 +1553,7 @@ async def _run_turn(
                     ],
                     user_messages,
                 )
-                draft, look_now = text, True
+                look_now = True
                 debug.second_look_findings = len(found)
                 max_steps += 1  # the second look is not one of the turn's steps
                 tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=1)
@@ -1560,9 +1562,9 @@ async def _run_turn(
                     {"role": "user", "content": second_look.notice(found)},
                 ]
                 continue
-            if hold_draft and draft is None and text and not looks_like_tool_call(text):
+            if hold_draft and held.draft is None and text and not looks_like_tool_call(text):
                 yield {"event": "text", "data": {"delta": text}}
-            elif draft is not None and calls:
+            elif held.draft is not None and calls:
                 # Tool calls of the second look: words before them speak about the draft, not to the user.
                 debug.second_look = "tools"
                 text = ""
@@ -2282,6 +2284,7 @@ async def _run_turn(
                         selection_text = f"Equation ({selected.number}) has the opposite exponent sign from the checked likelihood. The displayed sum uses the corrected sign."
                     else:
                         selection_text = f"Equation ({selected.number}) with the exponents summed."
+                    held.draft = None  # the server's summary answers the request
                     full_text.append(selection_text)
                     order.append(selection_text)
                     debug.closing = "server_summary"
@@ -2345,6 +2348,7 @@ async def _run_turn(
                                 RouteReason.POINT_SOURCE_DIVERGENCE,
                             )
                     if ready_summary:
+                        held.draft = None  # the server's summary answers the request
                         full_text.append(ready_summary)
                         order.append(ready_summary)
                         debug.closing = "server_summary"
@@ -2398,6 +2402,7 @@ async def _run_turn(
         summarised = False
         verified_close = _verified_free_field_close(pre, trace) if stop in CLOSING_STOPS else ""
         if verified_close:
+            held.draft = None
             full_text.append(verified_close)
             order.append(verified_close)
             summarised = True
@@ -2408,6 +2413,7 @@ async def _run_turn(
             not summarised
             and stop is StopReason.TIME_LIMIT
             and not full_text
+            and held.draft is None
             and ctx.earlier_field_card is not None
             and not any(t.status == "ok" and not t.repeated and t.name != LOAD_TOOLS for t in trace)
         ):
@@ -2421,14 +2427,14 @@ async def _run_turn(
             info.snapshot.record(trace, result_ids, debug, tracer)
             yield {"event": "card", "data": redisplayed.model_dump(mode="json")}
             yield {"event": "text", "data": {"delta": recovered}}
-        if draft is not None:
+        if held.draft is not None:
             # The second look called tools and the turn ended before a new reply was written: the draft is
             # an answer, so it is shown, and the turn is not reported as cut.
-            yield {"event": "text", "data": {"delta": draft}}
-            full_text.append(draft)
-            order.append(draft)
-            draft = None
+            kept_draft, held.draft = held.draft, None
+            full_text.append(kept_draft)
+            order.append(kept_draft)
             debug.second_look = "kept"
+            yield {"event": "text", "data": {"delta": kept_draft}}
             stop, stop_trigger, failure_category = StopReason.COMPLETED, None, None
         # A turn cut by the time limit gets the closing call too, with a short grace period beyond the limit
         # (`AgentLimits.wrap_up_grace_seconds`), unless the cut came while the model was already writing its
@@ -2624,11 +2630,21 @@ async def _run_turn(
         if stop is not StopReason.COMPLETED and not debug.closing:
             debug.closing = "none"
     except Exception as exc:
-        stop = StopReason.INTERNAL_ERROR
-        failure = "The assistant hit an internal error."
-        failure_kind = "internal"
         failure_category = ErrorCategory.TOOL_FAILURE
         failure_site = error_fields(exc)  # class and location only, never the message
+        if held.draft is not None:
+            # The second look failed, not the reply it was about: the draft is the answer. The error is still
+            # recorded (its site on `agent.stopped`).
+            stop, stop_trigger = StopReason.COMPLETED, None
+            kept_draft, held.draft = held.draft, None
+            full_text.append(kept_draft)
+            order.append(kept_draft)
+            debug.second_look = "kept"
+            yield {"event": "text", "data": {"delta": kept_draft}}
+        else:
+            stop = StopReason.INTERNAL_ERROR
+            failure = "The assistant hit an internal error."
+            failure_kind = "internal"
 
     # ---- the end of the turn: one place builds the message, whatever way the turn ended ----------
     # A label the model wrote on a displayed formula is dropped before the reply is split and numbered. A

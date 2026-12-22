@@ -1173,8 +1173,8 @@ def _store_stopped(
     """Keep what had arrived when the client went away, so the conversation shows it as stopped.
 
     Without this the user's message would sit with no reply, or a reply they saw would be gone after a
-    reload. Nothing arrived: nothing is stored. The partial prose is not checked (the turn ended), so its
-    formulas carry no mark but also no claim of verification.
+    reload. Nothing arrived and no finished draft was held back: nothing is stored. The partial prose is not
+    checked (the turn ended), so its formulas carry no mark but also no claim of verification.
 
     The tool steps that had FINISHED (`TurnSnapshot`, A-006) are stored with it: their trace steps, joined to
     the cards that arrived by id, are all `turn_context` needs to give a later turn `@rN`, restrictions,
@@ -1182,6 +1182,9 @@ def _store_stopped(
     running. The cards are numbered like any card (a name, never a verification) and the conversation's
     counter moves on, so a number is not given out twice after a retry or an edit.
     """
+    if snapshot is not None and snapshot.draft is not None:
+        # A finished reply held back for its second look: the client never got it, but it is what there is.
+        order = [*order, snapshot.draft]
     if not order:
         return
     as_written = (

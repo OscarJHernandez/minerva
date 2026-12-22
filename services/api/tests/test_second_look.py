@@ -9,7 +9,7 @@ import pytest
 from minerva_api.agent import second_look
 from minerva_api.agent.events import Evidence, TraceStep
 from minerva_api.agent.llm import Chunk, LLMError, ToolCall, Usage
-from minerva_api.agent.loop import AgentLimits, run_agent
+from minerva_api.agent.loop import AgentLimits, TurnInfo, run_agent
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -149,10 +149,172 @@ def test_a_checked_result_missing_from_the_draft_is_named() -> None:
     assert second_look.unstated_result("nothing", []) is None
 
 
-@pytest.mark.parametrize("text", ["KEEP", "**KEEP**.", "The draft is correct as it stands."])
+@pytest.mark.parametrize(
+    "text", ["KEEP", "**KEEP**.", "Nothing is wrong. KEEP", "All good.\nKEEP", "KEEP. 1. Yes."]
+)
 def test_keep_is_read_from_its_usual_spellings(text: str) -> None:
     assert second_look.keeps(text)
 
 
 def test_a_new_reply_is_not_read_as_keep() -> None:
-    assert not second_look.keeps("We keep $n$ fixed, so $E = 3$.")
+    for text in (
+        "We keep $n$ fixed, so $E = 3$.",
+        "Keep $x = 2$ in mind.",
+        "KEEP everything except the last value, which is $12$.",
+        "It goes for keep",
+    ):
+        assert not second_look.keeps(text)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "1. Yes. 2. Yes. 3. n/a. 4. No.\n\nKEEP",
+        "The tool confirms the derivative is $3x^2$. KEEP",
+        "Nothing is wrong.",
+        "Everything checks out.",
+        "No changes are needed.",
+        "LGTM",
+        "The draft is correct as it stands.",
+        "The draft is correct: $f'(2) = 6$.",
+        "I am 100% sure.",
+    ],
+)
+def test_a_reply_that_adds_no_mathematics_keeps_the_draft(ctx: ToolContext, reply: str) -> None:
+    message, shown, _ = play(ctx, DRAFT, reply)
+    assert shown == DRAFT and message["debug"]["second_look"] == "kept"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Keep $x=2$ in mind: the derivative is $3x^2$, so $f'(2) = 12$, not 6.",
+        "The answer is as follows: $f'(x) = 3x^2$ and $f'(2) = 12$.",
+    ],
+)
+def test_a_complete_correction_replaces_the_draft(ctx: ToolContext, reply: str) -> None:
+    message, shown, _ = play(ctx, DRAFT, reply)
+    assert shown == reply and message["debug"]["second_look"] == "revised"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "The draft is right up to the last step: $f'(2) = 12$.",
+        "The answer is fine except the derivative: it is $3x^2$, so $f'(2) = 12$.",
+        "The draft is right but for the last step.",
+        "The only error is in the last step: $f'(2) = 12$.",
+        "It is $12$.",
+        "The value at the point should have been 12, since the power rule was misapplied.",
+    ],
+)
+def test_a_correction_about_the_draft_is_added_below_it(ctx: ToolContext, reply: str) -> None:
+    message, shown, _ = play(ctx, DRAFT, reply)
+    assert shown == f"{DRAFT}\n\n{reply}" and message["debug"]["second_look"] == "revised"
+
+
+def test_the_word_keep_is_never_shown() -> None:
+    shown = second_look.settle("KEEP everything except the value: $f'(2) = 12$ here.", DRAFT)
+    assert shown is not None and "KEEP" not in shown and "12" in shown
+
+
+def test_a_server_summary_replaces_the_held_draft(ctx: ToolContext) -> None:
+    draft = "So $5\\,\\text{eV} = 8.1 \\times 10^{-19}\\,\\text{J}$."
+    call = ToolCall("convert_units", {"value": "5", "from_unit": "eV", "to_unit": "J"})
+    message, shown, _ = play(ctx, draft, call, "unused", ask="Convert 5 eV to J")
+    assert [t["name"] for t in message["trace"]] == ["convert_units"]
+    assert "8.1 " not in shown and "8.01088317" in shown
+    assert message["debug"]["second_look"] == "tools"
+
+
+def test_an_unexpected_failure_of_the_look_shows_the_draft_and_is_recorded(
+    ctx: ToolContext,
+) -> None:
+    message, shown, _ = play(ctx, DRAFT, RuntimeError("secret text"))
+    assert shown == DRAFT and message["stop_reason"] == "completed"
+    assert message["debug"]["second_look"] == "kept"
+    assert message["debug"]["error_site"]["error_type"] == "RuntimeError"
+    assert "secret text" not in str(message)
+    # Without a held draft it is the internal error it always was.
+    message, shown, _ = play(ctx, RuntimeError("x"))
+    assert shown == "" and message["stop_reason"] == "internal_error"
+
+
+def test_the_held_draft_is_in_the_snapshot_until_it_is_shown(ctx: ToolContext) -> None:
+    info = TurnInfo()
+    seen: list[str | None] = []
+
+    async def go() -> None:
+        history = [{"role": "user", "content": "Differentiate it."}]
+        async for event in run_agent(Script(DRAFT, "KEEP"), history, ctx, LOOK, info=info):
+            seen.append(f"{event['event']}:{info.snapshot.draft}")
+
+    asyncio.run(go())
+    assert f"phase:{DRAFT}" in seen
+    assert "text:None" in seen and seen[-1].endswith(":None")
+
+
+@pytest.mark.parametrize(
+    ("draft", "looks"),
+    [
+        (r"The probability is $\frac{24}{89}$.", True),
+        ("It is $12$.", True),
+        ("It is 0.25.", True),
+        ("Here $x_1$ and $x^2$ are given.", False),
+        ("Which variable do you mean, $x$ or $y$?", False),
+        ("There are 3 cases.", False),
+    ],
+)
+def test_a_fraction_or_a_number_in_mathematics_gets_a_look(draft: str, looks: bool) -> None:
+    assert second_look.wants_look(draft) is looks
+
+
+@pytest.mark.parametrize(
+    ("draft", "tool", "given", "slip"),
+    [
+        ("0.4321", "0.4231", "take 0.5", True),  # a short number of the user does not vouch for it
+        ("0.9876", "0.9786", "1.0", True),
+        ("2.0453", "2.0543", "2.0", True),
+        ("0.4321", "0.4231", "0.43214", False),  # a rounding of the user's longer number
+        ("0,3431 is 0.3431", "0.3413", "0,3431", False),
+        ("9.81", "9.8696", "", False),
+        ("1.960", "1.9431803", "", False),
+        ("2.54", "2.5066282746", "", False),
+        ("0.6931", "0.70711", "", False),
+        ("0.3500", "0.3400", "", False),
+        ("3.41345", "0.341344746", "", True),  # power of ten
+        ("34.1345\\%", "0.341344746", "", False),
+        ("1.6022e-18", "1.602176634e-19", "", True),
+        (r"1.6022 \times 10^{-19}", "1.602176634e-19", "", False),
+        ("12,345.7", "12345.6789", "", False),
+        ("x = 0.3413", "x = -0.341344746", "", True),  # sign lost
+        ("x = -0.3413", "x = -0.341344746", "", False),
+        ("a loss of 0.3413", "x = -0.341344746", "", False),
+    ],
+)
+def test_a_slip_has_the_shape_of_a_copying_mistake(
+    draft: str, tool: str, given: str, slip: bool
+) -> None:
+    assert bool(second_look.number_slips(draft, [step(tool)], [given])) is slip
+
+
+SIXTH = r"P = \frac{1}{6} \approx 0.1666666667"
+
+
+@pytest.mark.parametrize(
+    ("draft", "stated"),
+    [
+        (r"$\frac{1}{6}$", True),
+        (r"$\frac16$", True),
+        (r"$\tfrac{1}{6}$", True),
+        ("the chance is 1/6", True),
+        ("about 0.1667", True),
+        (r"about 16.7\%", True),
+        (r"$\frac{1}{60}$", False),
+        ("about 0.1676", False),
+        (r"$P$ is 0.2", False),
+        (r"$\frac{5}{6}$", False),
+    ],
+)
+def test_either_side_of_a_result_states_it(draft: str, stated: bool) -> None:
+    assert (second_look.unstated_result(draft, [step("ok", SIXTH)]) is None) is stated
