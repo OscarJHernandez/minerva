@@ -2198,7 +2198,7 @@ Isolates a variable in an equation and lists every solution with the conditions 
 - **Equation:** `\sin x = a`
 - **Unknown:** `x`
 - **Status:** `unsupported`
-- the unknown is inside a form this version cannot invert (only sums, products, powers, roots, exp and log around it are supported; periodic functions are not)
+- the unknown is inside a form this version cannot invert (only sums, products, powers, roots, exp and log around it are supported; periodic functions are not). A root of one variable can be found numerically in an interval the user gives (`evaluate_numeric`, action `root`)
 
 #### No closed form in general
 
