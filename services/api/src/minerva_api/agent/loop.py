@@ -155,7 +155,8 @@ from .vector_summary import (
 )
 from .verification_claims import (
     unbacked_claims,
-    unchecked_formula_claims,
+    unchecked_claimed_formulas,
+    unchecked_note,
     uncompared_claims,
     uncompared_gamma_verdicts,
 )
@@ -2543,7 +2544,9 @@ async def _run_turn(
     debug.unbacked_verification_claims = unbacked_claims(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
-    debug.unbacked_verification_claims += unchecked_formula_claims(blocks, trace, prior_evidence)
+    unsupported = bool(debug.unbacked_verification_claims)
+    unchecked = unchecked_claimed_formulas(blocks, trace, prior_evidence)
+    debug.unbacked_verification_claims += len(unchecked)
     debug.uncompared_gamma_verdicts = uncompared_gamma_verdicts(user_text, _prose_of(blocks), trace)
     # Keep the researcher's derivation visible. Report the scope of the
     # evidence in both the live stream and the persisted answer.
@@ -2554,8 +2557,11 @@ async def _run_turn(
         for segment in block.segments
     ):
         warning = "Check the marked equations before using this result. At least one conflicts with the checked evidence or fails under the stated assumptions."
-    elif debug.unbacked_verification_claims or debug.uncompared_gamma_verdicts:
+    elif unsupported or debug.uncompared_gamma_verdicts:
         warning = "The available checks do not support every verification claim in this explanation. Treat those claims as unconfirmed."
+    elif unchecked:  # the only gap is a formula: name it, and leave the rest of the reply alone
+        warning = unchecked_note(unchecked)
+    reply_blocks = list(blocks)
     if warning:
         notice = "**Verification note** — " + warning
         raw += "\n\n" + notice
@@ -2568,7 +2574,7 @@ async def _run_turn(
     # expression that is not a relation still counts, and is not sent to the claim checker.
     formulas = [
         s
-        for b in blocks
+        for b in reply_blocks  # not the note, which repeats formulas of the reply
         if b.kind == "text"
         for s in b.segments
         if s.type != "text" and not is_lone_symbol(s.value)

@@ -250,34 +250,55 @@ def _confirmed_values(trace: Iterable[Any]) -> set[str]:
     return found
 
 
-def unchecked_formula_claims(
+def unchecked_claimed_formulas(
     blocks: Iterable[Any], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
-) -> int:
-    """Sentences that claim a check was made and show a relation the claim check left unchecked (or contradicted),
-    although verified results exist (without any, `unbacked_claims` already counts the sentence). QA 2026-12-16: the
-    tool verified f, the reply said "simplifies, with symbolic confirmation, to" the negative of f. The formula is
-    marked unchecked; the sentence around it still lends it the tool's authority. The loop flags this separately from the formula mark.
+) -> list[list[str]]:
+    """The unchecked (or contradicted) relations of each sentence that claims a check was made, although verified
+    results exist (without any, `unbacked_claims` already counts the sentence). QA 2026-12-16: the tool verified f,
+    the reply said "simplifies, with symbolic confirmation, to" the negative of f. The formula is marked unchecked; the
+    sentence around it still lends it the tool's authority. The loop names these formulas in a note under the reply.
     A formula that only repeats an input of an accepted call (`\\theta = 0`, the point it expanded about) claims no result."""
     trace = list(trace)
     if not has_verified_result(trace, prior_evidence):
-        return 0
+        return []
     inputs, confirmed = _call_inputs(trace), _confirmed_values(trace)
-    count = 0
+    found: list[list[str]] = []
     for block in blocks:
         if getattr(block, "kind", None) != "text":
             continue
         for words, formulas in _sentences(block.segments):
             if not _claims_check(words):
                 continue
-            if any(
-                getattr(f, "status", None) in _NOT_ESTABLISHED
+            named = [
+                f.value
+                for f in formulas
+                if getattr(f, "status", None) in _NOT_ESTABLISHED
                 and _RELATION.search(f.value)
                 and not _is_call_input(f.value, inputs)
                 and _compact(f.value) not in confirmed
-                for f in formulas
-            ):
-                count += 1
-    return count
+            ]
+            if named:
+                found.append(named)
+    return found
+
+
+def unchecked_formula_claims(
+    blocks: Iterable[Any], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
+) -> int:
+    """How many sentences `unchecked_claimed_formulas` finds."""
+    return len(unchecked_claimed_formulas(blocks, trace, prior_evidence))
+
+
+MAX_NAMED_FORMULAS = 3
+
+
+def unchecked_note(formulas: Iterable[Sequence[str]]) -> str:
+    """The note that says exactly which formulas no tool checked. The rest of the reply is not put in doubt."""
+    names = list(dict.fromkeys(f.strip().rstrip(".,;") for sentence in formulas for f in sentence))
+    if len(names) > MAX_NAMED_FORMULAS or any("\n" in n or "$" in n for n in names):
+        return "The text mentions a check next to formulas that no tool checked as written. They are marked unchecked above."
+    listed = " and ".join(f"${n}$" for n in names)
+    return f"The text mentions a check next to {listed}, which no tool checked as written."
 
 
 # What a reply says when it calls a claimed value true (QA after PR 310: "The claim holds." after `integrate` said the

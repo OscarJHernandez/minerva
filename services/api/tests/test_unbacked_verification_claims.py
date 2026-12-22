@@ -476,3 +476,23 @@ def test_restating_the_users_confirmed_integral_is_not_flagged(
     msg = final(play(llm, ctx, limits=LIMITS))
     assert msg["trace"][0]["status"] == "ok"
     assert msg["debug"]["unbacked_verification_claims"] == flagged
+
+
+def test_the_note_names_the_formula_no_tool_checked(ctx: ToolContext) -> None:
+    """QA 2026-12-22: a vague note under a right answer put all of it in doubt."""
+    arguments = {"latex": "x^2", "variable": "x", "lower": "0", "upper": "1"}
+    reply = r"The value $\frac{1}{3}$ was checked numerically, and so $r = a(1 + b)$."
+    msg = final(play(ReplayLLM([call("integrate", arguments), say(reply)]), ctx, limits=LIMITS))
+    note = msg["text"].removeprefix(reply)
+    assert "next to $r = a(1 + b)$, which no tool checked" in note
+    assert "Treat those claims" not in note and "frac" not in note
+    assert msg["debug"]["unbacked_verification_claims"] == 1
+    assert msg["debug"]["formulas"] == 2  # the formula repeated in the note is not counted again
+
+
+def test_many_or_long_formulas_are_not_listed_in_the_note() -> None:
+    from minerva_api.agent.verification_claims import unchecked_note
+
+    assert unchecked_note([["a = b"], ["a = b", "c = d"]]).count("$") == 4
+    assert "$" not in unchecked_note([["a = b", "c = d", "e = f", "g = h"]])
+    assert "$" not in unchecked_note([["a = b\n+ c"]])
