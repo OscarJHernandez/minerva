@@ -15,7 +15,9 @@ from typing import Any
 import mpmath as mp
 import sympy as sp
 
+from ..latexprint import to_latex
 from ..models import Status
+from ..ode.reading import _display
 from ..ode.verification import Unevaluable, _lambdify, _parameter_values
 from .algebra import ExpPoly, Field, NotClosed, read, square_root
 from .hierarchy import Hierarchy, Initial, Original, Refused, Setup, add_parameters, expand
@@ -47,7 +49,7 @@ class Periodic:
 
 
 def _amplitude_symbols(s: Setup, count: int) -> list[sp.Symbol]:
-    taken = {p.name for p in s.problem.parameters}
+    taken = {p.name for p in s.problem.parameters} | set(s.problem.unknowns)
     head = next(c for c in ("a", "b", "c", "q") if not any(n.partition("_")[0] == c for n in taken))
     return [sp.Symbol(f"{head}_{k}", real=True) for k in range(count)]
 
@@ -60,7 +62,18 @@ def _linear_oscillator(s: Setup, h: Hierarchy) -> tuple[sp.Expr, sp.Expr]:
     x0, x1, x2 = (h.x[(u, 0, j)] for j in range(3))
     m, c, k = sp.diff(left, x2), sp.diff(left, x1), sp.diff(left, x0)
     unknown = {x0, x1, x2, problem.variable}
-    if any(q.free_symbols & unknown for q in (m, c, k)) or h.right[0][0] != 0:
+    constant = h.right[0][0]
+    linear = not any(q.free_symbols & unknown for q in (m, c, k))
+    if linear and constant != 0 and k != 0 and not constant.free_symbols & unknown:
+        rest = to_latex(sp.simplify(constant / k))
+        name = _display(u, 0)
+        raise Refused(
+            Status.UNSUPPORTED,
+            f"The zeroth order oscillates about ${name} = {rest}$, not about zero. Shift the unknown, "
+            f"${name} = {rest} + v$, and send the equation for $v$: its zeroth order is then a free oscillation about "
+            "zero, which the frequency expansion needs.",
+        )
+    if not linear or constant != 0:
         raise Refused(
             Status.UNSUPPORTED,
             "The frequency expansion needs a zeroth order m x'' + k x = 0 with constant m and k, measured from "
@@ -77,6 +90,21 @@ def _linear_oscillator(s: Setup, h: Hierarchy) -> tuple[sp.Expr, sp.Expr]:
             "The zeroth order does not oscillate, so there is no frequency to expand.",
         )
     return m, k
+
+
+def period(s: Setup, h: Hierarchy, omega: sp.Expr) -> sp.Expr:
+    """One period of the zeroth order in the strained time, 2 pi if omega_0 is its natural frequency.
+
+    Some write tau = t (1 + eps omega_1 + ...) and keep the natural frequency in the terms: the period follows
+    from their omega_0. A nonlinear zeroth order has no period of its own here: tau is then a phase.
+    """
+    u = s.problem.unknowns[0]
+    left = h.left[0][0]
+    m, k = (sp.diff(left, h.x[(u, 0, j)]) for j in (2, 0))
+    assert h.omega is not None  # noqa: S101 - set by the caller, for the type checker
+    if k == 0 or (m.free_symbols | k.free_symbols) & set(h.x.values()):
+        return 2 * sp.pi
+    return 2 * sp.pi * sp.sqrt(sp.simplify((m / k).xreplace({h.omega[0]: omega})))
 
 
 def check_scope(s: Setup) -> None:
@@ -234,7 +262,7 @@ def solve(s: Setup, initial: Initial | None, order: int) -> Periodic:
     tau = sp.Symbol("tau", real=True)
     free: sp.Symbol | None = None
     if initial is None:
-        taken = {p.name for p in s.problem.parameters}
+        taken = {p.name for p in s.problem.parameters} | set(s.problem.unknowns)
         name = next(c for c in ("A", "B", "C", "R") if c not in taken)
         free = sp.Symbol(name, real=True)
         zeros = {(u, 0): sp.Integer(0), (u, 1): sp.Integer(0)}

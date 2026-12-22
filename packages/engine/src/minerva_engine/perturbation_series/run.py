@@ -39,6 +39,8 @@ from .hierarchy import (
     expand,
     frequency_name,
     initial_data,
+    raised_terms,
+    repeats,
     setup,
     term_name,
 )
@@ -46,6 +48,21 @@ from .models import PerturbationSeriesInput
 
 LONG = 600  # operations above which an assembled formula is not repeated
 Terms = list[dict[str, sp.Expr]]
+
+
+def _cheaper(data: PerturbationSeriesInput) -> str:
+    """What the user can change; a lower order is no advice at order 1."""
+    ways = []
+    if data.order is not None and data.order > 1:
+        ways.append("a lower order")
+    if data.action == "solve" and data.method == "regular":
+        ways.append(
+            "initial conditions at zero or as numbers"
+            if data.conditions
+            else "initial conditions (none were given, so every constant is carried as a symbol)"
+        )
+    ways.append("numbers in place of symbolic parameters")
+    return "Cheaper: " + ", or ".join(ways) + "."
 
 
 def perturbation_series(data: PerturbationSeriesInput, limits: Limits) -> FieldToolReport:
@@ -59,7 +76,8 @@ def perturbation_series(data: PerturbationSeriesInput, limits: Limits) -> FieldT
     except TimeUp:
         return FieldToolReport(
             status=Status.RESOURCE_LIMIT,
-            message="The expansion did not finish within the time limit. A lower order is much cheaper."
+            message="The expansion did not finish within the time limit. "
+            + _cheaper(data)
             + (" The equation of each order was checked and is shown." if known else ""),
             rows=known,
             checks=[FieldToolCheck(name=HIERARCHY_CHECK, passed=True)] if known else [],
@@ -98,7 +116,7 @@ def _run(
 
 # --- rows shared by the actions -----------------------------------------------------------------------
 def _names(s: Setup, k: int | str, i: int, dots: bool = True) -> str:
-    return term_name(s.problem.unknowns[i], k, 0, dots)
+    return term_name(s.problem.unknowns[i], k, 0, dots, raised_terms(s.problem))
 
 
 def _label(s: Setup, k: int, what: str, i: int) -> str:
@@ -159,10 +177,10 @@ def _expansion_row(s: Setup, order: int, variable: str) -> FieldToolRow:
 def _condition_rows(s: Setup, initial: Initial, last: int) -> list[FieldToolRow]:
     rows = []
     at = to_latex(initial.at)
-    dots = s.problem.variable.name == "t"
+    dots, raised = s.problem.variable.name == "t", raised_terms(s.problem)
     for k in range(last + 1):
         parts = [
-            f"{term_name(u, k, j, dots)}({at}) = {to_latex(value)}"
+            f"{term_name(u, k, j, dots, raised)}({at}) = {to_latex(value)}"
             for (u, j), value in initial.values[k].items()
         ]
         if parts:
@@ -329,6 +347,36 @@ def _unsolved(h_rows: list[FieldToolRow], reason: str) -> FieldToolReport:
     )
 
 
+def _named_gaps(
+    problem: OdeProblem,
+    functions: list[ExpPoly],
+    wanted: list[sp.Expr],
+    labels: list[tuple[str, int]],
+    names: list[sp.Symbol],
+    clock: sp.Symbol,
+    written: dict[sp.Symbol, sp.Expr],
+) -> list[sp.Expr]:
+    """What the free motion has to add to the driven one at the start, one symbol for each nonzero value.
+
+    `written` receives the value of each symbol. Multiplied out, the powers of these differences are what makes a
+    driven nonlinear oscillator with symbolic data slow.
+    """
+    shown = dict(
+        zip(problem.unknowns, (g.expr(clock).xreplace(written) for g in functions), strict=True)
+    )
+    out: list[sp.Expr] = []
+    for (u, j), value, name in zip(labels, wanted, names, strict=True):
+        gap = value - sp.diff(shown[u], clock, j).xreplace({clock: sp.Integer(0)})
+        if gap.is_Number or gap.is_Symbol:
+            out.append(gap)
+        elif equal_numbers(problem, [(gap, sp.Integer(0))]):
+            out.append(sp.Integer(0))
+        else:
+            written[name] = gap
+            out.append(name)
+    return out
+
+
 def _solve(
     data: PerturbationSeriesInput, s: Setup, order: int, known: list[FieldToolRow]
 ) -> FieldToolReport:
@@ -355,6 +403,7 @@ def _solve(
     labels = [(u, j) for u in problem.unknowns for j in range(problem.orders[u])]
     solved: list[list[ExpPoly]] = []
     reduced: list[list[ExpPoly]] = []
+    written: dict[sp.Symbol, sp.Expr] = {}  # see `_named_gaps`; put back before any check
     try:
         roots = characteristic_roots(matrices)
         bare = [
@@ -362,12 +411,30 @@ def _solve(
         ]
         flat = [e for m in matrices for e in m]
         data0 = [v for values in initial.values for v in values.values()]
-        f = Field([*flat, *(r for r, _ in roots), *data0, *bare], clock)
+        driven = any(e != 0 for e in sources[0]) and any(
+            v.free_symbols for v in initial.values[0].values()
+        )
+        gaps = [
+            [sp.Symbol(f"minerva_d{k}_{i}", real=True) for i in range(len(labels))]
+            for k in range(order + 1 if driven and order else 0)
+        ]
+        f = Field(
+            [*flat, *(r for r, _ in roots), *data0, *bare, *(g for row in gaps for g in row)], clock
+        )
         system = LinearSystem(f, matrices, roots, [problem.orders[u] for u in problem.unknowns])
         lower: dict[sp.Symbol, ExpPoly] = {}
         for k in range(order + 1):
             drive = [read(e, f, lower) for e in sources[k]]
-            found = system.solve(drive, [f(initial.values[k][label]) for label in labels])
+            driven_part = system.particular(drive)
+            wanted = [initial.values[k][label] for label in labels]
+            if gaps:
+                missing = _named_gaps(problem, driven_part, wanted, labels, gaps[k], clock, written)
+                found = system.complete(driven_part, [f(e) for e in missing])
+            else:
+                at_start = system.start_values(driven_part)
+                found = system.complete(
+                    driven_part, [f(w) - h for w, h in zip(wanted, at_start, strict=True)]
+                )
             reduced.append(drive)
             solved.append(found)
             for u, function in zip(problem.unknowns, found, strict=True):
@@ -380,7 +447,10 @@ def _solve(
         return _unsolved(base, "The algebra of the closed form did not go through.")
     shown_time = t - initial.at
     terms: Terms = [
-        {u: x.expr(shown_time) for u, x in zip(problem.unknowns, row, strict=True)}
+        {
+            u: x.expr(shown_time).xreplace(written)
+            for u, x in zip(problem.unknowns, row, strict=True)
+        }
         for row in solved
     ]
     residual = check_residual(problem, s.eps, Trial(terms, t, start=initial.at), order + 1)
@@ -401,7 +471,8 @@ def _solve(
         for i in range(len(problem.unknowns)):
             rows.append(FieldToolRow(label=_label(s, k, "equation", i), latex=h.row(k, i)))
             if k:
-                row = _source_row(s, h, k, i, terms, reduced[k][i].expr(shown_time), t)
+                drive_shown = reduced[k][i].expr(shown_time).xreplace(written)
+                row = _source_row(s, h, k, i, terms, drive_shown, t)
                 if row:
                     rows.append(row)
         rows += [r for r in base if r.label == f"Order {k} conditions"]
@@ -413,7 +484,7 @@ def _solve(
                 )
             )
     conditions = [*s.notes, *_denominators(s, [e for term in terms for e in term.values()])]
-    growth, validity = _growth(s, solved, [r for r, _ in roots], f)
+    growth, validity = _growth(s, solved, [r for r, _ in roots], f, written)
     message = f"Solved order by order through {order}."
     if initial.general:
         constants = ", ".join(f"${to_latex(c)}$" for c in initial.values[0].values())
@@ -450,7 +521,11 @@ def _residual_text(power: int) -> str:
 
 
 def _growth(
-    s: Setup, solved: list[list[ExpPoly]], roots: list[sp.Expr], f: Field
+    s: Setup,
+    solved: list[list[ExpPoly]],
+    roots: list[sp.Expr],
+    f: Field,
+    written: dict[sp.Symbol, sp.Expr],
 ) -> tuple[str, str]:
     """What grows with the time relative to the zeroth-order motion, and where the truncated series is useful."""
     t = to_latex(s.problem.variable)
@@ -470,6 +545,7 @@ def _growth(
             top = ExpPoly(f, {key: c for key, c in growing.items() if key[1] == n}).expr(
                 s.problem.variable
             )
+            top = top.xreplace(written)
             shown = to_latex(top) if sp.count_ops(top) < 60 else rf"{t}^{{{n}}}\cdots"
             secular.append(f"${shown}$ in ${_names(s, k, i)}$")
     if secular:
@@ -759,6 +835,7 @@ def _check(data: PerturbationSeriesInput, s: Setup) -> FieldToolReport:
         ) from exc
     h = _hierarchy(s, count, strained)
     initial = initial_data(s, count, complete=False) if problem.conditions else None
+    period = lindstedt.period(s, h, omegas[0]) if omegas else sp.Integer(0)
     checks: list[str | FieldToolCheck] = [FieldToolCheck(name=HIERARCHY_CHECK, passed=True)]
     eps = to_latex(s.eps)
     for k in range(count):
@@ -777,7 +854,14 @@ def _check(data: PerturbationSeriesInput, s: Setup) -> FieldToolReport:
             checks.append(
                 FieldToolCheck(name=f"order {k}: the initial conditions", passed=conditions_ok)
             )
-        if result.passed and conditions_ok:
+        periodic = not strained or all(
+            repeats(problem, e, variable, period) for e in terms[k].values()
+        )
+        if strained:
+            checks.append(
+                FieldToolCheck(name=f"order {k}: periodic in the strained time", passed=periodic)
+            )
+        if result.passed and conditions_ok and periodic:
             continue
         rows = [
             FieldToolRow(label=_label(s, k, "equation", i), latex=h.row(k, i))
@@ -797,6 +881,14 @@ def _check(data: PerturbationSeriesInput, s: Setup) -> FieldToolReport:
             text = f"The first order that fails is {k}: the term does not satisfy its equation."
             if seen is not None and seen >= 0:
                 text += f" Put into the original equations, the expansion leaves a residual of order ${eps}^{{{seen}}}$ where ${eps}^{{{k + 1}}}$ is needed."
+            if not conditions_ok:
+                text += " It does not meet its initial conditions either."
+        elif not periodic:
+            text = (
+                f"The first order that fails is {k}: the term satisfies its equation, but a secular term remains (it "
+                "does not repeat after one period of the zeroth order). The frequency term of this order, and the "
+                "amplitude where it is not free, have to be chosen so that no such term is needed."
+            )
             if not conditions_ok:
                 text += " It does not meet its initial conditions either."
         else:

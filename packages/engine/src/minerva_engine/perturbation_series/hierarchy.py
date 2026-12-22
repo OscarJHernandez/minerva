@@ -240,6 +240,9 @@ def add_parameters(problem: OdeProblem, *expressions: sp.Expr) -> None:
     problem.parameters.sort(key=lambda s: s.name)
 
 
+MAX_NAMED = 9  # subscripts a term can have
+
+
 # --- the equation of each order --------------------------------------------------------------------
 @dataclass
 class Hierarchy:
@@ -258,20 +261,33 @@ class Hierarchy:
         return f"{self.latex(self.left[k][i])} = {self.latex(self.right[k][i])}"
 
 
-def term_name(name: str, k: int | str, derivative: int = 0, dots: bool = True) -> str:
+def term_name(
+    name: str, k: int | str, derivative: int = 0, dots: bool = True, raised: bool = False
+) -> str:
+    r"""The k-th term of an unknown: `x_{k}`, or `x^{(k)}` where the subscript is taken (`raised_terms`)."""
     base, _, sub = _display(name, 0).partition("_")
-    inner = f"{sub.strip('{}')},{k}" if sub else f"{k}"
+    sub = sub.strip("{}")
     if dots and derivative in (1, 2):
         base = rf"\{'d' * derivative}ot{{{base}}}"
     tail = "" if not derivative or (dots and derivative < 3) else "'" * derivative
     if derivative > 3:
         tail = rf"^{{({derivative})}}"
-    return f"{base}_{{{inner}}}{tail}"
+    if raised:
+        term = f"{base}{f'_{{{sub}}}' if sub else ''}^{{({k})}}"
+        return f"{{{term}}}{tail}" if tail else term
+    return f"{base}_{{{f'{sub},{k}' if sub else k}}}{tail}"
+
+
+def raised_terms(problem: OdeProblem) -> bool:
+    """A constant of the user (an initial value `x_0`) or another unknown already has the name of a term."""
+    unknowns = {_display(u, 0) for u in problem.unknowns}
+    taken = {to_latex(p) for p in problem.parameters} | unknowns
+    return any(term_name(u, k) in taken for u in problem.unknowns for k in range(MAX_NAMED + 1))
 
 
 def frequency_name(problem: OdeProblem) -> str:
     taken = {p.name.partition("_")[0] for p in problem.parameters}
-    return r"\Omega" if "omega" in taken else r"\omega"
+    return next((rf"\{n}" for n in ("omega", "Omega") if n not in taken), r"\nu")
 
 
 def _taylor(expression: sp.Expr, eps: sp.Symbol, order: int) -> list[sp.Expr]:
@@ -332,12 +348,13 @@ def expand(problem: OdeProblem, eps: sp.Symbol, order: int, strained: bool = Fal
     x: dict[tuple[str, int, int], sp.Symbol] = {}
     names: dict[sp.Symbol, str] = {}
     dots = not strained and problem.variable.name == "t"
+    raised = raised_terms(problem)
     for i, u in enumerate(problem.unknowns):
         for k in range(order + 1):
             for j in range(problem.orders[u] + 1):
                 symbol = sp.Symbol(f"minerva_x{i}_{k}_{j}")
                 x[(u, k, j)] = symbol
-                names[symbol] = term_name(u, k, j, dots)
+                names[symbol] = term_name(u, k, j, dots, raised)
     omega = [sp.Symbol(f"minerva_w{k}") for k in range(order + 1)] if strained else None
     rate: sp.Expr = sp.Integer(1)
     if omega:
@@ -613,6 +630,18 @@ def equal_numbers(
     return False
 
 
+def repeats(problem: OdeProblem, function: sp.Expr, variable: sp.Symbol, period: sp.Expr) -> bool:
+    """The function takes the same values one period later, at sampled parameters (60 digits)."""
+    points = [sp.Rational(n, 10) for n in (4, 13, 27)]
+    return equal_numbers(
+        problem,
+        [
+            (function.xreplace({variable: at + period}), function.xreplace({variable: at}))
+            for at in points
+        ],
+    )
+
+
 # --- initial conditions -------------------------------------------------------------------------------
 @dataclass
 class Initial:
@@ -626,7 +655,7 @@ def initial_data(s: Setup, order: int, *, complete: bool) -> Initial:
     problem, eps = s.problem, s.eps
     labels = [(u, j) for u in problem.unknowns for j in range(problem.orders[u])]
     if not problem.conditions:
-        taken = {p.name for p in problem.parameters}
+        taken = {p.name for p in problem.parameters} | {f"{u}_" for u in problem.unknowns}
         prefix = next(c for c in "CKB" if not any(n.startswith(f"{c}_") for n in taken))
         constants = {
             label: sp.Symbol(f"{prefix}_{i + 1}", real=True) for i, label in enumerate(labels)

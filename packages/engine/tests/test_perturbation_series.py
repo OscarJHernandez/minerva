@@ -22,6 +22,7 @@ from minerva_engine.perturbation_series import (
     perturbation_series,
 )
 from minerva_engine.perturbation_series import hierarchy as hierarchy_module
+from minerva_engine.perturbation_series import run as run_module
 from minerva_engine.testing import budget_limits
 from pydantic import ValidationError
 
@@ -354,6 +355,107 @@ def test_the_users_own_frequency(first: str, right: bool) -> None:
     assert passed is right
 
 
+X1 = r"\frac{A^3}{32}(\cos(3\tau) - \cos(\tau))"
+
+
+@pytest.mark.parametrize(
+    ("first", "secular"),
+    [
+        ("5", r"(5 A - \frac{3 A^3}{8}) \tau \sin(\tau)"),
+        ("0", r"-\frac{3 A^3}{8} \tau \sin(\tau)"),
+        # The right frequency times 1 + 1e-6, with the small secular term that solves the equation with it.
+        (r"\frac{3000003 A^2}{8000000}", r"\frac{3 A^3}{8000000} \tau \sin(\tau)"),
+    ],
+)
+def test_a_wrong_frequency_balanced_by_a_secular_term(first: str, secular: str) -> None:
+    """Every order equation and condition holds; only the periodicity fails."""
+    report = duffing_check(
+        r"A \cos(\tau)", f"{X1} + {secular}", method="lindstedt", frequencies=["1", first]
+    )
+    failed = [c.name for c in report.checks if not isinstance(c, str) and not c.passed]
+    assert len(failed) == 1 and "periodic" in failed[0]
+    assert "a secular term remains" in report.message
+    shown = report.model_dump_json().replace(first.replace("\\", "\\\\"), "")
+    assert "3 A^{2}" not in shown
+
+
+@pytest.mark.parametrize("right", [True, False])
+def test_the_strained_time_may_keep_the_zeroth_frequency(right: bool) -> None:
+    """tau = t (1 + eps w1): the period of cos(k tau) is 2 pi / k."""
+    x1 = r"\frac{A^3}{32 k^2}(\cos(3 k\tau) - \cos(k\tau))"
+    report = run(
+        action="check",
+        method="lindstedt",
+        equations=[r"\ddot{x} + k^2 x + \lambda x^3 = 0"],
+        conditions=FROM_REST,
+        assumptions={"A": ["positive"], "k": ["positive"]},
+        proposed=[r"A \cos(k\tau)", x1 if right else x1 + r" - \frac{3 A^3}{8k} \tau \sin(k\tau)"],
+        frequencies=["1", r"\frac{3 A^2}{8 k^2}" if right else "0"],
+    )
+    assert all(not isinstance(c, str) and c.passed for c in report.checks) is right
+
+
+def test_a_constant_named_like_a_term_keeps_its_own_name() -> None:
+    report = run(
+        action="solve",
+        equations=[r"\ddot{y} = -g - k \dot{y}"],
+        small_parameter="k",
+        conditions=["y(0) = y_0", r"\dot{y}(0) = v_0"],
+        order=1,
+    )
+    accepted(report)
+    g, y0, v0 = sp.symbols("g y_0 v_0")
+    assert same(value(report, "Order 0 solution"), y0 + v0 * t - g * t**2 / 2)
+    assert same(value(report, "Order 1 solution"), -v0 * t**2 / 2 + g * t**3 / 6)
+    text = " ".join([report.message, *(r.latex for r in report.rows)])
+    assert "y^{(0)}" in text and "y_{0}(t)" not in text and "y_{1}" not in text
+
+
+def test_a_driven_duffing_oscillator_without_conditions() -> None:
+    report = run(
+        action="solve",
+        equations=[r"\ddot{x} + \omega_0^2 x + \lambda x^3 = F \cos(\omega t)"],
+        assumptions={"omega": ["positive"], "omega_0": ["positive"]},
+        order=1,
+    )
+    accepted(report)
+    F, w, w0, c1, c2 = sp.symbols("F omega omega_0 C_1 C_2")
+    driven = F / (w0**2 - w**2)
+    want = driven * sp.cos(w * t) + (c1 - driven) * sp.cos(w0 * t) + c2 * sp.sin(w0 * t) / w0
+    assert same(value(report, "Order 0 solution"), want)
+    text = report.model_dump_json()
+    assert "minerva" not in text
+
+
+def test_a_wrong_start_of_a_driven_motion_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = run_module._named_gaps
+
+    def near(*args: Any) -> list[sp.Expr]:
+        out = original(*args)
+        written = args[-1]
+        for name in written:
+            written[name] = written[name] * (1 + sp.Rational(1, 10**6))
+        return out
+
+    monkeypatch.setattr(run_module, "_named_gaps", near)
+    report = run(
+        action="solve",
+        equations=[r"\ddot{x} + 4 x + \lambda x^3 = F \cos(t)"],
+        order=1,
+    )
+    assert report.status is Status.NOT_VERIFIED
+    assert not any("solution" in r.label for r in report.rows)
+
+
+def test_running_out_of_time_says_what_is_cheaper() -> None:
+    def words(**request: Any) -> str:
+        base = dict(action="solve", equations=[DUFFING], small_parameter="lambda")
+        return run_module._cheaper(PerturbationSeriesInput(**(base | request)))
+
+    assert "lower order" not in words(order=1) and "none were given" in words(order=1)
+    assert "lower order" in words(order=2, conditions=FROM_REST)
+
+
 # --- refusals -----------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("small", [None, "mu"])
 def test_the_small_parameter_is_the_users(small: str | None) -> None:
@@ -380,6 +482,17 @@ def test_what_has_no_power_series_is_refused(equation: str, words: str) -> None:
     report = run(action="solve", equations=[equation], order=1)
     assert report.status is Status.UNSUPPORTED and words in report.message
     assert not any("solution" in r.label for r in report.rows)
+
+
+def test_an_oscillation_about_a_shifted_centre_says_how_to_shift() -> None:
+    report = run(
+        action="solve",
+        method="lindstedt",
+        equations=[r"\ddot{u} + u = k + \lambda u^2"],
+        order=1,
+    )
+    assert report.status is Status.UNSUPPORTED
+    assert "Shift the unknown" in report.message and "k + v" in report.message
 
 
 def test_an_incomplete_set_of_conditions_is_refused() -> None:
