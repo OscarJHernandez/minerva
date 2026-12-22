@@ -451,3 +451,28 @@ def test_a_relation_that_says_where_the_check_was_made_is_not_the_claim(
         ],
     )
     assert unchecked_formula_claims([block], [], EVIDENCE) == flagged
+
+
+@pytest.mark.parametrize(
+    ("target", "formula", "flagged"),
+    [
+        (r"\frac{1}{12}", r"\int_0^1 \frac{b^2}{4}\,db=\frac1{12}", 0),
+        # wrong twins: another value, other bounds, a value the tool rejected
+        (r"\frac{1}{12}", r"\int_0^1 \frac{b^2}{4}\,db=\frac{11}{2}", 1),
+        (r"\frac{1}{12}", r"\int_0^2 \frac{b^2}{4}\,db=\frac{1}{12}", 1),
+        (r"\frac{1}{10}", r"\int_0^1 \frac{b^2}{4}\,db=\frac{1}{10}", 1),
+    ],
+)
+def test_restating_the_users_confirmed_integral_is_not_flagged(
+    ctx: ToolContext, target: str, formula: str, flagged: int
+) -> None:
+    arguments = {"latex": r"\frac{b^2}{4}", "variable": "b", "lower": "0", "upper": "1"}
+    llm = ReplayLLM(
+        [
+            call("integrate", {**arguments, "target": target}),
+            say(f"Your ${formula}$ was checked numerically."),
+        ]
+    )
+    msg = final(play(llm, ctx, limits=LIMITS))
+    assert msg["trace"][0]["status"] == "ok"
+    assert msg["debug"]["unbacked_verification_claims"] == flagged

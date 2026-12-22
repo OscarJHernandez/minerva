@@ -222,6 +222,34 @@ def _is_call_input(formula: str, inputs: set[tuple[str, Fraction | str]]) -> boo
     return match is not None and (_name(match[1]), _value(match[2])) in inputs
 
 
+def _compact(latex: str) -> str:
+    """One spelling of a formula for a comparison as text: `\\int_0^1 x^2\\,dx=\\frac12` is `\\int_{0}^{1}x^{2}dx=\\frac{1}{2}`."""
+    text = re.sub(r"\\[,;:!]|\\left|\\right|\\mathrm|\s+", "", latex).rstrip(".,;")
+    text = re.sub(r"\\[dt]frac", r"\\frac", text)
+    text = re.sub(r"\\frac([0-9A-Za-z])", r"\\frac{\1}", text)
+    text = re.sub(r"(\\frac\{[^{}]*\})([0-9A-Za-z])", r"\1{\2}", text)
+    return re.sub(r"([_^])([0-9A-Za-z]|\\[A-Za-z]+)", r"\1{\2}", text)
+
+
+def _confirmed_values(trace: Iterable[Any]) -> set[str]:
+    """`\\int_a^b f\\,dx = V` for each value V of the USER that `integrate` compared with quadrature and confirmed. The
+    formula keeps its own mark (a claim check is not a closed form the tool found), but a sentence that says it was checked is right."""
+    found: set[str] = set()
+    for step in trace:
+        if step.name != "integrate" or getattr(step, "claim_verdict", None) != "confirmed":
+            continue
+        a = step.arguments
+        if a.get("kind") is None and all(
+            isinstance(a.get(k), str) for k in ("latex", "variable", "lower", "upper", "target")
+        ):
+            found.add(
+                _compact(
+                    rf"\int_{{{a['lower']}}}^{{{a['upper']}}}{a['latex']}d{a['variable']}={a['target']}"
+                )
+            )
+    return found
+
+
 def unchecked_formula_claims(
     blocks: Iterable[Any], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
 ) -> int:
@@ -233,7 +261,7 @@ def unchecked_formula_claims(
     trace = list(trace)
     if not has_verified_result(trace, prior_evidence):
         return 0
-    inputs = _call_inputs(trace)
+    inputs, confirmed = _call_inputs(trace), _confirmed_values(trace)
     count = 0
     for block in blocks:
         if getattr(block, "kind", None) != "text":
@@ -245,6 +273,7 @@ def unchecked_formula_claims(
                 getattr(f, "status", None) in _NOT_ESTABLISHED
                 and _RELATION.search(f.value)
                 and not _is_call_input(f.value, inputs)
+                and _compact(f.value) not in confirmed
                 for f in formulas
             ):
                 count += 1
