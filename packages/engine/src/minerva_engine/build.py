@@ -239,6 +239,12 @@ def spelling(name: str, order: int) -> str:
     return f"{name}_{('dot', 'ddot')[order - 1] if order <= 2 else f'd{order}'}"
 
 
+MAX_PIECES = 12
+PIECEWISE_REFUSAL = (
+    "a piecewise expression is read only for a path or curve (the curve of `curve_motion`, a path of "
+    "`variation`); elsewhere work on one piece at a time"
+)
+
 _DERIVATIVE_SUFFIX = re.compile(r"^(.+)_(dot|ddot|d[0-9]+)$")
 
 
@@ -262,6 +268,7 @@ class Builder:
         special_functions: bool = False,
         max_numeric_range: int = MAX_NUMERIC_RANGE,
         allow_infinite_sums: bool = False,
+        allow_piecewise: bool = False,
     ) -> None:
         self.limits = limits or Limits()
         # Only `sums` raises this, for a sum without symbols that it adds up exactly.
@@ -269,6 +276,12 @@ class Builder:
         self.allow_infinite_sums = (
             allow_infinite_sums  # the `sums` operation, which decides convergence itself
         )
+        # `Piecewise(...)` and `\\begin{cases}`: only for a path or curve the user gives (`curve_motion`, the paths of
+        # `variation`), which split the path at its break points (`nonsmooth.py`). Refused everywhere else.
+        self.allow_piecewise = allow_piecewise
+        self.cases: dict[
+            str, sp.Expr
+        ] = {}  # `\\begin{cases}` blocks already read, by their private command
         # Riemann and Hurwitz zeta, Dirichlet eta, polylog, digamma, Airy and Lambert W (`SPECIAL_FUNCTIONS`): read
         # only where the operation can check them (`complex_plane`); everywhere else they are refused as before.
         self.special_functions = special_functions
@@ -722,6 +735,28 @@ class Builder:
         return sp.sqrt(Variance(arg))
 
     # -- final guards ------------------------------------------------------------------
+    def comparison(self, left: sp.Expr, op: str, right: sp.Expr) -> Any:
+        """One side of a piece's condition, `u < 1`; both sides are real."""
+        relation = {"<": sp.Lt, "<=": sp.Le, ">": sp.Gt, ">=": sp.Ge}.get(op)
+        if relation is None:
+            raise ParseError(
+                "a condition of a piece compares with <, <=, > or >=, as in Piecewise((u, u < 1), (2 - u, True))"
+            )
+        try:
+            return relation(left, right)
+        except TypeError as exc:
+            raise ParseError("a condition of a piece compares real numbers") from exc
+
+    def piecewise(self, pieces: list[tuple[sp.Expr, Any]]) -> sp.Expr:
+        """A piecewise path; which piece holds where is decided by `nonsmooth.split`, never here."""
+        if not self.allow_piecewise:
+            raise ParseError(PIECEWISE_REFUSAL)
+        if not 1 <= len(pieces) <= MAX_PIECES:
+            raise ParseError(f"a piecewise path has from one to {MAX_PIECES} pieces")
+        if any(cond is sp.true for _, cond in pieces[:-1]):
+            raise ParseError("only the last piece may hold everywhere else (True, otherwise)")
+        return sp.Piecewise(*pieces, evaluate=False)
+
     def check_tree(self, expr: sp.Basic) -> None:
         nodes = sum(1 for _ in sp.preorder_traversal(expr))
         if nodes > self.limits.max_tree_nodes:

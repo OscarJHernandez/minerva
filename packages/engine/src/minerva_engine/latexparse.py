@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 import sympy as sp
 
@@ -31,6 +32,7 @@ from .build import (
     FUNCTIONS,
     FUNCTIONS_2,
     MAX_NUMERIC_RANGE,
+    PIECEWISE_REFUSAL,
     SPECIAL_LATEX_WORDS,
     Builder,
     JetBinding,
@@ -1022,6 +1024,8 @@ class _Parser:
                 if index == 0:
                     raise ParseError("root index cannot be zero")
             return self.b.root(self._braced(), index)
+        if name in self.b.cases:
+            return self.b.cases[name]
         if name in _FUNCTION_COMMANDS:
             return self._apply(name, None)
         if name in {"sum", "prod"} and self.b.allow_sums:
@@ -1723,6 +1727,78 @@ def reject_text_syntax_in(sources: Iterable[str]) -> None:
     )
 
 
+_CASES = re.compile(r"\\begin\s*\{[dr]?cases\}(.*?)\\end\s*\{[dr]?cases\}", re.DOTALL)
+_ROW = re.compile(r"\\\\(?:\s*\[[^\]]*\])?")
+_CONDITION_WORD = re.compile(r"\\(?:text|textrm|mathrm|mbox)\s*\{\s*([A-Za-z ,]*?)\s*\}")
+_COMPARISON = re.compile(r"\\(leqslant|geqslant|leq|geq|le|ge|lt|gt)(?![A-Za-z])|(<=|>=|<|>)")
+_COMPARISON_OP = {
+    "leqslant": "<=", "leq": "<=", "le": "<=", "geqslant": ">=", "geq": ">=", "ge": ">=", "lt": "<", "gt": ">",
+}  # fmt: skip
+_CASES_COMMAND = "minervacases"  # followed by a letter
+
+
+def _read_cases(source: str, builder: Builder) -> str:
+    """Every `\\begin{cases}` of a path read into a piecewise expression, left in the text as one private command.
+
+    Only for a path (`allow_piecewise`). A row is `value & condition`; the condition is a comparison
+    (`u < 1`, `0 \\le u < 1`, two joined by `\\text{and}`) or `\\text{otherwise}`.
+    """
+    if not builder.allow_piecewise:
+        raise ParseError(PIECEWISE_REFUSAL)
+
+    def side(text: str) -> sp.Expr:
+        return _Parser(_tokenize(text), builder).parse()
+
+    def condition(text: str) -> Any:
+        words: list[str] = []
+
+        def word(m: re.Match[str]) -> str:
+            words.append(m.group(1).strip(" ,").lower())
+            return " \x00 " if words[-1] == "and" else " "
+
+        text = _CONDITION_WORD.sub(word, text)
+        if any(w not in ("", "if", "for", "when", "and", "otherwise", "else") for w in words):
+            raise ParseError(
+                "the condition of a piece is a comparison (u < 1) or \\text{otherwise}"
+            )
+        text = text.replace("\\land", "\x00").strip().strip(",.").strip()
+        if not text:
+            if not {"otherwise", "else"} & set(words):
+                raise ParseError("a piece needs a condition: u < 1, or \\text{otherwise}")
+            return sp.true
+        parts = []
+        for clause in text.split("\x00"):
+            pieces = _COMPARISON.split(clause)
+            if len(pieces) < 4:
+                raise ParseError("the condition of a piece is a comparison, as in u < 1")
+            sides = [side(p) for p in pieces[0::3]]
+            ops = [
+                _COMPARISON_OP[c] if c else o
+                for c, o in zip(pieces[1::3], pieces[2::3], strict=True)
+            ]
+            parts += [builder.comparison(sides[k], op, sides[k + 1]) for k, op in enumerate(ops)]
+        return sp.And(*parts)
+
+    def read(match: re.Match[str]) -> str:
+        rows = [r for r in _ROW.split(match.group(1)) if r.strip()]
+        pieces = []
+        for row in rows:
+            cells = row.split("&")
+            if len(cells) != 2:
+                raise ParseError(
+                    "each row of cases is `value & condition`, rows separated by \\\\ : "
+                    "\\begin{cases} u & u < 1 \\\\ 2 - u & \\text{otherwise} \\end{cases}"
+                )
+            pieces.append((side(cells[0].strip().rstrip(",")), condition(cells[1])))
+        name = _CASES_COMMAND + chr(ord("a") + len(builder.cases))
+        if len(builder.cases) >= 26:
+            raise LimitError("too many piecewise expressions")
+        builder.cases[name] = builder.piecewise(pieces)
+        return "\\" + name + " "
+
+    return _CASES.sub(read, source)
+
+
 def parse_latex(
     source: str,
     assumptions: dict[str, list[str]] | None = None,
@@ -1744,6 +1820,7 @@ def parse_latex(
     special_functions: bool = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
+    allow_piecewise: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1773,12 +1850,15 @@ def parse_latex(
         special_functions=special_functions,
         max_numeric_range=max_numeric_range,
         allow_infinite_sums=allow_infinite_sums,
+        allow_piecewise=allow_piecewise,
     )
     if denominators is not None:
         builder.denominators = denominators
     if jets is not None:
         source = _primes_to_dots(source, jets)
     source = _hypergeometric_source(source)
+    if "\\begin" in source and _CASES.search(source):
+        source = _read_cases(source, builder)
     try:
         tokens = _tokenize(source)
     except ParseError as exc:

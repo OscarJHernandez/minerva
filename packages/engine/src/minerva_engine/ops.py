@@ -67,6 +67,7 @@ def parse_expression(
     special_functions: bool = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
+    allow_piecewise: bool = False,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -89,6 +90,7 @@ def parse_expression(
             special_functions=special_functions,
             max_numeric_range=max_numeric_range,
             allow_infinite_sums=allow_infinite_sums,
+            allow_piecewise=allow_piecewise,
         )
     else:
         expr = parse_text(
@@ -107,6 +109,7 @@ def parse_expression(
             special_functions=special_functions,
             max_numeric_range=max_numeric_range,
             allow_infinite_sums=allow_infinite_sums,
+            allow_piecewise=allow_piecewise,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces

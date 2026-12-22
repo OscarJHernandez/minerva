@@ -12,10 +12,15 @@ Actions: `arc_length`, `time_integral` (the formulation only, never evaluated), 
 SymPy only builds the formulation (derivatives, the contraction with the metric, a candidate antiderivative).
 A number is shown only if two legs that do not share the route agree to 1e-8 (relative):
 
-1. mpmath tanh-sinh quadrature of the formulation, with a substitution that regularises both endpoints and the
-   integrand evaluated at 100 digits;
-2. integration of the equation of motion `G p'' + G'/2 p'^2 + U' = 0` from rest (scipy `solve_ivp`, tight
-   tolerances, arrival time by event detection), which never evaluates the energy integral.
+1. mpmath tanh-sinh quadrature of the formulation, the integrand evaluated at 100 digits or more;
+2. integration of the equation of motion along the curve, `dv/dt = -U'(p)/sqrt(G)`, `dp/dt = v/sqrt(G)`, from rest
+   (scipy `solve_ivp`, tight tolerances, arrival time by event detection), which never uses energy conservation.
+
+The curve may have corners (`Piecewise`, `|u|`, `min`, `max`), cusps (`G = 0`) and vertical tangents of a graph
+(`G` infinite). It is cut into smooth pieces at those points (`nonsmooth.split`, zeros of `G`), and each piece
+is measured from its singular end by a coordinate `w` in which the length grows at a finite rate
+(`p = p_end + L w^(1/a)` where the length grows like `|p - p_end|^a`), so neither leg ever steps over a
+singular point. Through a corner the speed is kept: that is a premise about the bead, and the result states it.
 
 The shown `G` and `U` are also compared with a numerical reading of the ORIGINAL input (central differences of
 the curve with mpmath, the metric and the potential evaluated at the curve's points).
@@ -28,6 +33,8 @@ never says that a curve is isochronous in general ("consistent with isochrony on
 
 from __future__ import annotations
 
+import itertools
+import math
 import time
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -46,7 +53,20 @@ from .errors import (
 )
 from .latexprint import to_latex
 from .models import ExpressionInput, Limits, Status
+from .nonsmooth import (
+    PathGap,
+    PathNotReal,
+    agrees_with_original,
+    distinct,
+    is_nonsmooth,
+    jumps,
+    limit_at,
+    shown,
+    split,
+    zeros_inside,
+)
 from .notation.models import InputAware
+from .variational.quadrature import PanelsExhausted, adaptive_gauss
 
 # --- constants of the checks ------------------------------------------------------------------
 QUAD_DPS = 30  # precision of the quadrature's nodes
@@ -57,7 +77,8 @@ ADMISSIBILITY_SAMPLES = 240
 ISOCHRONOUS_BELOW = 1e-9  # relative spread of the times: consistent with isochrony below this
 NOT_ISOCHRONOUS_ABOVE = 1e-6  # ... and clearly not above this
 TIME_SHARE = 0.85
-START_OFFSET = 1e-3  # the equation of motion starts this share of the first-order time after rest
+SINGULAR_DPS = 150  # ... and next to a cusp or a vertical tangent
+W_FLOOR = mpmath.mpf(10) ** -30  # nearest approach to a singular end, in the coordinate w
 MAX_STARTS = 12
 MAX_CURVES = 4
 
@@ -75,6 +96,10 @@ Reason = Literal[
     "too_many_coordinates",
     "start_is_equilibrium",
     "energy_not_sufficient",
+    "time_diverges",
+    "length_infinite",
+    "path_not_continuous",
+    "path_not_defined",
     "curve_misses_endpoint",
     "curves_do_not_share_endpoints",
     "metric_not_symmetric",
@@ -188,6 +213,7 @@ class _Context:
     potential: sp.Expr | None
     values: dict[str, sp.Expr]
     notes: list[str] = field(default_factory=list)
+    premises: list[str] = field(default_factory=list)  # e.g. the speed kept through a corner
 
 
 @dataclass
@@ -202,14 +228,14 @@ class _Curve:
     ctx: _Context
 
 
-def _read(ctx: _Context, text: str, assumptions: dict[str, list[str]] | None = None) -> sp.Expr:
+def _read(ctx: _Context, text: str, *, path: bool = False) -> sp.Expr:
+    """One field of the input; only the curve itself (`path`) may be piecewise."""
     from .ops import parse_expression
 
     return parse_expression(
-        ExpressionInput(
-            input=text, format=ctx.data.format, assumptions=assumptions or ctx.assumptions
-        ),
+        ExpressionInput(input=text, format=ctx.data.format, assumptions=ctx.assumptions),
         ctx.limits,
+        allow_piecewise=path,
     )
 
 
@@ -338,7 +364,7 @@ def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
         used |= {s.name for row in ctx.metric for e in row for s in e.free_symbols}
     found: set[str] = set()
     for text in curve.values():
-        found |= {s.name for s in _read(ctx, text).free_symbols}
+        found |= {s.name for s in _read(ctx, text, path=True).free_symbols}
     candidates = sorted(found - used)
     if len(candidates) == 1:
         name = candidates[0]
@@ -362,6 +388,31 @@ def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
         + ", ".join(candidates)
         + "); pass `parameter`",
     )
+
+
+def _forms(ctx: _Context, p: sp.Symbol, q: list[sp.Expr]) -> tuple[sp.Expr, sp.Expr | None]:
+    """`G = g(q', q')` and `U = V(q)` along a curve, G simplified when that makes it shorter."""
+    sub = dict(zip(ctx.coords, q, strict=True))
+    dq = [sp.diff(e, p) for e in q]
+    if ctx.metric is None:
+        G_raw: sp.Expr = sum((d * d for d in dq), sp.Integer(0))
+    else:
+        g = [[_by_name(entry, {**ctx.values, **sub}) for entry in row] for row in ctx.metric]
+        G_raw = sum(
+            (g[i][j] * dq[i] * dq[j] for i in range(len(q)) for j in range(len(q))), sp.Integer(0)
+        )
+    G = G_raw
+    try:
+        with stop_at(min(ctx.deadline, time.monotonic() + (1.0 if is_nonsmooth(q) else 4.0))):
+            simplified = sp.simplify(G_raw)
+        if simplified.count_ops() <= G_raw.count_ops():
+            G = simplified
+    except (TimeUp, RecursionError):
+        pass
+    U = None
+    if ctx.potential is not None:
+        U = _by_name(ctx.potential, {**ctx.values, **sub})
+    return G, U
 
 
 def _build(
@@ -417,7 +468,7 @@ def _build(
         if name not in curve:
             raw_opt.append(None)  # the graph's own coordinate: the parameter itself
             continue
-        expr = _by_name(_read(ctx, curve[name]), ctx.values)
+        expr = _by_name(_read(ctx, curve[name], path=True), ctx.values)
         syms = {s.name: s for s in expr.free_symbols}
         if parameter in syms:
             p = syms[parameter]
@@ -432,27 +483,9 @@ def _build(
         )
     raw_q = filled
     q = [e.xreplace({s: p for s in e.free_symbols if s.name == parameter}) for e in filled]
-    sub = dict(zip(ctx.coords, q, strict=True))
-    dq = [sp.diff(e, p) for e in q]
     if ctx.metric is None:
         ctx.notes.append(EUCLIDEAN_NOTE)
-        G_raw: sp.Expr = sum((d * d for d in dq), sp.Integer(0))
-    else:
-        g = [[_by_name(entry, {**ctx.values, **sub}) for entry in row] for row in ctx.metric]
-        G_raw = sum(
-            (g[i][j] * dq[i] * dq[j] for i in range(len(q)) for j in range(len(q))), sp.Integer(0)
-        )
-    G = G_raw
-    try:
-        with stop_at(min(ctx.deadline, time.monotonic() + 4.0)):
-            simplified = sp.simplify(G_raw)
-        if simplified.count_ops() <= G_raw.count_ops():
-            G = simplified
-    except (TimeUp, RecursionError):
-        pass
-    U = None
-    if ctx.potential is not None:
-        U = _by_name(ctx.potential, {**ctx.values, **sub})
+    G, U = _forms(ctx, p, q)
     free = sorted(
         {s for s in (G.free_symbols | (U.free_symbols if U is not None else set())) if s != p}
         | {s for e in q for s in e.free_symbols if s != p},
@@ -653,6 +686,14 @@ class _Timed:
     turning: bool
 
 
+def _point(c: _Curve, i: int, at: sp.Expr, inside: sp.Expr) -> Any:
+    """Coordinate i of the curve at one end of its range (its one-sided limit there if need be)."""
+    lo, hi = (at, inside) if bool(at < inside) else (inside, at)
+    pieces = split([c.q[i]], c.p, lo, hi)
+    piece = pieces[0] if lo is at else pieces[-1]
+    return limit_at(piece.exprs[0], c.p, at, piece.upper if lo is at else piece.lower)
+
+
 def _check_endpoints(c: _Curve, lo: sp.Expr, hi: sp.Expr, ends: tuple[sp.Expr, sp.Expr]) -> None:
     ctx = c.ctx
     for given, at in ((ctx.data.start_point, ends[0]), (ctx.data.end_point, ends[1])):
@@ -666,15 +707,278 @@ def _check_endpoints(c: _Curve, lo: sp.Expr, hi: sp.Expr, ends: tuple[sp.Expr, s
             )
         for name, text in given.items():
             want = _value(ctx, text, "endpoint coordinate")
-            got = c.q[ctx.coords.index(name)].xreplace({c.p: at})
+            got = _point(c, ctx.coords.index(name), at, ends[1] if at is ends[0] else ends[0])
             with mpmath.workdps(40):
-                diff = abs(_mpf(sp.N(got - want, 60)))
-                if diff > mpmath.mpf(10) ** -25:
+                if got is None or abs(got - _mpf(want)) > mpmath.mpf(10) ** -25:
                     raise _Stop(
                         Status.CONDITIONS_NOT_SATISFIED,
                         "curve_misses_endpoint",
                         "the curve does not pass through the given endpoint at the given parameter value",
                     )
+
+
+@dataclass
+class _Segment:
+    """A smooth piece of the curve, `a` to `b` in the direction of travel."""
+
+    curve: _Curve
+    a: sp.Expr
+    b: sp.Expr
+
+
+def _segments(c: _Curve, p0: sp.Expr, p1: sp.Expr) -> list[_Segment]:
+    """The curve from p0 to p1 cut at its corners and at the zeros of g(q', q') (cusps), each piece smooth.
+
+    Refuses a curve that jumps or that no piece covers somewhere. A corner between two pieces adds the premise
+    that the speed is kept there to `ctx.premises`.
+    """
+    ctx = c.ctx
+    lo, hi = (p0, p1) if bool(p0 < p1) else (p1, p0)
+    entries: list[sp.Expr] = []
+    if ctx.metric is not None:
+        sub = dict(zip(ctx.coords, c.q, strict=True))
+        entries = [_by_name(e, {**ctx.values, **sub}) for row in ctx.metric for e in row]
+    along = [*c.q, *([c.U] if c.U is not None else []), *entries]
+    pieces = split(along, c.p, lo, hi)
+    jump = jumps(pieces, c.p)
+    if jump is not None and jump[1] < len(c.q):
+        where, k, before, after = jump
+        said = (
+            f"{ctx.coords[k]} goes from {mpmath.nstr(before, 8)} to {mpmath.nstr(after, 8)}"
+            if before is not None and after is not None
+            else f"{ctx.coords[k]} has no value there"
+        )
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "path_not_continuous",
+            f"the curve jumps at {c.p} = {shown(where)} ({said}), so it is not a path",
+        )
+    if jump is not None:
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "speed_not_real",
+            f"the potential or the metric is not continuous along the curve at {c.p} = {shown(jump[0])}",
+        )
+    if is_nonsmooth(along) and not agrees_with_original(along, pieces, c.p):
+        raise _Stop(
+            Status.NOT_VERIFIED,
+            "form_check_failed",
+            "the smooth pieces did not reproduce the curve as written, so nothing is shown",
+        )
+    out: list[_Segment] = []
+    for piece in pieces:
+        _check_time(ctx)
+        if len(pieces) == 1 and not is_nonsmooth(along):
+            smooth = c
+        else:
+            q = list(piece.exprs[: len(c.q)])
+            G, U = _forms(ctx, c.p, q)
+            if U is not None:
+                U = piece.exprs[len(c.q)]
+            smooth = _Curve(c.p, q, c.raw_q, G, U, c.free, c.parameter, ctx)
+        cusps = distinct(zeros_inside(smooth.G, c.p, piece.lower, piece.upper, touching=True))
+        ends = [piece.lower, *cusps, piece.upper]
+        out += [_Segment(smooth, a, b) for a, b in itertools.pairwise(ends)]
+    if lo is not p0:
+        out = [_Segment(s.curve, s.b, s.a) for s in reversed(out)]
+    corners = [shown(s.b) for s, after in itertools.pairwise(out) if _turns(s, after, len(c.q))]
+    if corners:
+        premise = (
+            f"the speed is kept through the corner{'s' if len(corners) > 1 else ''} at {c.p} = "
+            + ", ".join(corners[:6])
+            + (", ..." if len(corners) > 6 else "")
+            + " (the mass loses no energy there)"
+        )
+        if premise not in ctx.premises:
+            ctx.premises.append(premise)
+    return out
+
+
+def _turns(s: _Segment, after: _Segment, n: int) -> bool:
+    """Whether the direction of travel changes abruptly between two neighbouring pieces."""
+    with mpmath.workdps(60):
+        tangents = []
+        for seg, at, inside in ((s, s.b, s.a), (after, after.a, after.b)):
+            x, y = _mpf(at), _mpf(inside)
+            x += (y - x) * mpmath.mpf(10) ** -14
+            way = 1 if _mpf(seg.b) > _mpf(seg.a) else -1
+            g = _real(_call(_fn(seg.curve.G, seg.curve.p), x))
+            if g is None or g <= 0:
+                return True
+            tangents.append(
+                [
+                    way
+                    * (_real(_call(_fn(sp.diff(e, seg.curve.p), seg.curve.p), x)) or 0)
+                    / mpmath.sqrt(g)
+                    for e in seg.curve.q[:n]
+                ]
+            )
+        return any(abs(u - v) > mpmath.mpf(10) ** -5 for u, v in zip(*tangents, strict=True))
+
+
+def _check_segments(segments: list[_Segment], checks: list[CurveMotionCheck]) -> None:
+    """Metric, shown forms and positive speed on every piece; one check line for all of them."""
+    found: list[CurveMotionCheck] = []
+    for s in segments:
+        _check_time(s.curve.ctx)
+        lo, hi = (s.a, s.b) if bool(s.a < s.b) else (s.b, s.a)
+        _check_metric(s.curve, lo, hi)
+        _check_forms(s.curve, lo, hi, found)
+        with mpmath.workdps(EVAL_DPS):
+            _speed_samples_positive(s.curve, _mpf(lo), _mpf(hi))
+    checks.append(max(found, key=lambda check: check.relative_difference or 0.0))
+
+
+@dataclass
+class _Chart:
+    """Half of a piece (or a whole one) measured from one of its ends, the only place where it may be singular.
+
+    `p = anchor + reach w^(1/power)`, w from 0 at the anchor to 1: the length grows like `|p - anchor|^power`
+    near the anchor, so `ds/dw` is finite and not zero there.
+    """
+
+    curve: _Curve
+    anchor: Any
+    reach: Any
+    power: Any
+    leaving: bool  # travel goes away from the anchor
+    singular: bool
+    rest: bool = False  # the bead is at rest at the anchor
+
+    def __post_init__(self) -> None:
+        c = self.curve
+        self.G = _fn(c.G, c.p)
+        self.U = _fn(c.U, c.p) if c.U is not None else None
+        self.dU = _fn(sp.diff(c.U, c.p), c.p) if c.U is not None else None
+        self.dps = SINGULAR_DPS if self.singular else EVAL_DPS
+
+    def at(self, w: Any) -> tuple[Any, Any]:
+        """(p, |dp/dw|)"""
+        if self.power == 1:
+            return self.anchor + self.reach * w, abs(self.reach)
+        x = w ** (1 / self.power)
+        return self.anchor + self.reach * x, abs(self.reach) * x / (w * self.power)
+
+    def length_rate(self, w: Any) -> Any:
+        """ds/dw"""
+        p, rate = self.at(w)
+        g = _call_real(self.G, p)
+        if g <= 0:
+            raise _QuadFail
+        return mpmath.sqrt(g) * rate
+
+    def force(self, w: Any) -> Any:
+        """The force along the direction of travel, -dU/ds."""
+        p, _ = self.at(w)
+        g = _call_real(self.G, p)
+        if g <= 0:
+            raise _QuadFail
+        up = (self.reach > 0) == self.leaving
+        return (-1 if up else 1) * _call_real(self.dU, p) / mpmath.sqrt(g)
+
+
+def _length_power(c: _Curve, anchor: Any, far: Any) -> tuple[Any, bool]:
+    """(a, singular) with length ~ |p - anchor|^a near the anchor: a = 1 where g(q', q') is finite and positive,
+    2 at an ordinary cusp, 1/2 at a vertical tangent of a graph such as -sqrt(x)."""
+    G_fn = _fn(c.G, c.p)
+    with mpmath.workdps(SINGULAR_DPS):
+        g0, ref = _real(_call(G_fn, anchor)), _real(_call(G_fn, (anchor + far) / 2))
+        if g0 is not None and ref is not None and g0 > mpmath.mpf(10) ** -30 * (1 + abs(ref)):
+            return mpmath.mpf(1), False
+        near = [
+            _real(_call(G_fn, anchor + (far - anchor) * mpmath.mpf(10) ** -k)) for k in (20, 22)
+        ]
+        if near[0] is None or near[1] is None or min(near) <= 0:
+            return mpmath.mpf(1), True
+        slope = mpmath.log10(near[0] / near[1]) / 4  # sqrt(G) ~ |p - anchor|^slope
+        simple = sp.nsimplify(sp.Float(mpmath.nstr(slope, 12)), rational=True).limit_denominator(12)
+        close = mpmath.mpf(simple.p) / simple.q
+        power = 1 + (close if abs(close - slope) < 1e-6 else slope)
+        if power <= mpmath.mpf(10) ** -3:
+            raise _Stop(
+                Status.CONDITIONS_NOT_SATISFIED,
+                "length_infinite",
+                f"the curve is infinitely long near {c.p} = {mpmath.nstr(anchor, 8)}",
+            )
+        return power, True
+
+
+def _charts(segments: list[_Segment], start_rest: bool, end_rest: bool) -> list[_Chart]:
+    """The pieces as charts in the order of travel; a piece with something at both ends is halved."""
+    out: list[_Chart] = []
+    for k, s in enumerate(segments):
+        a, b = _mpf(s.a), _mpf(s.b)
+        power_a, singular_a = _length_power(s.curve, a, b)
+        power_b, singular_b = _length_power(s.curve, b, a)
+        rest_a = start_rest and k == 0
+        rest_b = end_rest and k == len(segments) - 1
+        if singular_b or rest_b:
+            middle = (a + b) / 2
+            out.append(_Chart(s.curve, a, middle - a, power_a, True, singular_a, rest_a))
+            out.append(_Chart(s.curve, b, middle - b, power_b, False, singular_b, rest_b))
+        else:
+            out.append(_Chart(s.curve, a, b - a, power_a, True, singular_a, rest_a))
+    return out
+
+
+def _force_near(s: _Segment, at_start: bool) -> tuple[Literal["zero", "value", "undecided"], Any]:
+    """The force along the direction of travel at one end of the motion: its value, or its limit where the
+    curve has a cusp or a vertical tangent. `zero` also for a limit that falls to zero like a power."""
+    c = s.curve
+    anchor, far = (_mpf(s.a), _mpf(s.b)) if at_start else (_mpf(s.b), _mpf(s.a))
+    way = 1 if _mpf(s.b) > _mpf(s.a) else -1
+    G_fn, dU_fn, U_fn = _fn(c.G, c.p), _fn(sp.diff(c.U, c.p), c.p), _fn(c.U, c.p)
+    with mpmath.workdps(SINGULAR_DPS):
+
+        def force(p: Any) -> Any:
+            g, d = _real(_call(G_fn, p)), _real(_call(dU_fn, p))
+            if g is None or d is None or g <= 0:
+                return None
+            return -way * d / mpmath.sqrt(g)
+
+        scale = 1 + abs(_real(_call(U_fn, anchor)) or 0)
+        g0, ref = _real(_call(G_fn, anchor)), _real(_call(G_fn, (anchor + far) / 2))
+        if g0 is not None and ref is not None and g0 > mpmath.mpf(10) ** -30 * (1 + abs(ref)):
+            f0 = force(anchor)
+            if f0 is not None:
+                return ("zero" if abs(f0) <= mpmath.mpf(10) ** -30 * scale else "value"), f0
+        vals = [force(anchor + (far - anchor) * mpmath.mpf(10) ** -k) for k in (8, 12, 16, 20, 24)]
+        if any(v is None for v in vals):
+            return "undecided", None
+        if all(abs(v) <= mpmath.mpf(10) ** -20 * scale for v in vals):
+            return "zero", vals[-1]
+        ratios = [abs(b) / abs(a) for a, b in itertools.pairwise(vals) if a != 0]
+        # 10^-4 closer each time: a power law keeps the same factor below one (a logarithm does not)
+        if len(ratios) == 4 and max(ratios) < 0.7 and max(ratios) - min(ratios) < 1e-2:
+            return "zero", vals[-1]
+        if abs(vals[-1] - vals[-2]) <= mpmath.mpf(10) ** -3 * abs(vals[-1]) and all(
+            v * vals[-1] > 0 for v in vals
+        ):
+            return "value", vals[-1]
+        return "undecided", None
+
+
+def _never_arrives(s: _Segment, U0: Any) -> bool:
+    """At an end where speed and force are both zero: whether the time to get there is infinite.
+
+    With U0 - U falling like (distance along the curve)^q, the time integral of ds / sqrt(U0 - U) diverges
+    exactly when q >= 2 (q = 2 logarithmically).
+    """
+    c = s.curve
+    anchor, far = _mpf(s.b), _mpf(s.a)
+    power, _ = _length_power(c, anchor, far)
+    U_fn = _fn(c.U, c.p)
+    with mpmath.workdps(SINGULAR_DPS):
+        U_end = _real(_call(U_fn, anchor)) or U0
+        drops = [
+            _real(_call(U_fn, anchor + (far - anchor) * mpmath.mpf(10) ** -k)) for k in (16, 18)
+        ]
+        if None in drops:
+            return False
+        a, b = abs(U_end - drops[0]), abs(U_end - drops[1])
+        if a == 0 or b == 0:
+            return True
+        return bool(mpmath.log10(a / b) / 2 / power >= mpmath.mpf("1.999"))
 
 
 def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -> _Timed:
@@ -689,73 +993,51 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
         )
     if p0 == p1:
         raise _Stop(Status.PARSE_ERROR, "input_incomplete", "the start and end values are equal")
-    lo_e, hi_e = (p0, p1) if bool(p0 < p1) else (p1, p0)
+    segments = _segments(c, p0, p1)
+    _check_segments(segments, checks)
     with mpmath.workdps(EVAL_DPS):
         p0m, p1m = _mpf(p0), _mpf(p1)
-        lo, hi = min(p0m, p1m), max(p0m, p1m)
         delta = p1m - p0m
-        _check_metric(c, lo_e, hi_e)
-        _check_forms(c, lo_e, hi_e, checks)
-        _speed_samples_positive(c, lo, hi)
         U_fn = _fn(U, c.p)
-        G_fn = _fn(c.G, c.p)
-        U0 = _real(_call(U_fn, p0m))
-        if U0 is None:
-            raise _Stop(
-                Status.CONDITIONS_NOT_SATISFIED,
-                "speed_not_real",
-                "the potential is not real at the start",
-            )
-        # equilibrium at the start: the force along the arc, dV/ds = U'(p)/sqrt(G), is zero
-        dU = sp.diff(U, c.p)
-        dU_fn = _fn(dU, c.p)
-        dU0 = _real(_call(dU_fn, p0m))
+        U0 = _one_sided(segments[0], at_start=True)
+        ue = _one_sided(segments[-1], at_start=False)
+        for value, where in ((U0, "start"), (ue, "end")):
+            if value is None:
+                raise _Stop(
+                    Status.CONDITIONS_NOT_SATISFIED,
+                    "speed_not_real",
+                    f"the potential is not real at the {where}",
+                )
         scale = 1 + abs(U0)
-        G0 = _real(_call(G_fn, p0m))
-        g_ref = _real(_call(G_fn, (p0m + p1m) / 2))
-        singular = (
-            G0 is not None
-            and g_ref is not None
-            and abs(G0) <= mpmath.mpf(10) ** -30 * (1 + abs(g_ref))
-        )
-        if singular:
-            # g(q', q') = 0 at the start (a cusp of the parametrisation): U'(p) = 0 there tells nothing
-            # about the force along the arc, so the limit of U'/sqrt(G) towards the end decides it
-            _decide_cusp_force(dU_fn, G_fn, p0m, delta, scale)
-        elif dU0 is None or abs(dU0) <= mpmath.mpf(10) ** -30 * scale:
+        decided, push = _force_near(segments[0], True)
+        if decided != "value":
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "start_is_equilibrium",
-                "the force along the curve is zero at the start: released from rest the mass does not move",
+                "the force along the curve is zero at the start: released from rest the mass does not move"
+                if decided == "zero"
+                else "the force along the curve at the start could not be decided from its limit there, so "
+                "nothing is shown",
             )
         # admissibility: the speed must be real between the ends (U < U0 strictly), U(end) <= U0
         fractions = [mpmath.mpf(k) / ADMISSIBILITY_SAMPLES for k in range(1, ADMISSIBILITY_SAMPLES)]
         fractions += [mpmath.mpf(10) ** -e for e in (2, 4, 6)]
         fractions += [1 - mpmath.mpf(10) ** -e for e in (2, 4, 6)]
-        worst_margin = None
-        for t in fractions:
-            u = _real(_call(U_fn, p0m + delta * t))
-            if u is None:
-                raise _Stop(
-                    Status.CONDITIONS_NOT_SATISFIED,
-                    "speed_not_real",
-                    "the potential is not real at a sample point of the curve",
-                )
-            margin = U0 - u
-            worst_margin = margin if worst_margin is None else min(worst_margin, margin)
-            if margin <= 0:
-                raise _Stop(
-                    Status.CONDITIONS_NOT_SATISFIED,
-                    "energy_not_sufficient",
-                    "released from rest at the start the mass cannot reach every point of the interval: "
-                    "V(q(p)) is not below V(q(start)) there",
-                )
-        ue = _real(_call(U_fn, p1m))
-        if ue is None:
+        points = [p0m + delta * t for t in fractions]
+        levels = [_real(_call(U_fn, x)) for x in points]
+        levels += [_one_sided(s, at_start=False) for s in segments[:-1]]
+        if any(u is None for u in levels):
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "speed_not_real",
-                "the potential is not real at the end",
+                "the potential is not real at a sample point of the curve",
+            )
+        if push < 0 or any(u >= U0 for u in levels):
+            raise _Stop(
+                Status.CONDITIONS_NOT_SATISFIED,
+                "energy_not_sufficient",
+                "released from rest at the start the mass cannot reach every point of the interval: "
+                "V(q(p)) is not below V(q(start)) there",
             )
         end_margin = U0 - ue
         tol = mpmath.mpf(10) ** -40 * scale
@@ -766,6 +1048,17 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
                 "the end is higher than the start in the potential: the mass cannot get there from rest",
             )
         turning = abs(end_margin) <= tol
+        if (
+            turning
+            and _force_near(segments[-1], False)[0] == "zero"
+            and _never_arrives(segments[-1], U0)
+        ):
+            raise _Stop(
+                Status.CONDITIONS_NOT_SATISFIED,
+                "time_diverges",
+                "the mass approaches the end ever more slowly and never arrives in a finite time: its "
+                "speed and the force along the curve are both zero there, and the time integral diverges",
+            )
         checks.append(
             CurveMotionCheck(
                 name="energy_admissible",
@@ -774,52 +1067,20 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
                 + ("; the end is a turning point (zero speed)" if turning else ""),
             )
         )
-        # leg 1: tanh-sinh quadrature of the formulation, ends regularised by p = p0 + delta sin^2(pi u / 2)
-        sqrtG_fn = G_fn
-
-        # at a cusp U0 - U(p) vanishes like (p - p0)^2: the nodes next to the start need more digits
-        dps = 3 * EVAL_DPS if singular else EVAL_DPS
-        with mpmath.workdps(dps):
-            U0_hi = _call_real(U_fn, p0m)
-
-        def integrand(u: Any) -> Any:
-            with mpmath.workdps(dps):
-                s = mpmath.sin(mpmath.pi * u / 2)
-                p = p0m + delta * s * s
-                dUv = U0_hi - _call_real(U_fn, p)
-                g = _call_real(sqrtG_fn, p)
-                if dUv <= 0 or g <= 0:
-                    raise _QuadFail
-                jac = abs(delta) * mpmath.pi / 2 * mpmath.sin(mpmath.pi * u)
-                return mpmath.sqrt(g) / mpmath.sqrt(2 * dUv) * jac
-
-        try:
-            with mpmath.workdps(QUAD_DPS):
-                value, err = mpmath.quad(integrand, [0, 1], error=True, maxdegree=10)
-        except (_QuadFail, ZeroDivisionError, ValueError, TypeError):
-            raise _Stop(
-                Status.NOT_VERIFIED,
-                "quadrature_failed",
-                "the quadrature of the time integral did not run (the integrand is not real or not "
-                "defined somewhere on the interval)",
-            ) from None
-        value = _real(value)
-        if value is None or value <= 0 or err > QUAD_ERROR_MAX * abs(value):
-            raise _Stop(
-                Status.NOT_VERIFIED,
-                "quadrature_failed",
-                "the quadrature of the time integral did not converge to its tolerance, so no time is shown",
-            )
-        checks.append(
-            CurveMotionCheck(
-                name="quadrature_of_formulation",
-                passed=True,
-                relative_difference=float(err / abs(value)),
-                detail="tanh-sinh quadrature at 100 digits; the number is its error estimate relative to T",
-            )
+        charts = _charts(segments, True, turning)
+    # leg 1: tanh-sinh quadrature of the formulation, chart by chart
+    value, err = _quadrature(charts, U0, ctx, "time")
+    checks.append(
+        CurveMotionCheck(
+            name="quadrature_of_formulation",
+            passed=True,
+            relative_difference=float(err / abs(value)),
+            detail="tanh-sinh quadrature at 100 digits; the number is its error estimate relative to T"
+            + (f"; the interval is cut into {len(charts)} parts" if len(charts) > 1 else ""),
         )
+    )
     # leg 2: the equation of motion
-    t_motion = _integrate_motion(c, p0, p1, float(value), turning, float(delta), singular)
+    t_motion = _integrate_motion(charts, float(value), turning)
     if t_motion is None:
         raise _Stop(
             Status.NOT_VERIFIED,
@@ -845,38 +1106,226 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
     return _Timed(value, float(err / abs(value)), t_motion, rel, turning)
 
 
-def _decide_cusp_force(dU_fn: Any, G_fn: Any, p0m: Any, delta: Any, scale: Any) -> None:
-    """At a start where g(q', q') = 0 the tangential force U'/sqrt(G) is its limit towards the end.
+def _one_sided(s: _Segment, *, at_start: bool) -> Any:
+    """The potential at an end of a piece, from inside the piece."""
+    if at_start:
+        return limit_at(_need_potential(s.curve), s.curve.p, s.a, s.b)
+    return limit_at(_need_potential(s.curve), s.curve.p, s.b, s.a)
 
-    Evaluated at p0 + delta 10^-k for several k: the values must be stable (successive ones within 1e-3)
-    and nonzero; values that shrink towards zero are an equilibrium, anything else is undecided. Both are
-    refused: nothing is guessed.
+
+def _quadrature(
+    charts: list[_Chart], U0: Any, ctx: _Context, what: Literal["time", "length"]
+) -> tuple[Any, Any]:
+    """The sum over the charts of the integral of ds (length) or ds / sqrt(2 (U0 - U)) (time), with its error."""
+
+    def integrand(chart: _Chart) -> Any:
+        # from rest U0 - U grows like w: w = z^2 leaves nothing singular
+        dps = 40 if what == "length" and not chart.singular else chart.dps
+
+        def f(z: Any) -> Any:
+            with mpmath.workdps(dps):
+                z = max(z, W_FLOOR)
+                w = z * z if chart.rest else z
+                ds = chart.length_rate(w) * (2 * z if chart.rest else 1)
+                if what == "length":
+                    return ds
+                drop = U0 - _call_real(chart.U, chart.at(w)[0])
+                if drop <= 0:
+                    raise _QuadFail
+                return ds / mpmath.sqrt(2 * drop)
+
+        return f
+
+    total, error = mpmath.mpf(0), mpmath.mpf(0)
+    try:
+        for chart in charts:
+            _check_time(ctx)
+            with mpmath.workdps(QUAD_DPS):
+                part, err = mpmath.quad(integrand(chart), [0, 1], error=True, maxdegree=9)
+                if err > QUAD_ERROR_MAX * abs(
+                    part
+                ):  # an oscillating piece: more, shorter intervals
+                    _check_time(ctx)
+                    got = adaptive_gauss(
+                        integrand(chart),
+                        mpmath.mpf(0),
+                        mpmath.mpf(1),
+                        QUAD_ERROR_MAX / 2,
+                        orders=(12, 18),
+                        tick=lambda: _check_time(ctx),
+                    )
+                    part, err = got.value, got.error
+            total, error = total + part, error + err
+    except (_QuadFail, PanelsExhausted, ZeroDivisionError, ValueError, TypeError):
+        raise _Stop(
+            Status.NOT_VERIFIED,
+            "quadrature_failed",
+            f"the quadrature of the {what} integral did not run (the integrand is not real or not "
+            "defined somewhere on the interval)",
+        ) from None
+    value = _real(total)
+    if value is None or value <= 0 or error > QUAD_ERROR_MAX * abs(value):
+        raise _Stop(
+            Status.NOT_VERIFIED,
+            "quadrature_failed",
+            f"the quadrature of the {what} integral did not converge to its tolerance, so nothing is shown",
+        )
+    return value, error
+
+
+def _length(segments: list[_Segment]) -> tuple[Any, Any, Any]:
+    """(length, error estimate, the length from the curve as written by another rule)."""
+    ctx = segments[0].curve.ctx
+    with mpmath.workdps(EVAL_DPS):
+        charts = _charts(segments, False, False)
+    value, err = _quadrature(charts, None, ctx, "length")
+    second = mpmath.mpf(0)
+    with mpmath.workdps(40):
+        speed = _speed_as_written(segments[0].curve)
+        try:
+            for chart in charts:
+                _check_time(ctx)
+
+                def rate(w: Any, chart: _Chart = chart) -> Any:
+                    p, step = chart.at(w)
+                    return speed(p) * step
+
+                second += adaptive_gauss(
+                    rate,
+                    mpmath.mpf(0),
+                    mpmath.mpf(1),
+                    mpmath.mpf(10) ** -9,
+                    orders=(8, 13),
+                    start=3,
+                    tick=lambda: _check_time(ctx),
+                ).value
+        except (_QuadFail, PanelsExhausted):
+            raise _Stop(
+                Status.CONDITIONS_NOT_SATISFIED,
+                "speed_not_real",
+                "the curve is not real or not defined somewhere on the interval",
+            ) from None
+    return value, err, second
+
+
+def _speed_as_written(c: _Curve) -> Any:
+    """ds/dp from central differences of the original curve and the metric evaluated at its points."""
+    ctx = c.ctx
+    q_fn = [_fn(e, c.p) for e in c.raw_q]
+    names = [sp.Symbol(name, real=True) for name in ctx.coords]
+    g_fn = None
+    if ctx.metric is not None:
+        g_fn = [
+            [
+                _fn(
+                    (e := _by_name(entry, ctx.values)).xreplace(
+                        {s: sp.Symbol(s.name, real=True) for s in e.free_symbols}
+                    ),
+                    *names,
+                )
+                for entry in row
+            ]
+            for row in ctx.metric
+        ]
+
+    def speed(p: Any) -> Any:
+        h = mpmath.mpf(10) ** -16 * (1 + abs(p))
+        dq = [(_call_real(f, p + h) - _call_real(f, p - h)) / (2 * h) for f in q_fn]
+        if g_fn is None:
+            return mpmath.sqrt(sum(d * d for d in dq))
+        q = [_call_real(f, p) for f in q_fn]
+        n = range(len(dq))
+        return mpmath.sqrt(sum(_call_real(g_fn[i][j], *q) * dq[i] * dq[j] for i in n for j in n))
+
+    return speed
+
+
+def _integrate_motion(charts: list[_Chart], t_hint: float, turning: bool) -> float | None:
+    """Arrival time of a bead released from rest: `dw/dt = v / (ds/dw)`, `dv/dt = ` the force along the curve.
+
+    v is the speed along the curve. It comes from the force alone (never from U0 - U) and is carried from one
+    chart to the next, so it is kept through a corner. In w both rates are finite at a cusp and at a vertical
+    tangent, so the motion starts from rest itself, not from a point next to it.
     """
-    vals: list[Any] = []
-    for k in (4, 6, 8, 10, 12):
-        p = p0m + delta * mpmath.mpf(10) ** -k
-        d, g = _real(_call(dU_fn, p)), _real(_call(G_fn, p))
-        if d is None or g is None or g <= 0:
-            vals = []
-            break
-        vals.append(d / mpmath.sqrt(g))
-    floor = mpmath.mpf(10) ** -20 * scale
-    if vals and all(abs(v) <= floor for v in vals):
-        raise _Stop(
-            Status.CONDITIONS_NOT_SATISFIED,
-            "start_is_equilibrium",
-            "the force along the curve is zero at the start: released from rest the mass does not move",
-        )
-    stable = len(vals) == 5 and all(
-        v * vals[0] > 0 and abs(v - vals[0]) <= mpmath.mpf(10) ** -3 * abs(vals[0]) for v in vals
-    )
-    if not stable or abs(vals[0]) <= floor:
-        raise _Stop(
-            Status.CONDITIONS_NOT_SATISFIED,
-            "start_is_equilibrium",
-            "g(q', q') is zero at the start and the force along the curve there could not be decided "
-            "from its limit, so nothing is shown",
-        )
+    import numpy as np
+    from scipy.integrate import solve_ivp
+
+    clock, speed = 0.0, 0.0
+    for k, chart in enumerate(charts):
+        _check_time(chart.curve.ctx)
+        last = turning and k == len(charts) - 1
+        rates = _rates(chart)
+        way = 1.0 if chart.leaving else -1.0
+
+        def rhs(_t: float, y: Any, rates: Any = rates, way: float = way) -> list[float]:
+            ds, force = rates(y[0])
+            return [way * y[1] / ds, force]
+
+        def arrives(_t: float, y: Any, goal: float = 1.0 if chart.leaving else 0.0) -> float:
+            return float(y[0] - goal)
+
+        def stops(_t: float, y: Any) -> float:
+            return float(y[1])
+
+        event: Any = stops if last else arrives
+        event.terminal = True
+        event.direction = -1.0 if last else way
+        with np.errstate(all="ignore"):
+            sol = solve_ivp(
+                rhs,
+                (clock, clock + 4 * t_hint + 1e-9),
+                [0.0 if chart.leaving else 1.0, speed],
+                method="DOP853",
+                rtol=1e-13,
+                atol=1e-16,
+                events=event,
+            )
+        if sol.status != 1 or len(sol.t_events[0]) == 0:
+            return None
+        clock = float(sol.t_events[0][0])
+        w, speed = (float(x) for x in sol.y_events[0][0])
+        if last and abs(w) > 1e-6:
+            return None
+        if not last and speed <= 0:
+            return None
+    return clock
+
+
+def _rates(chart: _Chart) -> Any:
+    """(ds/dw, force along the travel) at a float w; next to a singular end the digits come from mpmath."""
+    c = chart.curve
+    start = float(chart.anchor)
+    reach, power = float(chart.reach), float(chart.power)
+    middle = start + reach / 2
+    G = _float_fn(c.G, c.p, middle)
+    dU = _float_fn(sp.diff(c.U, c.p), c.p, middle)
+    sign = -1.0 if (reach > 0) == chart.leaving else 1.0
+    special = chart.singular or _real(_call(chart.dU, chart.anchor)) is None
+
+    def rates(w: float) -> tuple[float, float]:
+        if special and w < 0.02:
+            with mpmath.workdps(SINGULAR_DPS):
+                x = max(abs(mpmath.mpf(w)), mpmath.mpf(10) ** -24)
+                try:
+                    return float(chart.length_rate(x)), float(chart.force(x))
+                except _QuadFail:
+                    return float("nan"), float("nan")
+        for value in (
+            w,
+            min(max(w, 0.0), 1.0),
+        ):  # a step may look a little past the end of the piece
+            x = value if power == 1 else abs(value) ** (1 / power)
+            p = start + reach * x
+            g = G(p)
+            if g > 0:
+                root = g**0.5
+                rate = abs(reach) if power == 1 else abs(reach) * x / (value * power)
+                ds, force = root * rate, sign * dU(p) / root
+                if math.isfinite(ds) and math.isfinite(force):
+                    return ds, force
+        return float("nan"), float("nan")
+
+    return rates
 
 
 def _need_potential(c: _Curve) -> sp.Expr:
@@ -925,130 +1374,6 @@ def _float_fn(expr: sp.Expr, p: sp.Symbol, at: float) -> Any:
         return float("nan") if out is None else float(out)
 
     return m
-
-
-CUSP_OFFSET = 1e-4  # share of the span at which the motion is started from a cusp (g(q', q') = 0)
-
-
-def _integrate_motion(
-    c: _Curve,
-    p0: sp.Expr,
-    p1: sp.Expr,
-    t_hint: float,
-    turning: bool,
-    delta: float,
-    singular: bool = False,
-) -> float | None:
-    """Arrival time of the equation of motion `G p'' + G'/2 p'^2 + U' = 0` released from rest at p0."""
-    import numpy as np
-    from scipy.integrate import solve_ivp
-
-    U = _need_potential(c)
-    P0, P1 = float(sp.N(p0, 30)), float(sp.N(p1, 30))
-    G = _float_fn(c.G, c.p, P0)
-    dG = _float_fn(sp.diff(c.G, c.p), c.p, P0)
-    dU = _float_fn(sp.diff(U, c.p), c.p, P0)
-    span = abs(P1 - P0)
-    if singular:
-        start = _cusp_start(c, p0, p1)
-        if start is None:
-            return None
-        t0, pe, ve = start
-        direction = 1.0 if P1 > P0 else -1.0
-        y0 = [pe, ve]
-    else:
-        a = -dU(P0) / G(P0)
-        if not np.isfinite(a) or a == 0:
-            return None
-        direction = 1.0 if a > 0 else -1.0
-        t0 = START_OFFSET * float(np.sqrt(2 * span / abs(a)))
-        y0 = [P0 + a * t0 * t0 / 2, a * t0]
-
-    def rhs(_t: float, y: list[float]) -> list[float]:
-        g = G(y[0])
-        return [y[1], -(0.5 * dG(y[0]) * y[1] * y[1] + dU(y[0])) / g]
-
-    if turning:
-
-        def event(_t: float, y: list[float]) -> float:
-            return y[1]
-
-        event.direction = -direction  # type: ignore[attr-defined]
-    else:
-
-        def event(_t: float, y: list[float]) -> float:
-            return direction * (y[0] - P1)
-
-        event.direction = 1.0  # type: ignore[attr-defined]
-    event.terminal = True  # type: ignore[attr-defined]
-    with np.errstate(all="ignore"):
-        sol = solve_ivp(
-            rhs,
-            (t0, t0 + 4 * t_hint + 1e-9),
-            y0,
-            method="DOP853",
-            rtol=1e-13,
-            atol=1e-16 * max(1.0, abs(P0), abs(P1)),
-            events=event,
-        )
-    if sol.status != 1 or len(sol.t_events[0]) == 0:
-        return None
-    if turning:
-        reached = float(sol.y_events[0][0][0])
-        if abs(reached - P1) > 1e-6 * max(span, 1e-300):
-            return None
-    return float(sol.t_events[0][0])
-
-
-def _cusp_start(c: _Curve, p0: sp.Expr, p1: sp.Expr) -> tuple[float, float, float] | None:
-    """Where and how fast to start the equation of motion when g(q', q') = 0 at the start.
-
-    At the cusp the acceleration -U'/G is infinite, so the motion is started at p_e a small share of the span
-    from it: the speed there is `sqrt(2 (U0 - U(p_e)) / G(p_e))` (energy conservation) and the time to get
-    there is the quadrature of the formulation over [p0, p_e] (same regularising substitution).
-    """
-    U = _need_potential(c)
-    with mpmath.workdps(EVAL_DPS):
-        p0m, p1m = _mpf(p0), _mpf(p1)
-        de = (p1m - p0m) * mpmath.mpf(CUSP_OFFSET)
-        pe = p0m + de
-        U_fn, G_fn = _fn(U, c.p), _fn(c.G, c.p)
-        U0 = _call_real(U_fn, p0m)
-        du_e, g_e = U0 - _call_real(U_fn, pe), _call_real(G_fn, pe)
-        if du_e <= 0 or g_e <= 0:
-            return None
-        v = mpmath.sqrt(2 * du_e / g_e)
-        v = v if de > 0 else -v
-
-        dps = 3 * EVAL_DPS
-        with mpmath.workdps(dps):
-            U0_hi = _call_real(U_fn, p0m)
-
-        def integrand(u: Any) -> Any:
-            with mpmath.workdps(dps):
-                s = mpmath.sin(mpmath.pi * u / 2)
-                dUv = U0_hi - _call_real(U_fn, p0m + de * s * s)
-                g = _call_real(G_fn, p0m + de * s * s)
-                if dUv <= 0 or g <= 0:
-                    raise _QuadFail
-                return (
-                    mpmath.sqrt(g)
-                    / mpmath.sqrt(2 * dUv)
-                    * abs(de)
-                    * mpmath.pi
-                    / 2
-                    * mpmath.sin(mpmath.pi * u)
-                )
-
-        try:
-            with mpmath.workdps(QUAD_DPS):
-                t0, err = mpmath.quad(integrand, [0, 1], error=True, maxdegree=10)
-        except (_QuadFail, ZeroDivisionError, ValueError, TypeError):
-            return None
-        t0 = _real(t0)
-        if t0 is None or t0 <= 0 or err > QUAD_ERROR_MAX * abs(t0):
-            return None
-        return float(t0), float(pe), float(v)
 
 
 # --- actions -------------------------------------------------------------------------------------
@@ -1151,9 +1476,8 @@ def _action_time_integral(ctx: _Context) -> CurveMotionResult:
         )
     else:
         _check_endpoints(c, p0, p1, (p0, p1))
-        lo, hi = (p0, p1) if bool(p0 < p1) else (p1, p0)
-        _check_metric(c, lo, hi)
-        _check_forms(c, lo, hi, checks)
+        _check_segments(_segments(c, p0, p1), checks)
+        conditions += ctx.premises
         _admissibility_only(c, p0, p1, checks)
     return CurveMotionResult(
         status=Status.OK,
@@ -1225,6 +1549,7 @@ def _action_time(ctx: _Context) -> CurveMotionResult:
         result_latex="T \\approx " + _digits(t.value, 12),
         metric_note=_metric_note(ctx),
         times=[TimeEntry(start=to_latex(p0), value=_digits(t.value, 20))],
+        conditions=list(ctx.premises),
         checks=checks,
         message="Descent time from rest, checked numerically by two legs "
         "(quadrature of the formulation and the integrated equation of motion).",
@@ -1291,7 +1616,11 @@ def _action_isochrony(ctx: _Context) -> CurveMotionResult:
             f"The relative spread {spread:.3e} is between the two thresholds "
             f"({ISOCHRONOUS_BELOW:.0e} and {NOT_ISOCHRONOUS_ABOVE:.0e}): undecided."
         )
-    symbolic = _symbolic_isochrony(c, end, starts)
+    symbolic = (
+        "not_run"
+        if is_nonsmooth([*c.q, _need_potential(c)])
+        else _symbolic_isochrony(c, end, starts)
+    )
     return CurveMotionResult(
         status=Status.OK,
         action="isochrony",
@@ -1301,6 +1630,7 @@ def _action_isochrony(ctx: _Context) -> CurveMotionResult:
         symbolic_leg=symbolic,
         metric_note=_metric_note(ctx),
         times=entries,
+        conditions=list(ctx.premises),
         checks=checks,
         message=message,
     )
@@ -1340,11 +1670,14 @@ def _action_compare(ctx: _Context) -> CurveMotionResult:
     first = built[0]
     with mpmath.workdps(40):
         for spec, c, p0, p1 in built[1:]:
-            for ref, mine in (((first[1], first[2]), (c, p0)), ((first[1], first[3]), (c, p1))):
+            for ref, mine in (
+                ((first[1], first[2], first[3]), (c, p0, p1)),
+                ((first[1], first[3], first[2]), (c, p1, p0)),
+            ):
                 for i in range(len(ctx.coords)):
-                    a = ref[0].q[i].xreplace({ref[0].p: ref[1]})
-                    b = mine[0].q[i].xreplace({mine[0].p: mine[1]})
-                    if abs(_mpf(sp.N(a - b, 60))) > mpmath.mpf(10) ** -25:
+                    a = _point(ref[0], i, ref[1], ref[2])
+                    b = _point(mine[0], i, mine[1], mine[2])
+                    if a is None or b is None or abs(a - b) > mpmath.mpf(10) ** -25:
                         raise _Stop(
                             Status.CONDITIONS_NOT_SATISFIED,
                             "curves_do_not_share_endpoints",
@@ -1376,6 +1709,7 @@ def _action_compare(ctx: _Context) -> CurveMotionResult:
         verdict="fastest_of_these_candidates",
         metric_note=_metric_note(ctx),
         times=[e for _, e in entries],
+        conditions=list(ctx.premises),
         checks=checks,
         message=f"{entries[0][1].label!r} is the fastest of these candidates. This says nothing about "
         "curves that were not compared.",
@@ -1412,43 +1746,41 @@ def _action_arc_length(ctx: _Context) -> CurveMotionResult:
             conditions=["not evaluated: no value was given for " + _names(c.free)],
             message="The arc length is formulated and not evaluated.",
         )
-    _check_metric(c, lo, hi)
-    _check_forms(c, lo, hi, checks)
-    _speed_samples_positive(c, _mpf(lo), _mpf(hi))
-    # numerical length: two readings of the speed (shown form, and the numerical derivative of the input)
-    with mpmath.workdps(QUAD_DPS):
-        G_fn = _fn(c.G, c.p)
-
-        def speed(x: Any) -> Any:
-            return mpmath.sqrt(_call_real(G_fn, x))
-
-        try:
-            length, err = mpmath.quad(speed, [_mpf(lo), _mpf(hi)], error=True)
-        except (_QuadFail, ZeroDivisionError, ValueError, TypeError):
-            raise _Stop(
-                Status.NOT_VERIFIED, "quadrature_failed", "the quadrature of the length did not run"
-            ) from None
-        length = _real(length)
-    if length is None or err > QUAD_ERROR_MAX * abs(length):
-        raise _Stop(
-            Status.NOT_VERIFIED,
-            "quadrature_failed",
-            "the quadrature of the length did not converge",
-        )
+    segments = _segments(c, lo, hi)
+    _check_segments(segments, checks)
+    length, err, second = _length(segments)
+    ok, rel = times_agree(length, second)
     checks.append(
         CurveMotionCheck(
             name="quadrature_of_formulation",
             passed=True,
             relative_difference=float(err / abs(length)),
-            detail="tanh-sinh quadrature of the length element",
+            detail="tanh-sinh quadrature of the length element, piece by piece",
         )
     )
+    checks.append(
+        CurveMotionCheck(
+            name="quadrature_of_original_input",
+            passed=ok,
+            relative_difference=rel,
+            detail="the length again, by Gauss-Legendre quadrature of a speed read from central differences "
+            "of the curve as written",
+        )
+    )
+    if not ok:
+        raise _Stop(
+            Status.NOT_VERIFIED,
+            "legs_disagree",
+            "two quadratures of the length disagree, so nothing is shown",
+        )
     kind: ResultKind = "representation"
     result_latex: str | None = None
     # a closed form is proposed by SymPy and shown only if quadrature of the original agrees
     candidate: sp.Expr | None = None
     try:
-        with stop_at(min(ctx.deadline, time.monotonic() + 8.0)):
+        with stop_at(min(ctx.deadline, time.monotonic() + (8.0 if len(segments) == 1 else 0.0))):
+            if len(segments) > 1:
+                raise NotImplementedError  # an antiderivative across a corner is not proposed
             anti = sp.integrate(sp.sqrt(c.G), c.p)
             if not anti.has(sp.Integral):
                 candidate = anti - anti.xreplace({c.p: p0})
@@ -1549,6 +1881,13 @@ def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
             status=Status.RESOURCE_LIMIT,
             action=data.action,
             reason="resource_limit",
+            message=str(exc),
+        )
+    except (PathGap, PathNotReal) as exc:
+        result = CurveMotionResult(
+            status=Status.CONDITIONS_NOT_SATISFIED,
+            action=data.action,
+            reason="path_not_defined",
             message=str(exc),
         )
     except UnsupportedInput as exc:
