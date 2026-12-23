@@ -125,6 +125,15 @@ The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restrict
 
 [Architecture guide](docs/architecture.md) · [Retrieval benchmarks](docs/retrieval-benchmark.md) · [Tool selection experiments](docs/reliability/hybrid-answers.md)
 
+## Is it getting better?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/progress-dark.svg">
+  <img src="docs/media/progress-light.svg" width="560" alt="Share of turns judged right on a hidden problem set, by version of Minerva. The linked table has every value.">
+</picture>
+
+The share of turns judged right, version by version, on a hidden set of maths, physics, statistics, probability and machine-learning problems that is never used for tuning. Each point is a single run of 60 turns, and the differences so far are within what chance alone can produce. See the [table, the noise level and how a run is added](docs/progress.md).
+
 ## Run locally
 
 **1. Start the workspace.** Install Docker with Compose v2, then get the project.

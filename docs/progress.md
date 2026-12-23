@@ -6,6 +6,11 @@ Hidden set 1: 30 problems, 60 turns (maths 8, physics 20, statistics 14, probabi
 
 Each problem has two user turns. Each turn is judged right, partial or wrong against a fixed answer key. A score is the share of turns judged right; partial counts as 0 and is reported separately.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/progress-dark.svg">
+  <img src="media/progress-light.svg" width="560" alt="Share of turns judged right by version; the table below has every value.">
+</picture>
+
 ## How to read it
 
 - **60 turns is a small sample. Differences below about 18 points are noise.** That is the 95% range of the difference between two scores near 50% on 60 independent turns. The two turns of a problem are not independent, so the real uncertainty can be larger. The interval beside each score is a Wilson 95% interval, under the same assumption.
@@ -15,7 +20,15 @@ Each problem has two user turns. Each turn is judged right, partial or wrong aga
 
 ## Runs
 
-No runs recorded yet.
+| Version | Date | Change | Right (95% interval) | Partial | maths | physics | statistics | probability | ml | Seconds per turn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Plots (`18bb3b9`) | 2026-12-13 | PR 307: Hybrid handbook search, constrained tool calls and contour plots | 40% (29% to 53%) | 17/60 | 4/8 | 9/20 | 3/14 | 6/10 | 2/8 | 86 |
+| Dirac algebra (`3fe4610`) | 2026-12-17 | PR 332: Dirac algebra, Feynman diagrams, Lie algebras and quantum gases | 47% (35% to 59%) | 13/60 | 4/8 | 10/20 | 6/14 | 5/10 | 3/8 | 71 |
+| Reply scope (`d259f39`) | 2026-12-21 | PR 339: Checks each reply against the quantity and frame the researcher asked for | 53% (41% to 65%) | 13/60 | 4/8 | 14/20 | 7/14 | 5/10 | 2/8 | 116 |
+| Textbook fixes (`b91b8f8`) | 2026-12-22 | PR 340: Fixes from two sets of 50 textbook problems | 47% (35% to 59%) | 13/60 | 3/8 | 9/20 | 5/14 | 6/10 | 5/8 | 128 |
+| User paths (`c9665a9`) | 2026-12-22 | PR 341: User-supplied paths, perturbation theory, four counting tools and a second look at drafts | 52% (39% to 64%) | 11/60 | 5/8 | 11/20 | 6/14 | 5/10 | 4/8 | 122 |
+
+Subject columns are turns judged right out of the subject's turns.
 
 ## Adding a run
 

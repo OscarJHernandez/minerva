@@ -14,5 +14,176 @@
     "digest": "2590105c1e3f"
   },
   "scoring": "Each problem has two user turns. Each turn is judged right, partial or wrong against a fixed answer key. A score is the share of turns judged right; partial counts as 0 and is reported separately.",
-  "runs": []
+  "runs": [
+    {
+      "commit": "18bb3b9",
+      "date": "2026-12-13",
+      "turns": {
+        "physics": {
+          "right": 9,
+          "partial": 6,
+          "wrong": 5
+        },
+        "statistics": {
+          "right": 3,
+          "partial": 3,
+          "wrong": 8
+        },
+        "probability": {
+          "right": 6,
+          "partial": 2,
+          "wrong": 2
+        },
+        "ml": {
+          "right": 2,
+          "partial": 3,
+          "wrong": 3
+        },
+        "maths": {
+          "right": 4,
+          "partial": 3,
+          "wrong": 1
+        }
+      },
+      "seconds_per_turn": 86.5,
+      "change": "PR 307: Hybrid handbook search, constrained tool calls and contour plots",
+      "label": "Plots"
+    },
+    {
+      "commit": "3fe4610",
+      "date": "2026-12-17",
+      "turns": {
+        "physics": {
+          "right": 10,
+          "partial": 6,
+          "wrong": 4
+        },
+        "statistics": {
+          "right": 6,
+          "partial": 2,
+          "wrong": 6
+        },
+        "probability": {
+          "right": 5,
+          "partial": 1,
+          "wrong": 4
+        },
+        "ml": {
+          "right": 3,
+          "partial": 2,
+          "wrong": 3
+        },
+        "maths": {
+          "right": 4,
+          "partial": 2,
+          "wrong": 2
+        }
+      },
+      "seconds_per_turn": 71,
+      "change": "PR 332: Dirac algebra, Feynman diagrams, Lie algebras and quantum gases",
+      "label": "Dirac algebra"
+    },
+    {
+      "commit": "d259f39",
+      "date": "2026-12-21",
+      "turns": {
+        "physics": {
+          "right": 14,
+          "partial": 1,
+          "wrong": 5
+        },
+        "statistics": {
+          "right": 7,
+          "partial": 3,
+          "wrong": 4
+        },
+        "probability": {
+          "right": 5,
+          "partial": 2,
+          "wrong": 3
+        },
+        "ml": {
+          "right": 2,
+          "partial": 3,
+          "wrong": 3
+        },
+        "maths": {
+          "right": 4,
+          "partial": 4,
+          "wrong": 0
+        }
+      },
+      "seconds_per_turn": 116,
+      "change": "PR 339: Checks each reply against the quantity and frame the researcher asked for",
+      "label": "Reply scope"
+    },
+    {
+      "commit": "b91b8f8",
+      "date": "2026-12-22",
+      "turns": {
+        "physics": {
+          "right": 9,
+          "partial": 4,
+          "wrong": 7
+        },
+        "statistics": {
+          "right": 5,
+          "partial": 3,
+          "wrong": 6
+        },
+        "probability": {
+          "right": 6,
+          "partial": 1,
+          "wrong": 3
+        },
+        "ml": {
+          "right": 5,
+          "partial": 3,
+          "wrong": 0
+        },
+        "maths": {
+          "right": 3,
+          "partial": 2,
+          "wrong": 3
+        }
+      },
+      "seconds_per_turn": 128,
+      "change": "PR 340: Fixes from two sets of 50 textbook problems",
+      "label": "Textbook fixes"
+    },
+    {
+      "commit": "c9665a9",
+      "date": "2026-12-22",
+      "turns": {
+        "physics": {
+          "right": 11,
+          "partial": 5,
+          "wrong": 4
+        },
+        "statistics": {
+          "right": 6,
+          "partial": 1,
+          "wrong": 7
+        },
+        "probability": {
+          "right": 5,
+          "partial": 2,
+          "wrong": 3
+        },
+        "ml": {
+          "right": 4,
+          "partial": 1,
+          "wrong": 3
+        },
+        "maths": {
+          "right": 5,
+          "partial": 2,
+          "wrong": 1
+        }
+      },
+      "seconds_per_turn": 121.5,
+      "change": "PR 341: User-supplied paths, perturbation theory, four counting tools and a second look at drafts",
+      "label": "User paths"
+    }
+  ]
 }

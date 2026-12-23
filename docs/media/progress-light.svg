@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="682" viewBox="0 0 440 682" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Share of turns judged right on hidden set 1, by version of Minerva</title>
+<desc>5 runs. First: 40%. Latest: 52%. The table in docs/progress.md has every run.</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="8" y="20" fill="#1f2328" font-size="16" text-anchor="start" font-weight="600">Turns judged right</text>
+<text x="8" y="39" fill="#59636e" font-size="13" text-anchor="start">hidden set 1 · 60 turns · qwen4:35b-a3b</text>
+<circle cx="13" cy="53" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<text x="22" y="57.5" fill="#59636e" font-size="13" text-anchor="start">new best</text>
+<circle cx="95" cy="53" r="4.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="104" y="57.5" fill="#59636e" font-size="13" text-anchor="start">other run</text>
+<line x1="180" y1="53" x2="196" y2="53" stroke="#257de0" stroke-width="2"/>
+<text x="202" y="57.5" fill="#59636e" font-size="13" text-anchor="start">best so far</text>
+<line x1="40" y1="330" x2="428" y2="330" stroke="#b7bec6" stroke-width="1"/>
+<text x="35" y="334.5" fill="#59636e" font-size="13" text-anchor="end">0%</text>
+<line x1="40" y1="272.5" x2="428" y2="272.5" stroke="#e4e7ea" stroke-width="1"/>
+<text x="35" y="277" fill="#59636e" font-size="13" text-anchor="end">25%</text>
+<line x1="40" y1="215" x2="428" y2="215" stroke="#e4e7ea" stroke-width="1"/>
+<text x="35" y="219.5" fill="#59636e" font-size="13" text-anchor="end">50%</text>
+<line x1="40" y1="157.5" x2="428" y2="157.5" stroke="#e4e7ea" stroke-width="1"/>
+<text x="35" y="162" fill="#59636e" font-size="13" text-anchor="end">75%</text>
+<line x1="40" y1="100" x2="428" y2="100" stroke="#e4e7ea" stroke-width="1"/>
+<text x="35" y="104.5" fill="#59636e" font-size="13" text-anchor="end">100%</text>
+<path d="M78.8 238H156.4V222.7H234V207.3H389.2" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="156.4" y1="227.7" x2="156.4" y2="246.7" stroke="#b7bec6" stroke-width="1"/>
+<line x1="78.8" y1="233" x2="78.8" y2="216" stroke="#b7bec6" stroke-width="1"/>
+<text x="127.9" y="198.3" fill="#1f2328" font-size="13" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="3">Reply scope 53%</text>
+<text x="42" y="213" fill="#1f2328" font-size="13" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="3">Plots 40%</text>
+<text x="42" y="257.7" fill="#1f2328" font-size="13" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="3">Dirac algebra 47%</text>
+<circle cx="78.8" cy="238" r="5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="156.4" cy="222.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="234" cy="207.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="311.6" cy="222.7" r="5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="389.2" cy="211.2" r="5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<line x1="389.2" y1="330" x2="389.2" y2="334" stroke="#b7bec6" stroke-width="1"/>
+<text x="389.2" y="348" fill="#59636e" font-size="12" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">c9665a9</text>
+<line x1="311.6" y1="330" x2="311.6" y2="334" stroke="#b7bec6" stroke-width="1"/>
+<text x="311.6" y="348" fill="#59636e" font-size="12" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">b91b8f8</text>
+<line x1="234" y1="330" x2="234" y2="334" stroke="#b7bec6" stroke-width="1"/>
+<text x="234" y="348" fill="#59636e" font-size="12" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">d259f39</text>
+<line x1="156.4" y1="330" x2="156.4" y2="334" stroke="#b7bec6" stroke-width="1"/>
+<text x="156.4" y="348" fill="#59636e" font-size="12" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">3fe4610</text>
+<line x1="78.8" y1="330" x2="78.8" y2="334" stroke="#b7bec6" stroke-width="1"/>
+<text x="78.8" y="348" fill="#59636e" font-size="12" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">18bb3b9</text>
+<text x="428" y="365" fill="#59636e" font-size="13" text-anchor="end">versions, oldest to newest →</text>
+<text x="8" y="396" fill="#1f2328" font-size="15" text-anchor="start" font-weight="600">By subject</text>
+<text x="428" y="396" fill="#59636e" font-size="13" text-anchor="end">each band is 0 to 100%</text>
+<text x="8" y="422" fill="#1f2328" font-size="13" text-anchor="start">maths · 8 turns</text>
+<text x="428" y="422" fill="#1f2328" font-size="13" text-anchor="end">now 63%</text>
+<line x1="40" y1="432" x2="428" y2="432" stroke="#e4e7ea" stroke-width="1"/>
+<line x1="40" y1="458" x2="428" y2="458" stroke="#e4e7ea" stroke-width="1"/>
+<polyline points="78.8,445 156.4,445 234,445 311.6,448.2 389.2,441.8" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.8" cy="445" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="156.4" cy="445" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="234" cy="445" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="311.6" cy="448.2" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="389.2" cy="441.8" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="8" y="474" fill="#1f2328" font-size="13" text-anchor="start">physics · 20 turns</text>
+<text x="428" y="474" fill="#1f2328" font-size="13" text-anchor="end">now 55%</text>
+<line x1="40" y1="484" x2="428" y2="484" stroke="#e4e7ea" stroke-width="1"/>
+<line x1="40" y1="510" x2="428" y2="510" stroke="#e4e7ea" stroke-width="1"/>
+<polyline points="78.8,498.3 156.4,497 234,491.8 311.6,498.3 389.2,495.7" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.8" cy="498.3" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="156.4" cy="497" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="234" cy="491.8" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="311.6" cy="498.3" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="389.2" cy="495.7" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="8" y="526" fill="#1f2328" font-size="13" text-anchor="start">statistics · 14 turns</text>
+<text x="428" y="526" fill="#1f2328" font-size="13" text-anchor="end">now 43%</text>
+<line x1="40" y1="536" x2="428" y2="536" stroke="#e4e7ea" stroke-width="1"/>
+<line x1="40" y1="562" x2="428" y2="562" stroke="#e4e7ea" stroke-width="1"/>
+<polyline points="78.8,556.4 156.4,550.9 234,549 311.6,552.7 389.2,550.9" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.8" cy="556.4" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="156.4" cy="550.9" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="234" cy="549" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="311.6" cy="552.7" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="389.2" cy="550.9" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="8" y="578" fill="#1f2328" font-size="13" text-anchor="start">probability · 10 turns</text>
+<text x="428" y="578" fill="#1f2328" font-size="13" text-anchor="end">now 50%</text>
+<line x1="40" y1="588" x2="428" y2="588" stroke="#e4e7ea" stroke-width="1"/>
+<line x1="40" y1="614" x2="428" y2="614" stroke="#e4e7ea" stroke-width="1"/>
+<polyline points="78.8,598.4 156.4,601 234,601 311.6,598.4 389.2,601" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.8" cy="598.4" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="156.4" cy="601" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="234" cy="601" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="311.6" cy="598.4" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="389.2" cy="601" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<text x="8" y="630" fill="#1f2328" font-size="13" text-anchor="start">ml · 8 turns</text>
+<text x="428" y="630" fill="#1f2328" font-size="13" text-anchor="end">now 50%</text>
+<line x1="40" y1="640" x2="428" y2="640" stroke="#e4e7ea" stroke-width="1"/>
+<line x1="40" y1="666" x2="428" y2="666" stroke="#e4e7ea" stroke-width="1"/>
+<polyline points="78.8,659.5 156.4,656.2 234,659.5 311.6,649.8 389.2,653" fill="none" stroke="#8c959f" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="78.8" cy="659.5" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="156.4" cy="656.2" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="234" cy="659.5" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="311.6" cy="649.8" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="389.2" cy="653" r="3.5" fill="#8c959f" stroke="#ffffff" stroke-width="1.5"/>
+</svg>
