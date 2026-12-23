@@ -27,6 +27,9 @@ MIN_SECONDS = 100.0
 # The second look may reason for this long before it writes or calls a tool; then the draft is shown.
 MAX_THINKING_SECONDS = 90.0
 MAX_FINDINGS = 4
+# The independent reading of the question may take this long and is cut at this many characters.
+SETUP_SECONDS = 90.0
+MAX_SETUP = 1_500
 CLAIM_SECONDS = 20.0  # for the claim check of the draft
 # A reply with less than this share of the draft's length cannot be the complete corrected reply.
 FRAGMENT_SHARE = 1 / 3
@@ -63,6 +66,46 @@ _NEGATIVE = re.compile(r"(?:^|[\s=(\[{,:$&])[-\u2212]\Z")
 _SIGN_IN_WORDS = re.compile(
     r"\b(?:minus|negative|magnitude|absolute|modulus|decreas\w*|loss)\b|\|", re.IGNORECASE
 )
+
+
+SETUP_REQUEST = (
+    "[Minerva] Do not solve anything yet and do not call a tool. Read the user's last message again and set the problem up "
+    "in at most 150 words, for every part they ask:\n"
+    "1. The quantity asked for, and in which form or units.\n"
+    "2. What is given, and what each condition implies (dependence, replacement, known or estimated quantities, "
+    "boundary and initial conditions, which quantity is held fixed).\n"
+    "3. The relation that applies, and why the most tempting other one does not.\n"
+    "4. One property a right answer must have (a sign, a limit, a range, a total)."
+)
+
+# What a tool answered when it needed something only the user can state.
+_PREMISE_STATUSES = frozenset({"conditions_not_satisfied", "unsupported", "not_verified"})
+_PREMISE_CODES = re.compile(
+    r"independence_not_declared|assumptions?_insufficient|premise|conditions_not_satisfied|missing_argument"
+    r"|convention_missing|domain_missing",
+    re.IGNORECASE,
+)
+
+CONDITIONAL_REQUEST = (
+    "[Minerva] The user has not seen your draft yet. It only asks them back, because something was not stated. Do not leave "
+    "them with a question alone. If the problem has a usual reading, answer it now under that reading: name the assumption "
+    "first and say it is yours, not theirs, pass it to the tool as a premise if the tool takes one, give the result as "
+    '"if ..., then ...", and end by asking whether the assumption holds. Never invent a number, an initial condition or data. '
+    "If two readings give different results, say what each gives. If nothing can be said without the user's choice, answer "
+    f"with the single word {KEEP}."
+)
+
+
+def asks_back(draft: str, trace: Sequence[TraceStep]) -> bool:
+    """The draft asks the user something, no tool result of the turn was accepted, and a tool refused for want of a
+    premise. A choice only the user may make (`needs_user_choice`) stays a question."""
+    ran = [t for t in trace if not t.repeated]
+    if "?" not in draft or _accepted(ran) or any(t.status == "needs_user_choice" for t in ran):
+        return False
+    return any(
+        t.status in _PREMISE_STATUSES and _PREMISE_CODES.search(f"{t.status} {t.for_model}")
+        for t in ran
+    )
 
 
 def wants_look(draft: str) -> bool:
@@ -301,8 +344,8 @@ def findings(
     return found[:MAX_FINDINGS]
 
 
-def notice(found: Sequence[str]) -> str:
-    """The fixed request of the second look, with what the server found."""
+def notice(found: Sequence[str], setup: str = "") -> str:
+    """The fixed request of the second look, with what the server found and an independent reading of the question."""
     listed = "".join(f"\n- {f}" for f in found)
     return (
         "[Minerva] The user has not seen your draft yet. Compare it once with the user's message:\n"
@@ -312,6 +355,13 @@ def notice(found: Sequence[str]) -> str:
         "3. If the user stated a result or a step, does the draft say plainly whether it is right, and where it fails?\n"
         "4. Was any count, sum or number worked out by hand? Then check it with a tool now."
         + (f"\nFound by the server:{listed}" if found else "")
+        + (
+            "\nA separate reading of the question, made without the draft. It was not checked either:\n"
+            f"<setup>\n{setup}\n</setup>\nWhere it and the draft differ, work out from the user's words which one is "
+            "right, and test it with a tool or with the property it names."
+            if setup
+            else ""
+        )
         + f"\nIf nothing is wrong, answer with the single word {KEEP}. If something needs checking, call the tool. "
         "If something is wrong, write the complete corrected reply for the user, without mentioning a draft or this "
         "check. Do not add solutions or topics the user did not ask for."

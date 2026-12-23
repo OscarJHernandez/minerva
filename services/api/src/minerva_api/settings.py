@@ -132,6 +132,13 @@ class Settings(BaseSettings):
     # In a turn with thinking on the operator's model host, the model reads a draft that states mathematics once
     # more, with what the server found in it, before the user sees it. Replies take longer.
     agent_second_look: bool = True
+    # A call may reason for at most this long after an earlier call of the turn was cut (`agent_max_thinking_seconds`).
+    agent_retry_thinking_seconds: float = Field(default=90.0, gt=0, le=900)
+    # Under test, off until measured: go on from cut reasoning, read the question again without the draft, and
+    # answer under a stated assumption instead of only asking back (the last two are part of the second look).
+    agent_keep_reasoning: bool = False
+    agent_setup_check: bool = False
+    agent_answer_conditionally: bool = False
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content
     # (expressions, tool arguments or results, model text); see docs/observability.md.

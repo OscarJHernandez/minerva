@@ -1,0 +1,144 @@
+"""Going on from cut reasoning, reading the question again without the draft, and answering under a stated assumption."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import pytest
+from minerva_api.agent import second_look
+from minerva_api.agent.events import TraceStep
+from minerva_api.agent.llm import Chunk, ToolCall, Usage
+from minerva_api.agent.loop import REASONING_TAIL, AgentLimits, run_agent
+from minerva_api.agent.tools import ToolContext
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+class Recorder:
+    """Reasons without end in its first `cuts` calls, then plays `turns`; keeps every request it was sent."""
+
+    name = "recorder"
+    provider = "test"
+    think = True
+
+    def __init__(self, *turns: Any, cuts: int = 0) -> None:
+        self.turns, self.cuts = list(turns), cuts
+        self.requests: list[list[dict[str, Any]]] = []
+        self.tools: list[int] = []
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+        self.requests.append(list(messages))
+        self.tools.append(len(tools))
+        if self.cuts:
+            self.cuts -= 1
+            yield Chunk(thinking="OPENING " + "filler " * 2000)
+            for i in range(10_000):
+                await asyncio.sleep(0.01)
+                yield Chunk(thinking=f"idea{i} ")
+        turn = self.turns.pop(0)
+        yield Chunk(tool_calls=[turn]) if isinstance(turn, ToolCall) else Chunk(text=turn)
+        yield Chunk(usage=Usage(finish_reason="stop"))
+
+
+def play(ctx: ToolContext, llm: Recorder, ask: str, **limits: Any) -> tuple[dict[str, Any], str]:
+    bounds = AgentLimits(**{"retry_delay_seconds": 0, "max_seconds": 420, **limits})
+
+    async def go() -> list[dict[str, Any]]:
+        return [e async for e in run_agent(llm, [{"role": "user", "content": ask}], ctx, bounds)]
+
+    events = asyncio.run(go())
+    shown = "".join(e["data"]["delta"] for e in events if e["event"] == "text")
+    return next(e["data"] for e in events if e["event"] == "message"), shown
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_a_cut_call_hands_on_the_end_of_its_reasoning(ctx: ToolContext, keep: bool) -> None:
+    llm = Recorder("Start from the energy.", cuts=1)
+    message, shown = play(ctx, llm, "Help.", max_thinking_seconds=0.2, keep_reasoning=keep)
+    asked = llm.requests[1][-1]["content"]
+    assert ("idea3 " in asked) is keep and "OPENING" not in asked
+    assert len(asked) < REASONING_TAIL + 1000
+    assert "idea" not in shown and "idea" not in message["text"]
+
+
+def test_a_second_cut_hands_on_the_reasoning_too(ctx: ToolContext) -> None:
+    llm = Recorder("Start from the energy.", cuts=2)
+    play(
+        ctx,
+        llm,
+        "Help.",
+        max_thinking_seconds=0.2,
+        retry_thinking_seconds=0.2,
+        keep_reasoning=True,
+    )
+    assert "idea3 " in llm.requests[2][-1]["content"]
+
+
+def test_the_question_is_read_again_without_the_draft(ctx: ToolContext) -> None:
+    draft = "The derivative is $f'(x) = 3x$, so $f'(2) = 6$."
+    llm = Recorder(draft, "Asked: the slope at 2 of a cubic.", "KEEP")
+    message, shown = play(ctx, llm, "Differentiate it.", second_look=True, setup_check=True)
+    reading, look = llm.requests[1], llm.requests[2]
+    assert draft not in str(reading) and llm.tools[1] == 0
+    assert reading[-1]["content"] == second_look.SETUP_REQUEST
+    assert "slope at 2 of a cubic" in look[-1]["content"]
+    assert shown == draft and "slope at 2" not in message["text"]
+    assert [c["purpose"] for c in message["debug"]["llm_calls"]] == [
+        "step",
+        "setup_check",
+        "second_look",
+    ]
+
+
+def test_a_failed_reading_leaves_the_second_look_as_it_was(ctx: ToolContext) -> None:
+    draft = "The derivative is $f'(x) = 3x$."
+    llm = Recorder(draft, "", "KEEP")
+    _, shown = play(ctx, llm, "Differentiate it.", second_look=True, setup_check=True)
+    assert shown == draft and "<setup>" not in llm.requests[2][-1]["content"]
+
+
+def refused(text: str, status: str = "unsupported") -> TraceStep:
+    return TraceStep(id="1", name="statistical_model", arguments={}, for_model=text, status=status)
+
+
+def test_asking_back_after_a_refused_premise_is_recognised() -> None:
+    question = "Are the observations independent?"
+    trace = [refused("reason: independence_not_declared")]
+    assert second_look.asks_back(question, trace)
+    assert not second_look.asks_back("They must be independent.", trace)
+    assert not second_look.asks_back(question, [])
+    assert not second_look.asks_back(question, [refused("premise", "needs_user_choice")])
+    assert not second_look.asks_back(question, [refused("the text does not read", "parse_error")])
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_a_missing_premise_gets_a_conditional_answer(ctx: ToolContext, on: bool) -> None:
+    call = ToolCall(
+        "statistical_model",
+        {
+            "action": "mle",
+            "family": "poisson",
+            "params": {"rate": "lam"},
+            "estimate": ["lam"],
+            "sample_size": "n",
+        },
+    )
+    question = "Are the observations independent?"
+    answer = "Assuming independent observations (my assumption), $\\hat{\\lambda} = \\bar{x}$. Does it hold?"
+    llm = Recorder(call, question, answer, "KEEP")
+    message, shown = play(
+        ctx,
+        llm,
+        "Find the maximum likelihood estimator of a Poisson rate.",
+        second_look=True,
+        answer_conditionally=on,
+    )
+    assert message["trace"][0]["status"] not in {"ok", "parse_error", "error"}, message["trace"][0]
+    assert shown == (answer if on else question)

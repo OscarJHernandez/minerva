@@ -1472,6 +1472,10 @@ async def send_message(
         ),
         max_tool_calls=settings.agent_max_tool_calls,
         max_thinking_seconds=settings.agent_max_thinking_seconds,
+        retry_thinking_seconds=settings.agent_retry_thinking_seconds,
+        keep_reasoning=settings.agent_keep_reasoning,
+        setup_check=settings.agent_setup_check,
+        answer_conditionally=settings.agent_answer_conditionally,
         second_look=(
             settings.agent_second_look and bool(params.think) and provider_label == "ollama"
         ),
