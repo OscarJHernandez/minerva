@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import sympy as sp
 
+from ..clock import TimeUp, stop_at
 from ..integrate import (
     IntegrateVerification,
     QuadratureVerification,
@@ -145,10 +146,20 @@ def explore(
                 continue
             report.attempts.append(Attempt(technique=technique, outcome="not_applicable"))
             continue
+        # A technique runs SymPy, which looks at no deadline of ours: it is stopped here, so that the estimate below
+        # still gets its turn instead of the sandbox ending the whole call with nothing.
         try:
-            found = runner(f, ctx)
-        except Exception:  # a technique failing must never reach the mathematics
-            found = None
+            with stop_at(deadline):
+                try:
+                    found = runner(f, ctx)
+                except TimeUp:
+                    raise
+                except Exception:  # a technique failing must never reach the mathematics
+                    found = None
+                verified = _verified(f, x, found, ctx) if found and not found.blocked else None
+        except TimeUp:
+            report.attempts.append(Attempt(technique=technique, outcome="deadline"))
+            break
         if found is None:
             outcome = "no_progress" if technique in why else "not_applicable"
             report.attempts.append(Attempt(technique=technique, outcome=outcome))
@@ -158,7 +169,6 @@ def explore(
                 Attempt(technique=technique, outcome="blocked", detail=found.blocked)
             )
             continue
-        verified = _verified(f, x, found, ctx)
         if verified is None:
             report.candidates_rejected += 1
             report.attempts.append(Attempt(technique=technique, outcome="failed_verification"))

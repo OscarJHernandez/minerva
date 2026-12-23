@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 from minerva_engine import clock, integrate
 from minerva_engine.approx import quadnodes
+from minerva_engine.clock import TimeUp, stop_after, stop_at
 from minerva_engine.matrix import methods
 from minerva_engine.ode import symbolic
 from minerva_engine.vector import integrals
@@ -78,3 +79,14 @@ def test_an_interrupted_integral_does_not_spoil_the_later_ones() -> None:
     """A fresh process: SymPy keeps its table of G-functions for the life of the process."""
     ran = subprocess.run([sys.executable, "-c", INTERRUPTED], capture_output=True, text=True)  # noqa: S603
     assert ran.returncode == 0 and ran.stdout.strip() == "False", ran.stderr
+
+
+def test_a_step_with_its_own_time_leaves_the_outer_limit_running() -> None:
+    started = time.monotonic()
+    with pytest.raises(TimeUp), stop_at(started + 0.6):
+        with pytest.raises(TimeUp), stop_after(0.1):
+            while True:
+                pass
+        while time.monotonic() - started < 20:
+            pass
+    assert time.monotonic() - started < 15

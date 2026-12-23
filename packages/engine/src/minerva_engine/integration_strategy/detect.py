@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import sympy as sp
 
+from ..clock import stop_after
 from ..creative_telescoping.integrand import analyse
 from ..creative_telescoping.models import Refusal
 from .models import Suggestion
 
 SIMPLE_OPS = 80  # symbolic tests are only tried on expressions smaller than this
+HINT_SECONDS = 1.5  # and given up after this: a hint is not worth the whole time budget
 TRANSCENDENTAL = (sp.exp, sp.sin, sp.cos, sp.log, sp.atan, sp.sinh, sp.cosh)
 TRIG = (sp.sin, sp.cos, sp.tan, sp.cot, sp.sec, sp.csc)
 
@@ -86,10 +88,11 @@ def parity(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> int | No
         return None
     flipped = f.subs(x, -x)
     try:
-        if sp.simplify(flipped - f) == 0:
-            return 1
-        if sp.simplify(flipped + f) == 0:
-            return -1
+        with stop_after(HINT_SECONDS):
+            if sp.simplify(flipped - f) == 0:
+                return 1
+            if sp.simplify(flipped + f) == 0:
+                return -1
     except Exception:
         return None
     return None
@@ -101,7 +104,12 @@ def reflection(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> sp.E
         return None
     try:
         mirrored = f.subs(x, lower + upper - x)
-        average = sp.simplify((f + mirrored) / 2)
+        if (
+            mirrored == f
+        ):  # an even integrand on a symmetric interval: that is parity, not a reflection
+            return None
+        with stop_after(HINT_SECONDS):
+            average = sp.simplify((f + mirrored) / 2)
     except Exception:
         return None
     if average != f and sp.count_ops(average) < sp.count_ops(f):

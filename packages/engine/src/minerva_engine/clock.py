@@ -58,3 +58,21 @@ def stop_at(deadline: float | None) -> Iterator[None]:
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous)
+
+
+@contextlib.contextmanager
+def stop_after(seconds: float) -> Iterator[None]:
+    """Raise `TimeUp` inside the block after `seconds`; an outer timer that was running goes on afterwards.
+
+    For an optional step (a hint worth a second, not the whole budget) that may run inside another timed block.
+    """
+    handler = signal.getsignal(signal.SIGALRM) if hasattr(signal, "SIGALRM") else None
+    left = signal.getitimer(signal.ITIMER_REAL)[0] if hasattr(signal, "getitimer") else 0.0
+    started = time.monotonic()
+    try:
+        with stop_at(started + (min(seconds, left) if left > 0 else seconds)):
+            yield
+    finally:
+        if left > 0 and signal.getsignal(signal.SIGALRM) is handler:
+            again = max(0.01, left - (time.monotonic() - started))
+            signal.setitimer(signal.ITIMER_REAL, again, REPEAT)

@@ -379,3 +379,24 @@ def test_the_direct_route_cannot_starve_the_strategies(engine: Engine) -> None:
     r = integrate(short, "sin(x)**n/(sin(x)**n+cos(x)**n)", "0", "pi/2", None, POS)
     assert r.status is Status.OK and r.result_text == "pi/4"
     assert r.strategy is not None and r.strategy.technique == "reflection"
+
+
+@pytest.mark.parametrize("scale", ["1.696676", "0.470190"])
+def test_a_slow_integrand_still_gets_its_numerical_value(engine: Engine, scale: str) -> None:
+    # The area of a soap film, as a user writes it. SymPy finishes neither the integral nor the symmetry tests, and
+    # the call used to end at the time limit with nothing (chat QA, Dec 2026). The value is a cosh^2 integral by hand.
+    short = Engine(engine.limits.model_copy(update={"timeout_seconds": 20}))
+    r = short.integrate(
+        ExpressionInput(input=rf"{scale}\cosh(x/{scale})\sqrt{{1+\sinh^{{2}}(x/{scale})}}"),
+        "x",
+        "-1",
+        "1",
+    )
+    c = mp.mpf(scale)
+    expected = c * (1 + c / 2 * mp.sinh(2 / c))
+    assert r.numeric is not None and abs(mp.mpf(r.numeric) - expected) < 1e-10
+    assert r.result_kind == "numeric" or r.status is Status.OK
+
+
+def test_an_even_integrand_is_not_offered_as_a_reflection() -> None:
+    assert "reflection" not in techniques(sp.cosh(x) * sp.sqrt(1 + sp.sinh(x) ** 2), -1, 1)
