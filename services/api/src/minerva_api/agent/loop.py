@@ -1159,6 +1159,7 @@ async def _run_turn(
     constrained_used = 0
     held = info.snapshot  # `held.draft`: the reply the model is taking a second look at
     looked = False  # one second look per turn
+    asked_conditionally = False  # one request per turn to answer under a stated assumption
     look_now = False  # the next model call is the second look
     max_steps = limits.max_steps
     step = 0
@@ -1539,8 +1540,29 @@ async def _run_turn(
                     if text.strip() and _finish(result) == "stop" and not looks_like_tool_call(text)
                     else None
                 )
-                debug.second_look = "kept" if revised is None else "revised"
-                text, held.draft = revised or held.draft, None
+                if revised is not None or debug.second_look != "revised":
+                    debug.second_look = "kept" if revised is None else "revised"
+                settled = revised or held.draft
+                if (
+                    limits.answer_conditionally
+                    and not asked_conditionally
+                    and text.strip()
+                    and _finish(result) == "stop"
+                    and remaining() > max(second_look.MIN_SECONDS, _reserve(limits, 0.0))
+                    and second_look.asks_back(settled, trace)
+                ):
+                    # A tool refused for a missing premise during the look, and the reply still only asks back.
+                    asked_conditionally = True
+                    held.draft = settled
+                    max_steps += 1
+                    messages += [
+                        {"role": "assistant", "content": settled},
+                        {"role": "user", "content": second_look.CONDITIONAL_REQUEST},
+                    ]
+                    look_now = True
+                    tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=2)
+                    continue
+                text, held.draft = settled, None
                 full_text.append(text)
                 order.append(text)
                 yield {"event": "text", "data": {"delta": text}}
@@ -1588,6 +1610,7 @@ async def _run_turn(
                     user_messages,
                 )
                 asked_back = limits.answer_conditionally and second_look.asks_back(text, trace)
+                asked_conditionally = asked_back
                 setup = ""
                 if (
                     limits.setup_check

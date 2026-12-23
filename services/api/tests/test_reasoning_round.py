@@ -142,3 +142,32 @@ def test_a_missing_premise_gets_a_conditional_answer(ctx: ToolContext, on: bool)
     )
     assert message["trace"][0]["status"] not in {"ok", "parse_error", "error"}, message["trace"][0]
     assert shown == (answer if on else question)
+
+
+@pytest.mark.parametrize("second", ["KEEP", "Should I take the observations as independent?"])
+def test_a_premise_refused_during_the_second_look_still_gets_an_answer(
+    ctx: ToolContext, second: str
+) -> None:
+    call = ToolCall(
+        "statistical_model",
+        {
+            "action": "mle",
+            "family": "poisson",
+            "params": {"rate": "lam"},
+            "estimate": ["lam"],
+            "sample_size": "n",
+        },
+    )
+    draft = "With $n = 5$ counts, are the observations independent?"
+    answer = "Assuming independent observations (my assumption), $\\hat{\\lambda} = \\bar{x}$. Does it hold?"
+    llm = Recorder(draft, call, second, answer, "unused")
+    _, shown = play(
+        ctx,
+        llm,
+        "Find the maximum likelihood estimator of a Poisson rate.",
+        second_look=True,
+        answer_conditionally=True,
+    )
+    assert shown == answer
+    assert len(llm.requests) == 4  # asked once, never again
+    assert llm.requests[3][-1]["content"] == second_look.CONDITIONAL_REQUEST
