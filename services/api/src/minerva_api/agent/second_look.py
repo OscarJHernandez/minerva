@@ -1,0 +1,318 @@
+"""The second look: before a reply is shown, the model reads its own draft once more with what the server found in it.
+
+The findings are computed here and in the claim checker, never by a model: equations of the draft that contradict a
+checked result, numbers that nearly repeat a tool's number (a copying slip), a checked result the draft does not
+state, and a draft that calculates although no tool checked anything. The model then keeps the draft (`KEEP`), calls a
+tool, or writes the reply again. The server decides nothing about the mathematics here, and whatever is shown goes
+through the same claim check as every reply.
+
+What is shown after the look is one closed rule (`settle`): the draft stands, a complete new reply replaces it, or a
+correction that only talks about the draft is added below it.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Collection, Iterator, Sequence
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from fractions import Fraction
+from typing import NamedTuple
+
+from .events import TraceStep
+from .segments import normalize, split_segments
+
+KEEP = "KEEP"
+# Less than this left in the turn: the draft is shown as it is.
+MIN_SECONDS = 100.0
+# The second look may reason for this long before it writes or calls a tool; then the draft is shown.
+MAX_THINKING_SECONDS = 90.0
+MAX_FINDINGS = 4
+CLAIM_SECONDS = 20.0  # for the claim check of the draft
+# A reply with less than this share of the draft's length cannot be the complete corrected reply.
+FRAGMENT_SHARE = 1 / 3
+MIN_SLIP_DIGITS = 4  # significant digits of a draft number before it can be called a copying slip
+
+# KEEP as an answer: it opens the first line as a word of its own, or it ends a line.
+_KEEP = re.compile(r"\A\W*KEEP\b(?=\W*$|\s*[.,;:!])|\bKEEP\b\W*?$", re.MULTILINE)
+_SAYS_FINE = re.compile(
+    r"\b(?:draft|reply|answer|response|rest|everything(?:\s+else)?)\s+(?:is|was|looks|stands|seems)\s+"
+    r"(?:(?:already|all|mostly|otherwise|nearly|almost)\s+)?(?:correct|right|fine|good|accurate)\b"
+    r"|\b(?:only|one|single|small|minor)\s+(?:error|mistake|slip|problem|issue|correction|change)\b",
+    re.IGNORECASE,
+)
+# An opening that reports on the draft, which the user never saw, up to the reply it announces.
+_ABOUT_DRAFT = re.compile(
+    r"\A(?=[^\n]*\bdraft\b)[^\n]{0,400}?\b(?:corrected|revised|complete)\s+(?:reply|answer|version)\W*:\W*?\s+",
+    re.IGNORECASE,
+)
+_EXCEPT = re.compile(r"\b(?:except|but|up\s+to|until)\b", re.IGNORECASE)
+_RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|approx|sim|simeq|to|propto)\b")
+_SCRIPT = re.compile(r"[_^]\s*(?:\{[^{}]*\}|\\?\w)")
+_SHORT_FRACTION = re.compile(r"\\[dt]?frac\s*(\{\d+\}|\d)\s*(\{\d+\}|\d)")
+_SLASH_FRACTION = re.compile(r"(?<![\w.}/])(\d+)/(\d+)(?![\w./])")
+_SIDES = re.compile(r"=|\\approx\b|\\simeq\b")
+_VALUE = re.compile(r"-?(?:\\frac\{?\d+\}?\{?\d+\}?|\d+(?:\.\d+)?)")
+_PROSE_NUMBER = re.compile(r"(?<![\w.])(?!100\s*\\?%)\d+(?:\.\d+)?(?![\w.]*\d)")
+_NUMBER = re.compile(
+    r"(?<![\w.,])(?P<int>\d{1,3}(?:\{?,\}?\d{3})+|\d+)\.(?P<frac>\d+)"
+    r"(?:[eE](?P<exp>[+-]?\d+)|\s*(?:\\times|\\cdot|\u00d7|\*)\s*10\s*(?:\^|\*\*)\s*[{(]?\s*(?P<ten>[+-]?\d+))?"
+    r"(?![\w.]*\d)(?P<percent>\s*(?:\\?%|per\s?cent\b))?"
+)
+_DECIMAL_COMMA = re.compile(r"(?<![\w.,])(\d+),(\d+)(?![\w.,]*\d)")
+_NEGATIVE = re.compile(r"(?:^|[\s=(\[{,:$&])[-\u2212]\Z")
+_SIGN_IN_WORDS = re.compile(
+    r"\b(?:minus|negative|magnitude|absolute|modulus|decreas\w*|loss)\b|\|", re.IGNORECASE
+)
+
+
+def wants_look(draft: str) -> bool:
+    """A draft that states mathematics (a decimal, or a formula with a relation, a fraction or a number that is
+    not only an index or exponent); a plain question or explanation is shown at once."""
+    if _NUMBER.search(draft):
+        return True
+    return any(
+        s.type != "text"
+        and (
+            _RELATION.search(s.value)
+            or "frac" in s.value
+            or re.search(r"\d", _SCRIPT.sub("", s.value))
+        )
+        for s in split_segments(draft, set())
+    )
+
+
+def keeps(reply: str) -> bool:
+    """The model answered `KEEP`: the word in capitals opens its first line or ends a line."""
+    return bool(_KEEP.search(reply.strip()))
+
+
+def _adds_mathematics(reply: str, draft: str) -> bool:
+    """A formula of the reply, or a number in its prose, that the draft does not have. One digit in prose is a
+    count or a list marker ("1. Yes."), not a result."""
+    have = normalize(_fractions(draft))
+    prose: list[str] = []
+    for segment in split_segments(reply, set()):
+        if segment.type == "text":
+            prose += _PROSE_NUMBER.findall(segment.value)
+        elif normalize(_fractions(segment.value)) not in have:
+            return True
+    return any(len(n) > 1 and not _states(n, draft) for n in prose)
+
+
+def settle(reply: str, draft: str) -> str | None:
+    """What to show after the look instead of the draft, or None when the draft stands.
+
+    - `KEEP`, or a reply without mathematics the draft lacks: the draft stands. Two exceptions: "fine except ..."
+      is added below the draft, and a rewrite of comparable length (it may only leave something out) replaces it.
+    - A correction that is about the draft (it calls the draft otherwise right, or names its one error), has its
+      number in plain words only, or is under a third of the draft's length: added below the draft.
+    - Anything else is the complete new reply, without an opening that reports on the draft. The word `KEEP` is never shown.
+    """
+    if keeps(reply):
+        return None
+    text = re.sub(rf"\b{KEEP}\b", "Keep", reply.strip())
+    about = bool(_SAYS_FINE.search(text))
+    fragment = about or len(text) < FRAGMENT_SHARE * len(draft) or not wants_look(text)
+    if not fragment:
+        rest = _ABOUT_DRAFT.sub("", text)
+        return rest if wants_look(rest) else text
+    if _adds_mathematics(text, draft) or (about and _EXCEPT.search(text)):
+        return f"{draft.rstrip()}\n\n{text}"
+    return None
+
+
+def _accepted(trace: Sequence[TraceStep]) -> list[TraceStep]:
+    return [t for t in trace if not t.repeated and t.evidence is not None and t.evidence.accepted]
+
+
+class _Number(NamedTuple):
+    text: str  # the decimal as written, without exponent
+    value: Decimal  # its size; the last digit written gives its precision
+    negative: bool
+    percent: bool
+
+
+def _numbers(text: str) -> Iterator[_Number]:
+    for m in _NUMBER.finditer(text):
+        whole = re.sub(r"\D", "", m["int"])
+        value = Decimal(f"{whole}.{m['frac']}E{m['exp'] or m['ten'] or 0}")
+        written = text[m.start("int") : m.end("frac")]
+        sign = bool(_NEGATIVE.search(text[: m.start()]))
+        yield _Number(written, value, sign, m["percent"] is not None)
+
+
+def _given_numbers(text: str) -> Iterator[_Number]:
+    """The numbers of a user message, where `0,35` may be a decimal comma."""
+    yield from _numbers(text)
+    yield from _numbers(_DECIMAL_COMMA.sub(r"\1.\2", text))
+
+
+def _readings(number: _Number) -> list[Decimal]:
+    return [number.value, number.value.scaleb(-2)] if number.percent else [number.value]
+
+
+def _rounds_to(long: Decimal, short: Decimal) -> bool:
+    """`short` is `long`, or `long` rounded or cut to the decimals `short` is written with (never the reverse:
+    a user's `0.5` does not vouch for `0.4321`)."""
+    if long == short:
+        return True
+    if int(long.as_tuple().exponent) > int(short.as_tuple().exponent):
+        return False
+    return abs(long - short) < Decimal(1).scaleb(int(short.as_tuple().exponent))
+
+
+def _digits(value: Decimal, count: int, rounding: str) -> tuple[str, int]:
+    """The first `count` significant digits and the power of ten of the first."""
+    unit = Decimal(1).scaleb(value.adjusted() - count + 1)
+    cut = value.quantize(unit, rounding=rounding)
+    return "".join(map(str, cut.as_tuple().digits))[:count], cut.adjusted()
+
+
+def _one_slip(a: str, b: str) -> bool:
+    """Two digit strings that differ in one digit, or in the order of two neighbours."""
+    at = [i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y]
+    if len(at) == 1:
+        return True
+    return len(at) == 2 and at[1] == at[0] + 1 and a[at[0]] == b[at[1]] and a[at[1]] == b[at[0]]
+
+
+def _is_slip(number: _Number, tool: _Number) -> bool:
+    """The draft's number has the shape of a miscopied tool number: one digit changed, two neighbours swapped, or
+    the same digits at another power of ten. A number that is merely close is another number."""
+    count = len(number.value.as_tuple().digits)
+    if len(tool.value.as_tuple().digits) < count:
+        return False
+    for reading in _readings(number):
+        mine, power = _digits(reading, count, ROUND_DOWN)
+        for rounding in (ROUND_HALF_UP, ROUND_DOWN):
+            theirs, tool_power = _digits(tool.value, count, rounding)
+            if mine == theirs if power != tool_power else _one_slip(mine, theirs):
+                return True
+    return False
+
+
+def number_slips(draft: str, trace: Sequence[TraceStep], given: Collection[str] = ()) -> list[str]:
+    """Decimals of the draft that look like a tool's number copied wrongly (`_is_slip`, or its minus sign lost).
+
+    A number that any tool text or user message has, exactly or with more digits, is not one; nor is a number
+    with fewer than four significant digits, or a round one."""
+    known = [n for t in trace for n in _numbers(t.for_model)]
+    known += [n for text in given for n in _given_numbers(text)]
+    checked = [n for t in _accepted(trace) for n in _numbers(t.for_model) if n.value]
+    stated = list(_numbers(draft))
+    right = [n for n in stated if any(_rounds_to(k.value, r) for k in known for r in _readings(n))]
+    # The same digits stated correctly elsewhere in the draft: a change of unit, not a slip.
+    right_digits = {"".join(map(str, n.value.as_tuple().digits)).rstrip("0") for n in right}
+    slips: dict[str, str] = {}
+    for number in stated:
+        digits = "".join(map(str, number.value.as_tuple().digits))
+        if len(digits) < MIN_SLIP_DIGITS or len(digits.rstrip("0")) < 3 or number.text in slips:
+            continue
+        if number in right:
+            same = [k for k in known if any(_rounds_to(k.value, r) for r in _readings(number))]
+            lost = all(k.negative for k in same) and not number.negative
+            if not lost or _SIGN_IN_WORDS.search(draft):
+                continue
+            near = next((k for k in checked if k in same), None)
+        elif digits.rstrip("0") in right_digits:
+            continue
+        else:
+            near = next((k for k in checked if _is_slip(number, k)), None)
+        if near is not None:
+            sign = "-" if near.negative else ""
+            slips[number.text] = (
+                f"the draft says {number.text}, the tool result says {sign}{_written(near)}"
+            )
+    return list(slips.values())
+
+
+def _written(number: _Number) -> str:
+    power = number.value.adjusted() - Decimal(re.sub(r"[^\d.]", "", number.text)).adjusted()
+    return f"{number.text}e{power}" if power else number.text
+
+
+def _fractions(latex: str) -> str:
+    """`\\frac16`, `\\tfrac{1}{6}` and `1/6` written one way."""
+    text = _SHORT_FRACTION.sub(
+        lambda m: rf"\frac{{{m[1].strip('{}')}}}{{{m[2].strip('{}')}}}", latex
+    )
+    return _SLASH_FRACTION.sub(r"\\frac{\1}{\2}", text)
+
+
+def _states(value: str, draft: str) -> bool:
+    """The draft has this number, written the same way or as a rounding with at least two digits."""
+    parts = [int(d) for d in re.findall(r"\d+", value)]
+    if "frac" in value:
+        if len(parts) != 2 or not parts[1]:
+            return False
+        ratio = Fraction(*parts)
+        exact = Decimal(ratio.numerator) / Decimal(ratio.denominator)
+    else:
+        exact = Decimal(value.lstrip("-"))
+        if re.search(rf"(?<![\d.]){re.escape(value.lstrip('-'))}(?!\d|\.\d)", draft):
+            return True
+    return any(
+        len(n.value.as_tuple().digits) > 1 and _rounds_to(exact, r)
+        for n in _numbers(draft)
+        for r in _readings(n)
+    )
+
+
+def unstated_result(draft: str, trace: Sequence[TraceStep]) -> str | None:
+    """The last accepted result, when nothing of it is in the draft: not the formula, not its last side, and not
+    a side that is a plain number (`P = \\frac{1}{6} \\approx 0.1667` is stated by either number)."""
+    accepted = _accepted(trace)
+    if not accepted or not accepted[-1].verified_latex:
+        return None
+    text = normalize(_fractions(draft))
+    formulas = [f for f in accepted[-1].verified_latex if len(f) <= 200]
+    if not formulas:
+        return None
+    for formula in formulas:
+        if normalize(_fractions(formula)) in text:
+            return None
+        sides = [normalize(_fractions(side)).strip() for side in _SIDES.split(formula)]
+        if sides[-1] in text:
+            return None
+        if any(_VALUE.fullmatch(side) and (side in text or _states(side, draft)) for side in sides):
+            return None
+    return formulas[-1]
+
+
+def findings(
+    draft: str,
+    trace: Sequence[TraceStep],
+    contradicted: Sequence[str],
+    given: Collection[str] = (),
+) -> list[str]:
+    found = [
+        f"The equation ${latex}$ in the draft disagrees with a checked result or fails."
+        for latex in contradicted
+    ]
+    found += [
+        f"A number may be copied wrongly: {slip}." for slip in number_slips(draft, trace, given)
+    ]
+    if not _accepted(trace):
+        found.append(
+            "No tool checked any calculation of this turn. Call the tool that covers the decisive step."
+        )
+    elif (missing := unstated_result(draft, trace)) is not None:
+        found.append(f"The last checked result, ${missing}$, is not stated in the draft.")
+    return found[:MAX_FINDINGS]
+
+
+def notice(found: Sequence[str]) -> str:
+    """The fixed request of the second look, with what the server found."""
+    listed = "".join(f"\n- {f}" for f in found)
+    return (
+        "[Minerva] The user has not seen your draft yet. Compare it once with the user's message:\n"
+        "1. Does it answer every part that was asked, for the quantity, units and conditions that were given?\n"
+        "2. Do the method and formula fit those conditions (dependence, replacement, which quantities are known, "
+        "boundary and initial conditions, signs)?\n"
+        "3. If the user stated a result or a step, does the draft say plainly whether it is right, and where it fails?\n"
+        "4. Was any count, sum or number worked out by hand? Then check it with a tool now."
+        + (f"\nFound by the server:{listed}" if found else "")
+        + f"\nIf nothing is wrong, answer with the single word {KEEP}. If something needs checking, call the tool. "
+        "If something is wrong, write the complete corrected reply for the user, without mentioning a draft or this "
+        "check. Do not add solutions or topics the user did not ask for."
+    )

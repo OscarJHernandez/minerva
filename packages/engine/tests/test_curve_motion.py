@@ -20,6 +20,7 @@ L = budget_limits()
 
 def run(**kw):  # type: ignore[no-untyped-def]
     kw.setdefault("format", "text")
+    kw.setdefault("coordinates", ["x", "y"])
     return curve_motion(CurveMotionInput(**kw), L)
 
 
@@ -787,3 +788,353 @@ def test_time_with_a_symbolic_end_is_still_refused():
         end="b",
     )
     assert r.status != Status.OK
+
+
+# --- the mass: V is per unit mass unless the user gives the mass --------------------------------
+def test_a_potential_energy_with_its_mass_gives_the_time_of_the_potential_per_unit_mass():
+    energy = {**INCLINE, "potential": "m*g*y", "values": {"g": 1, "m": 3}}
+    r = run(action="time", mass="m", **energy)
+    assert r.status is Status.OK, r.message
+    assert seconds(r) == pytest.approx(2, rel=1e-12)  # the mass drops out: the incline above
+    assert any("potential energy of the mass" in n for n in r.notes)
+    # A spring does not lose its mass: V = k y^2/2 released at y = -1... the quarter period is (pi/2) sqrt(m/k).
+    spring = dict(
+        coordinates=["y"], parameter="u", curve={"y": "u"}, potential="k*y^2/2", start="1", end="0"
+    )
+    r = run(action="time", mass="m", values={"k": 2, "m": 18}, **spring)
+    assert seconds(r) == pytest.approx(float(mpmath.pi) / 2 * 3, rel=1e-10)
+
+
+def test_a_mass_in_the_potential_without_a_mass_is_asked_for():
+    """The wrong twin: V = m g y read per unit mass gives a time wrong by sqrt(3)."""
+    heavy = {**INCLINE, "potential": "m*g*y", "values": {"g": 1, "m": 3}}
+    asked = run(action="time", **heavy)
+    assert asked.status is Status.PARSE_ERROR and asked.reason == "input_incomplete"
+    assert not asked.times and 'mass = "m"' in asked.message
+    assert seconds(run(action="time", mass="m", **heavy)) == pytest.approx(2, rel=1e-10)
+    assert seconds(run(action="time", mass="1", **heavy)) == pytest.approx(2 / 3**0.5, rel=1e-10)
+    assert run(action="time", **INCLINE).notes == []
+
+
+def test_the_formulation_with_a_mass_is_the_speed_of_that_mass():
+    r = run(action="time_integral", mass="m", **{**INCLINE, "potential": "m*g*y", "values": {}})
+    assert r.status is Status.OK, r.message
+    assert "m" not in r.representation_latex.replace("\\sqrt", "")
+
+
+@pytest.mark.parametrize(
+    ("mass", "status"),
+    [("0", "conditions_not_satisfied"), ("-2", "conditions_not_satisfied"), ("y", "parse_error")],
+)
+def test_a_mass_that_is_not_a_positive_constant_is_refused(mass, status):
+    r = run(action="time", mass=mass, **INCLINE)
+    assert r.status.value == status and not r.times
+
+
+# --- ends that agree within the rounding of the typed decimals ------------------------------------
+LINE_AND = {"label": "line", "curve": {"x": "u", "y": "-u"}, "start": "0", "end": "1"}
+
+
+def _against_line(**spec):
+    other = {"label": "cycloid", "parameter": "t", "start": "0", **spec}
+    return run(
+        action="compare",
+        coordinates=["x", "y"],
+        parameter="u",
+        potential="9.81*y",
+        curves=[LINE_AND, other],
+    )
+
+
+def test_compare_accepts_a_cycloid_whose_typed_numbers_are_rounded():
+    r = _against_line(
+        curve={"x": "0.572917*(t - sin(t))", "y": "-0.572917*(1 - cos(t))"}, end="2.41201"
+    )
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "fastest_of_these_candidates" and r.times[0].label == "cycloid"
+    note = next(n for n in r.notes if "within the rounding" in n)
+    assert "differ by" in note and "(1.0, -1.0)" in note
+
+
+def test_compare_reads_the_rounded_radius_from_the_values():
+    curves = [
+        LINE_AND,
+        {
+            "label": "cycloid",
+            "parameter": "t",
+            "curve": {"x": "R*(t - sin(t))", "y": "-R*(1 - cos(t))"},
+            "start": "0",
+            "end": "2.41201",
+        },
+    ]
+    shared = {"action": "compare", "coordinates": ["x", "y"], "parameter": "u", "potential": "y"}
+    r = run(**shared, curves=curves, values={"R": "0.572917"})
+    assert r.status is Status.OK, r.message
+    # an end two units of the last digit away in R is another curve
+    r = run(**shared, curves=curves, values={"R": "0.572937"})
+    assert r.reason == "curves_do_not_share_endpoints"
+
+
+@pytest.mark.parametrize(
+    ("curve", "end", "shown"),
+    [
+        ({"x": "1.01*t", "y": "-t"}, "1", "(1.01, -1.0)"),
+        ({"x": "1.010000*t", "y": "-t"}, "1", "(1.01, -1.0)"),
+        ({"x": "1.0*t", "y": "-t**2"}, "1.01", "(1.01, -1.0201)"),
+        ({"x": "t*(1 + 1/1000000)", "y": "-t"}, "1", "(1.000001, -1.0)"),  # exact input
+        ({"x": "1.000001*t", "y": "-t"}, "1", "(1.000001, -1.0)"),  # typed to that digit
+    ],
+)
+def test_compare_refuses_ends_that_rounding_does_not_explain_and_shows_both(curve, end, shown):
+    r = _against_line(curve=curve, end=end)
+    assert r.reason == "curves_do_not_share_endpoints"
+    assert shown in r.message and "(1.0, -1.0)" in r.message
+
+
+def test_a_lead_smaller_than_the_rounding_of_the_ends_is_undecided():
+    r = _against_line(curve={"x": "0.9999*t", "y": "-0.9999*t"}, end="1.0001")
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "undecided" and "undecided" in r.message
+
+
+def test_a_given_end_point_is_met_within_the_rounding_too():
+    shared = {
+        "action": "time",
+        "coordinates": ["x", "y"],
+        "parameter": "t",
+        "curve": {"x": "0.572917*(t - sin(t))", "y": "-0.572917*(1 - cos(t))"},
+        "potential": "9.81*y",
+        "start": "0",
+        "end": "2.41201",
+    }
+    r = run(**shared, end_point={"x": "1", "y": "-1"})
+    assert r.status is Status.OK, r.message
+    assert any("within the rounding" in n for n in r.notes)
+    r = run(**shared, end_point={"x": "1.01", "y": "-1"})
+    assert r.reason == "curve_misses_endpoint" and "(1.01, -1.0)" in r.message
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "start", "met"),
+    [
+        ("2.5708", "1", "pi/2", True),  # 1 + pi/2 = 2.570796...
+        ("2.571", "1", "pi/2", True),
+        ("2.572", "1", "pi/2", False),
+        ("2.57", "1", "pi/2", False),  # three digits are a choice
+        ("2.5708", "1", "1.571", True),
+        ("2.5708", "1.0001", "pi/2", False),  # each coordinate answers for itself
+        ("2.57081", "1", "pi/2", False),
+    ],
+)
+def test_the_digits_of_a_typed_start_point_count(x, y, start, met):
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "u + sin(u)", "y": "1 - cos(u)"},
+        potential="9.81*y",
+        start=start,
+        end="0",
+        start_point={"x": x, "y": y},
+    )
+    if met:
+        assert r.status is Status.OK and any("within the rounding" in n for n in r.notes)
+    else:
+        assert r.reason == "curve_misses_endpoint" and not r.times
+
+
+def test_a_value_for_e_is_refused_with_a_name_for_the_charge():
+    r = run(action="time", **{**INCLINE, "potential": "e*y", "values": {"e": 2}})
+    assert r.status is Status.PARSE_ERROR and "Euler's number" in r.message
+    assert r.diagnostic.suggestions == ["q_e"]
+    assert run(action="time", **{**INCLINE, "potential": "q_e*y", "values": {"q_e": 2}}).times
+
+
+# --- the break test: rounded ends, starting speeds, ties, spellings ------------------------------
+ROLLING = dict(parameter="u", curve={"x": "u-sin(u)", "y": "cos(u)"}, potential="y")
+SHIFTED = {**ROLLING, "starts": ["0", "1", "2"]}
+
+
+@pytest.mark.parametrize("end", ["3.14159", "3.14", "3.1416", "3.1"])
+def test_a_rounded_lowest_point_is_read_as_the_lowest_point(end):
+    r = run(action="isochrony", end=end, **SHIFTED)
+    assert r.verdict == "consistent_with_isochrony"
+    assert any("lowest point u = pi" in n for n in r.notes)
+    for t in r.times:
+        assert mpmath.mpf(t.value) == pytest.approx(float(mpmath.pi), rel=1e-10)
+
+
+def test_an_end_that_is_not_the_lowest_point_keeps_the_verdict_and_says_so():
+    """The wrong twin: 3.13 is not pi rounded to three digits; and a rounded end cannot rescue a parabola."""
+    r = run(action="isochrony", end="3.13", **SHIFTED)
+    assert r.verdict == "not_isochronous" and "not the lowest point" in r.message
+    parabola = dict(parameter="u", curve={"x": "u", "y": "(u-pi)**2"}, potential="y")
+    r = run(action="isochrony", end="3.14159", starts=["0", "1"], **parabola)
+    assert r.verdict == "not_isochronous" and any("lowest point" in n for n in r.notes)
+
+
+@pytest.mark.parametrize("end", ["6.28318", "6.2831853", "6.283185307179586"])
+def test_an_end_just_before_the_next_cusp(end):
+    """On x = u - sin u, y = cos u with V = y the time is u itself (sqrt(x'^2+y'^2) = sqrt(2 (1 - cos u)))."""
+    assert seconds(run(action="time", start="0", end=end, **ROLLING)) == pytest.approx(
+        float(end), rel=1e-12
+    )
+
+
+def test_an_end_past_the_cusp_says_where_the_mass_comes_to_rest():
+    r = run(action="time", start="0", end="6.2832", **ROLLING)
+    assert r.reason == "energy_not_sufficient" and not r.times
+    assert "comes to rest at u = 6.28318" in r.message
+
+
+def test_a_starting_speed_on_an_incline_is_uniformly_accelerated_motion():
+    """s = v0 t + a t^2 / 2 with a = g/sqrt(2), s = sqrt(2), g = 1; the wrong twins are rest and v0 off by 1e-6."""
+
+    def reference(v0):
+        a, s = 1 / mpmath.sqrt(2), mpmath.sqrt(2)
+        return float((mpmath.sqrt(v0**2 + 2 * a * s) - v0) / a)
+
+    t = float(seconds(run(action="time", start_speed="2", **INCLINE)))
+    assert t == pytest.approx(reference(2), rel=1e-11)
+    assert t != pytest.approx(reference(0), rel=1e-3)
+    assert t != pytest.approx(reference(2 + 2e-6), rel=1e-8)
+
+
+def test_a_starting_speed_can_carry_the_mass_uphill_only_as_far_as_its_energy():
+    uphill = {**INCLINE, "curve": {"x": "u", "y": "u"}}
+    a = 1 / 2**0.5
+    want = (1.5 - (1.5**2 - 2) ** 0.5) / a
+    assert seconds(run(action="time", start_speed="1.5", **uphill)) == pytest.approx(
+        want, rel=1e-10
+    )
+    short = run(action="time", start_speed="1", **uphill)  # rises by v^2/2 = 0.5
+    assert short.reason == "energy_not_sufficient" and "comes to rest at u = 0.5" in short.message
+
+
+def test_a_starting_speed_is_in_the_formulation_and_not_in_an_isochrony_question():
+    r = run(action="time_integral", start_speed="w", **{**INCLINE, "values": {}})
+    assert r.status is Status.OK and "w^{2}" in r.representation_latex
+    r = run(action="isochrony", end="pi", start_speed="1", **SHIFTED)
+    assert r.status is Status.UNSUPPORTED and not r.times
+    r = run(action="isochrony", end="pi", start_speed="0", **SHIFTED)
+    assert r.verdict == "consistent_with_isochrony"
+
+
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("v0", "start_speed"),
+        ("mu", "friction and drag are not supported"),
+        ("R", "nothing here uses it"),
+    ],
+)
+def test_a_number_nothing_uses_is_refused_by_name(name, said):
+    r = run(action="time", **{**INCLINE, "values": {"g": 1, name: 2}})
+    assert r.reason == "value_unused" and not r.times
+    assert name in r.message and said in r.message
+
+
+def test_an_unknown_argument_is_never_dropped():
+    with pytest.raises(ValueError, match="initial_speed"):
+        run(action="time", initial_speed="3", **INCLINE)
+
+
+STRAIGHT = {"curve": {"x": "u", "y": "-u"}, "parameter": "u", "start": "0", "end": "1"}
+SAG = {"curve": {"x": "u", "y": "-u*(3-u)/2"}, "parameter": "u", "start": "0", "end": "1"}
+
+
+def _compare(*curves, **kw):
+    kw = {"potential": "g*y", "values": {"g": 1}, **kw}
+    return run(action="compare", curves=[CurveSpec(**c) for c in curves], **kw)
+
+
+def test_a_tie_has_no_winner_and_a_real_difference_has_one():
+    r = _compare(STRAIGHT, {**STRAIGHT, "curve": {"x": "u**2", "y": "-u**2"}})
+    assert r.verdict == "equal_within_the_check" and "fastest" not in r.message
+    assert [t.label for t in r.times] in (["curve 1", "curve 2"], ["curve 2", "curve 1"])
+    # the wrong twin: a sag that gains one part in a million is a difference
+    bent = {**STRAIGHT, "curve": {"x": "u", "y": "-u-3*u*(1-u)/10**6"}}
+    r = _compare(STRAIGHT, bent)
+    assert r.verdict == "fastest_of_these_candidates" and r.times[0].label == "curve 2"
+
+
+def test_six_candidates_and_not_seven():
+    r = _compare(*[STRAIGHT] * 5, SAG)
+    assert r.verdict == "fastest_of_these_candidates" and len(r.times) == 6
+    assert len({t.label for t in r.times}) == 6
+    with pytest.raises(ValueError):
+        _compare(*[STRAIGHT] * 7)
+
+
+def test_a_reversed_candidate_is_timed_the_other_way_round_and_said():
+    back = {"label": "back", "curve": {"x": "1-u", "y": "u-1"}, "parameter": "u"}
+    r = _compare({**SAG, "label": "sag"}, {**back, "start": "0", "end": "1"})
+    assert r.verdict == "fastest_of_these_candidates" and r.times[0].label == "sag"
+    assert mpmath.mpf(r.times[1].value) == pytest.approx(2, rel=1e-10)
+    assert any("'back'" in n and "backwards" in n for n in r.notes)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"values": {"g": "1.0 m/s^2"}},
+        {"values": {"g": "1,0"}},
+        {"start": "u=0", "end": "u = 1"},
+        {"curve": {"y": "-x"}, "parameter": "x", "start": "(0,0)", "end": "(1,-1)"},
+        {"curve": {"y": "-2x+1x"}, "parameter": "x"},
+        {"end": "π/π"},
+    ],
+)
+def test_everyday_spellings_give_the_same_time(change):
+    assert seconds(run(action="time", **{**INCLINE, **change})) == pytest.approx(2, rel=1e-10)
+
+
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        ({"values": {"g": "981 cm/s^2"}}, "SI units"),
+        ({"values": {"g": "9,810"}}, "thousands separator"),
+        ({"curve": {"y": "-x"}, "parameter": "x", "end": "(1,-2)"}, "does not pass through"),
+        ({"end": "y=1"}, "not one"),
+    ],
+)
+def test_a_spelling_with_two_readings_or_a_wrong_point_is_refused(change, said):
+    r = run(action="time", **{**INCLINE, **change})
+    assert r.status is not Status.OK and not r.times and said in r.message
+
+
+def test_degrees_are_radians_and_the_note_says_so():
+    swing = dict(curve={"x": "sin(t)", "y": "-cos(t)"}, parameter="t", potential="y", end="0")
+    r = run(action="time", start="-60°", **swing)
+    assert seconds(r) == seconds(run(action="time", start="-pi/3", **swing))
+    assert any("degrees" in n for n in r.notes)
+
+
+def test_the_sign_of_v_for_an_axis_that_points_down():
+    r = run(action="time", **{**INCLINE, "curve": {"x": "u", "y": "u"}})
+    assert r.reason == "energy_not_sufficient" and "V = -g y" in r.message
+
+
+def test_one_uncovered_point_between_two_pieces_that_meet():
+    def cut(second):
+        curve = {"y": f"Piecewise((-2*x,x<1/2),{second})"}
+        return run(action="time", **{**INCLINE, "parameter": "x", "curve": curve})
+
+    r = cut("(-1,x>1/2)")
+    whole = run(
+        action="time",
+        **{**INCLINE, "parameter": "x", "curve": {"y": "Piecewise((-2*x,x<=1/2),(-1,True))"}},
+    )
+    assert seconds(r) == seconds(whole) and any(
+        "no piece of the curve covers" in n for n in r.notes
+    )
+    # the wrong twins: a gap of positive length, and two pieces that do not meet
+    assert cut("(-1,x>0.6)").reason == "path_not_defined"
+    assert cut("(-1.1,x>1/2)").reason == "path_not_continuous"
+
+
+def test_a_curve_that_is_isochronous_to_seven_digits_only_is_not_isochronous():
+    """Small swings in a parabola differ by about a part in a million, well above what each time is checked to."""
+    bowl = dict(parameter="u", curve={"x": "u", "y": "u**2/2"}, potential="y", end="0")
+    r = run(action="isochrony", starts=["0.002", "0.001"], **bowl)
+    assert r.verdict == "not_isochronous" and 1e-7 < r.spread_relative < 1e-5

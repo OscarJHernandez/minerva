@@ -90,6 +90,7 @@ from ..ode_log import log_ode
 from ..search_log import log_search_events
 from ..variation_log import log_variation
 from ..vector_log import log_vector
+from .arguments import ARGUMENT_REFUSED
 from .choice import numbers_in
 from .constants import KnownConstant, Refusal, expand_constants
 from .events import Card, Evidence
@@ -117,6 +118,7 @@ from .stated_bounds import unstated
 from .toolsets import GROUPS, requested_groups
 from .tracing import category_for
 from .unit_statements import assumed_quantities
+from .variation_paths import VariationPathArg, path_payload, path_provenance, provenance_label
 
 MAX_INPUT = 2000
 
@@ -779,15 +781,18 @@ class PointwiseConstraintArg(BaseModel):
 class VariationArgs(BaseModel):
     """Arguments of `variation`. The whole functional is sent every time: nothing is remembered."""
 
-    action: Literal["analyze", "first", "second", "first_integrals"] = Field(
+    action: Literal["analyze", "first", "second", "first_integrals", "evaluate"] = Field(
         default="first",
         description="analyze: structure (orders, regularity, boundary slots, next steps); first: the "
         "first variation with every integration by parts, the Euler-Lagrange equations of any order, the "
         "complete boundary form and the natural boundary conditions; second: the second variation as a "
         "quadratic form; first_integrals: quantities constant along every solution of the Euler-Lagrange "
         "equations (the Beltrami/energy integral when the integrand has no explicit dependence on the "
-        "variable, and momenta of cyclic functions), each checked along random paths. Numerical actions (evaluating the action, verifying by finite differences, "
-        "finding stationary paths) are run by the USER from the card: you cannot run them.",
+        "variable, and momenta of cyclic functions), each checked along random paths; with `paths`, first and "
+        "first_integrals also say whether the USER's own path is stationary; evaluate: the number S along the path(s) the USER gives in `paths` "
+        "(corners, pieces and integrable singular ends are handled; several paths are listed side by side), with "
+        "their bounds and `values`. Verifying by finite differences and finding stationary paths are run by "
+        "the USER from the card: you cannot run them.",
     )
     integrand: str = Field(
         max_length=MAX_INPUT,
@@ -856,10 +861,21 @@ class VariationArgs(BaseModel):
         default_factory=dict,
         description='Properties of symbols (e.g. {"alpha": ["positive"]}). Do not add any the user did not state.',
     )
+    paths: list[VariationPathArg] = Field(
+        default_factory=list,
+        max_length=6,
+        description="evaluate, first, first_integrals: the path or paths the USER gave, one entry each. Ask if evaluate has none.",
+    )
+    values: dict[str, str | int | float] = Field(
+        default_factory=dict,
+        max_length=32,
+        description="With `paths`: the USER's numbers for the parameters of the integrand, bounds and paths, "
+        'e.g. {"m": 1, "A": "1/2"}. A missing one is refused by name: ask, never fill it in.',
+    )
 
 
 def variation_input(args: VariationArgs, ctx: ToolContext) -> VariationInput:
-    payload: dict[str, Any] = {**args.model_dump(), "format": "latex"}
+    payload: dict[str, Any] = {**args.model_dump(), **path_payload(args), "format": "latex"}
     numeric = dict(ctx.numeric)
     if "action" in numeric:
         payload["action"] = numeric.pop("action")
@@ -2829,6 +2845,9 @@ def _variation_known(report: Any) -> list[str]:
     return [k for k in known if k]
 
 
+_LABEL_STARTS = ("Assumed by the assistant", "Chosen by the assistant")  # said to the model apart
+
+
 def _variation_lines(report: Any) -> list[str]:
     lines: list[str] = []
     a = report.analysis
@@ -2863,6 +2882,8 @@ def _variation_lines(report: Any) -> list[str]:
             )
         lines.extend(f"  note: {n}" for n in f.notes)
         lines.append(f"  check: {f.checks.statement}")
+    if report.action in ("first", "first_integrals"):
+        lines.extend(f"- note: {n}" for n in report.notes if not n.startswith(_LABEL_STARTS))
     c = getattr(report, "constraints", None)
     if c is not None:
         lines.append(
@@ -2876,7 +2897,7 @@ def _variation_lines(report: Any) -> list[str]:
         )
     fi = getattr(report, "first_integrals", None)
     if fi is not None:
-        if not fi:
+        if not fi and not any("identically zero" in n for n in report.notes):
             lines.append(
                 "- first integrals: none of the two kinds searched (the energy/Beltrami integral of an integrand "
                 "without explicit dependence on the variable, the momentum of a function absent from the "
@@ -2910,6 +2931,7 @@ def _variation_lines(report: Any) -> list[str]:
                 for c in t.conditions
                 if not c.met
             )
+        lines.extend(f"  note: {n}" for n in e.notes)
         if e.ordering:
             lines.append("- order of these paths by action value: " + " < ".join(e.ordering))
         lines.append(f"- {e.statement}")
@@ -2930,11 +2952,22 @@ def _variation_lines(report: Any) -> list[str]:
     return lines
 
 
+_FORMAT_ADVICE = re.compile(
+    r",? or use format [`']?text\b[`']?(?: for names such as \w+| ?\((?:[^()]|\([^()]*\))*\))?"
+)
+
+
 def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
     request = variation_input(args, ctx)
     report = ctx.engine.variation(request)
     log_variation(report)  # the action, the status and counters only
+    # The engine's advice to change the format is for its other callers: this tool reads LaTeX and has no such field.
+    report.message = _FORMAT_ADVICE.sub("", report.message)
     shown = {k: v for k, v in args.model_dump().items()}
+    who, mine = path_provenance(args, ctx)
+    label = provenance_label(who, mine)
+    if label:
+        report.notes.insert(0, label)
     features = ["variation", *(["variation:second"] if report.second is not None else [])]
     methods = (
         ctx.kb.search(SearchQuery(features=features, chapter="physics.mechanics", limit=6))
@@ -2947,6 +2980,8 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
         "request": shown,
         "methods": method_data,
     }
+    if label:
+        data |= {"values_chosen_by": who, "assistant_values": mine}
     if report.analysis is not None:
         data["functional_latex"] = report.analysis.functional_latex
     card = Card(
@@ -2960,8 +2995,13 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
     if report.input_latex:
         head += f"input_as_read=${report.input_latex}$; "
     lines = [head + report.message]
+    note = _provenance_note(who, mine)
+    if note:
+        lines.append(note)
     if report.status.value in ("ok", "unchanged"):
         lines.extend(_variation_lines(report))
+    elif args.action == "evaluate":
+        lines.append("no action value was established: do not give one yourself")
     if report.analysis is not None:
         steps = ", ".join(
             s.id + (f" (needs {', '.join(s.needs)})" if s.needs else "")
@@ -2969,9 +3009,9 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
         )
         lines.append(f"- suggested next steps: {steps}")
         lines.append(
-            "numerical steps (evaluate the action, verify by finite differences, find stationary paths) "
-            "need numbers only the USER can choose: the interval, endpoint conditions, parameter values, "
-            "trial paths. Never choose them; ask, or tell the user the card has a form for them."
+            "numerical steps need numbers only the USER can choose: the interval, endpoint conditions, "
+            "parameter values, trial paths. Never choose them; ask. `evaluate` is yours to call with the "
+            "user's path; for the finite-difference check and stationary paths the card has a form."
         )
     known = _variation_known(report)
     if method_data:
@@ -4821,6 +4861,20 @@ def run_isolate(args: IsolateArgs, ctx: ToolContext) -> ToolOutput:
     return ToolOutput(card, "\n".join([head, result.message, *lines]), known, result.status.value)
 
 
+def _without_titles(schema: Any, names: bool = False) -> Any:
+    """A JSON schema without Pydantic's generated `title`s, which repeat the field names and take window that the
+    conversation needs. `names`: the keys of this object are field names, where `title` would be one."""
+    if isinstance(schema, list):
+        return [_without_titles(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    return {
+        key: _without_titles(value, not names and key in ("properties", "$defs"))
+        for key, value in schema.items()
+        if names or key != "title"
+    }
+
+
 @dataclass(frozen=True)
 class Tool:
     name: str
@@ -4829,8 +4883,7 @@ class Tool:
     run: Callable[[Any, ToolContext], ToolOutput]
 
     def schema(self) -> dict[str, Any]:
-        params = self.args_model.model_json_schema()
-        params.pop("title", None)
+        params = _without_titles(self.args_model.model_json_schema())
         return {
             "type": "function",
             "function": {"name": self.name, "description": self.description, "parameters": params},
@@ -5016,9 +5069,10 @@ TOOLS: dict[str, Tool] = {
             "action=second gives the second variation; action=analyze reports the structure and "
             "suggests next steps. Fixing a value does not fix its derivative: undeclared conditions "
             "are never assumed and their boundary terms are kept. Every result is shown only if finite "
-            "differences of the action itself agree (numerical evidence, not a proof). Numerical steps "
-            "(action values, finite-difference checks, stationary paths) need numbers that only the USER "
-            "can choose and are run from the card's form, not by you; never choose an interval, an "
+            "differences of the action itself agree (numerical evidence, not a proof). action=evaluate "
+            "gives the value of the integral along explicit paths the USER plugs in (smooth, piecewise, "
+            "parametric, singular at an end; two quadratures must agree). Finite-difference checks and "
+            "stationary paths are run from the card's form, not by you; never choose an interval, an "
             "endpoint condition, a parameter value or a trial path. The functional is not remembered: "
             "resend it with every call.",
             VariationArgs,
@@ -5369,6 +5423,21 @@ def _unknown_key_note(model: type[BaseModel], arguments: dict[str, Any]) -> str:
     )
 
 
+def _ignored_line(model: type[BaseModel], arguments: dict[str, Any]) -> str | None:
+    """The keys of a valid call that the tool does not have (names only): validation drops them, so the result is
+    for the call without them, and the model must not speak as if they had counted."""
+    found: list[tuple[str, list[str], list[str]]] = []
+    _unknown_keys([model], arguments, "", found)
+    names = dict.fromkeys(k[:40] for _, extra, _ in found for k in extra)
+    if not names:
+        return None
+    shown = ", ".join(f"`{n}`" for n in list(names)[:8])
+    return (
+        f"ignored arguments: {shown} (this tool has no such argument; the result does not take "
+        f"{'it' if len(names) == 1 else 'them'} into account, so do not say it does)"
+    )
+
+
 def _focused_hint(model: type[BaseModel], field: str, value: Any) -> str | None:
     """For a tagged union whose tag the model got right: only that member's keys, not every member's."""
     if not isinstance(value, dict):
@@ -5546,7 +5615,10 @@ def _validation_message(
             hints.append(hint)
     more = len(problems) - len(shown)
     text = "; ".join(parts) + (f"; and {more} more" if more > 0 else "")
-    unknown = _unknown_key_note(model, arguments) if arguments else ""
+    refused = any(err["type"] == "value_error" and not err["loc"] for _, (err, _) in shown)
+    # a tool that refuses its own unknown arguments by name has said it: they are not "ignored"
+    named = refused and ARGUMENT_REFUSED in text
+    unknown = _unknown_key_note(model, arguments) if arguments and not named else ""
     advice = "".join(
         dict.fromkeys(
             _FIELD_HINTS.get((model.__name__, str(err["loc"][0])), "")
@@ -5834,6 +5906,8 @@ SCALAR_TOOLS = frozenset(
         "pde",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
+        # solves and substitutes commuting unknowns: a declared matrix would be read as a number
+        "solve_conditions",
     }
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
@@ -5858,11 +5932,13 @@ _FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ),
         (),
     ),
+    "perturbation_series": ((), ("proposed", "frequencies")),
     "stochastic_process": (
         ("drift_linear", "drift_offset", "drift", "diffusion", "initial_value"),
         ("sample_times", "source_weights"),
     ),
     "free_field_kernel": (("mass", "gauge_parameter"), ("momentum",)),
+    "solve_conditions": ((), ("side_conditions",)),
     "field_quantization": (
         ("kinetic", "mass_squared", "gradient_coefficient", "hbar"),
         ("momentum",),
@@ -5955,6 +6031,8 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "spin_multiplets": "spins and weights are read as exact half-integers from a closed grammar; no name in the call is a matrix",
+    "finite_probability": "probabilities are exact numbers and events are arithmetic on sampled outcome values; a declared matrix name has no value to take",
     "lie_algebra": "irreps are named by dimension, Dynkin labels or spin in the tool's own closed grammar; the engine refuses any other text, so a declared matrix or vector name is never treated as an irrep",
     "group_theory": "finite groups of order at most 720 given by name or permutation generators: the engine reads a closed list of notations and refuses any other symbol, so a declared matrix or vector name is refused, never treated as a group",
     "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
@@ -6006,6 +6084,11 @@ def _argument_texts(arguments: dict[str, Any]) -> list[tuple[str, str]]:
         value = arguments.get(field_name)
         if isinstance(value, list):
             texts.extend((field_name, item) for item in value if isinstance(item, str))
+    paths = arguments.get("paths")
+    for path in paths if isinstance(paths, list) else ():  # `check_trajectory`: q(t) and p(t)
+        for held in (path.get("q"), path.get("p")) if isinstance(path, dict) else ():
+            if isinstance(held, dict):
+                texts.extend(("paths", item) for item in held.values() if isinstance(item, str))
     return texts
 
 
@@ -6027,6 +6110,8 @@ MATRIX_ONLY_TOOLS = frozenset(
         "routh_reduce",
         "expand_motion",
         "perturbation_solve",
+        "perturbation_series",
+        "check_trajectory",
         "find_conserved_quantities",
         "search_invariants",
         "integrate_motion",
@@ -6209,6 +6294,8 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         output.for_model = "\n".join([output.for_model, *lines])
     if code and output.reason_code is None:
         output.reason_code = code
+    if (ignored := _ignored_line(tool.args_model, arguments)) is not None:
+        output.for_model = f"{output.for_model}\n{ignored}"
     if ctx.input_notes:
         line = transport_line(ctx.input_notes)
         if line is not None:
@@ -6627,6 +6714,39 @@ TOOLS["group_theory"] = Tool(
 )
 
 
+from minerva_engine.perturbation_series.models import PerturbationSeriesInput  # noqa: E402
+
+from .perturbation_series_tools import run_perturbation_series  # noqa: E402
+
+TOOLS["perturbation_series"] = Tool(
+    "perturbation_series",
+    "Perturbation theory for equations of motion, one order at a time: x(t) = x_0(t) + lambda x_1(t) + ... for one to "
+    "three unknowns, from the user's equations or a Lagrangian. action=equations: the equation of each order with the "
+    "lower orders as sources, unsolved; solve: every order solved in turn and assembled; check: the USER's own "
+    "x_0, x_1, ... tested order by order without giving the right term away. Names secular terms. "
+    "method=lindstedt expands the frequency too (one oscillator, van der Pol limit cycle) and shows the solvability "
+    "condition of each order. Checked numerically against the original equation, never proved.",
+    PerturbationSeriesInput,
+    run_perturbation_series,
+)
+
+
+from minerva_engine.trajectory import TrajectoryInput  # noqa: E402
+
+from .trajectory_tools import run_check_trajectory  # noqa: E402
+
+TOOLS["check_trajectory"] = Tool(
+    "check_trajectory",
+    "Test paths the USER proposes, q(t) (and p(t)), in a Lagrangian or a Hamiltonian: does each solve the equations of "
+    "motion (which one fails, and its remainder), is its energy constant, and between two times what is its action, "
+    "compared with the user's other paths. Pieces and corners are read. reference=true, only when the user asks, "
+    "compares with a true motion between the same ends found numerically. It never proposes a path. Checked "
+    "numerically against L or H itself.",
+    TrajectoryInput,
+    run_check_trajectory,
+)
+
+
 from minerva_engine.lie import LieAlgebraInput  # noqa: E402
 
 from .lie_tools import run_lie_algebra  # noqa: E402
@@ -6733,7 +6853,8 @@ TOOLS["curve_motion"] = Tool(
     "legs: quadrature and the integrated equation of motion); the times from several user-given starts to one "
     "end (`isochrony`: evidence on those starts, never a proof); and a ranking of up to four user-given "
     "candidate curves with shared endpoints (`compare`: never 'optimal'). The curve, potential, metric, "
-    "endpoints, starts and every number are the USER's: never invent, propose or complete one. The tool knows "
+    "endpoints, starts and every number are the USER's: never invent, propose or complete one. Curves with "
+    "corners or pieces (|u|, min, max, cases), cusps and a vertical start are handled. The tool knows "
     "no named curve. Word times as 'checked numerically'. Refuses (with a reason) a missing value, a start "
     "that is an equilibrium, an end the mass cannot reach from rest, a degenerate metric and candidates that "
     "do not share endpoints.",
@@ -6948,4 +7069,43 @@ TOOLS["random_variable_transform"] = Tool(
     "proved. Discrete or mixed laws and more than two variables are refused.",
     TransformInput,
     run_random_variable_transform,
+)
+
+
+from minerva_engine.finite_probability import FiniteProbabilityInput  # noqa: E402
+from minerva_engine.solve_conditions import SolveConditionsInput  # noqa: E402
+from minerva_engine.spin_multiplets import SpinMultipletsInput  # noqa: E402
+
+from .small_tools import (  # noqa: E402
+    run_finite_probability,
+    run_solve_conditions,
+    run_spin_multiplets,
+)
+
+TOOLS["spin_multiplets"] = Tool(
+    "spin_multiplets",
+    "Count the total-J multiplets n_J of distinguishable spins (a full tensor product). sites: each is a direct "
+    "sum of spins repeated `copies` times; or give the weight counts N(m). Exchange symmetry is not handled.",
+    SpinMultipletsInput,
+    run_spin_multiplets,
+)
+
+TOOLS["finite_probability"] = Tool(
+    "finite_probability",
+    "Exact finite probability on the user's numbers. bayes_table: hypotheses, priors and likelihoods (or success "
+    "probabilities with successes/trials or an S/F sequence), posterior and next-success predictive. "
+    "random_pairing: people paired at random, type_a of one type. matching: fixed points of a random "
+    "permutation. enumerate: independent draws (dice, coins, cards) with arithmetic conditions as event and "
+    "given. Never invent priors or whether draws are replaced.",
+    FiniteProbabilityInput,
+    run_finite_probability,
+)
+
+TOOLS["solve_conditions"] = Tool(
+    "solve_conditions",
+    "Solve several equations for up to 5 unknowns at once (linear or small polynomial systems, parameters "
+    "allowed), e.g. constants fixed by continuity and normalisation conditions. Solutions are substituted back; "
+    "the result says whether the list is complete. side_conditions filter (a > 0).",
+    SolveConditionsInput,
+    run_solve_conditions,
 )

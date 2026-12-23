@@ -89,3 +89,12 @@ def test_a_name_with_no_command_form_is_not_spelled_as_one(name: str) -> None:
         assert spell_as_command(name) == r"\epsilon"
     else:
         assert spell_as_command(name) is None
+
+
+def test_a_declared_variant_letter_is_the_name_the_parser_gives() -> None:
+    from minerva_engine import parse_latex
+    from minerva_engine.notation.names import clean_name
+
+    for name in (r"\varphi", r"\varphi_1", r"\varepsilon_{0}", r"\vartheta", r"\phi"):
+        assert {s.name for s in parse_latex(name).free_symbols} == {clean_name(name)}
+    assert clean_name("varphi") == "varphi"  # plain text: a name of its own

@@ -59,6 +59,7 @@ check-py: ## Ruff, mypy, handbook verification, agent files, pytest
 	uv run mypy packages/engine/src packages/knowledge/src services/api/src
 	uv run python -m minerva_knowledge verify
 	uv run python scripts/verification_report.py --check
+	uv run python scripts/progress_chart.py --check
 	uv run python scripts/check_agent_files.py
 	uv run pytest
 

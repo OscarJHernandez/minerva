@@ -226,6 +226,7 @@ def _meta(
         "categories": sorted({c.category for c in cases}),
         "repeats": args.repeat,
         "routing": args.routing,
+        "second_look": bool(args.second_look and args.think),
         "compute_timeout": args.compute_timeout,
         "seed": args.seed,
         "temperature": args.temperature,
@@ -412,6 +413,12 @@ def _parser() -> argparse.ArgumentParser:
         "--toolset",
         choices=("auto", "core", "all"),
         help="which tools are sent: auto (core + groups a conversation needs), core or all",
+    )
+    parser.add_argument(
+        "--second-look",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="with --think, let the model read its draft once more before it is shown, as the server does",
     )
     parser.add_argument(
         "--routing",
@@ -606,7 +613,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--base-url (or MINERVA_EVAL_BASE_URL) is required for Ollama models")
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
-    limits = AgentLimits(max_steps=6, max_seconds=args.case_timeout or args.timeout * 2)
+    limits = AgentLimits(
+        max_steps=6,
+        max_seconds=args.case_timeout or args.timeout * 2,
+        second_look=bool(args.second_look and args.think),
+    )
     ctx = _context(args.compute_timeout)
     try:
         retriever, retriever_info = build_retriever(

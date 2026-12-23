@@ -942,6 +942,21 @@ class ClaimChecker:
         if self.places is not None and self.places.location(sides) is not None:
             return ClaimCheck(status="unverified", kind="relation", detail=_PLACE_DETAIL)
         if _BIG_O.search(latex):
+            truncated = (
+                self.evidence.match_truncated(sides, self.assumptions, self.limits)
+                if self.evidence is not None
+                else None
+            )
+            if truncated is not None:
+                return ClaimCheck(
+                    status="supported",
+                    detail=truncated.detail,
+                    kind="relation",
+                    evidence_source=truncated.source or None,
+                    evidence_rule=truncated.rule,
+                    evidence_basis=truncated.basis,
+                    restrictions=list(truncated.restrictions),
+                )
             return ClaimCheck(status="unverified", kind="relation", detail=_BIG_O_DETAIL)
         if not distribution_notation(latex):
             indexed = self._indexed_claim(sides)
@@ -1268,6 +1283,13 @@ class ClaimChecker:
                 kind="relation",
                 given=given,
             )
+        if outcome == "fails" and self._within_rounding(parsed, used):
+            return ClaimCheck(
+                status="unverified",
+                detail="agrees within the rounding of " + "; ".join(given) + "; not tested further",
+                kind="relation",
+                given=given,
+            )
         if outcome == "fails" and _definition(parsed) is None:
             # `\\ln y = a - \\ln S` given `y = e^a/S`: only the branch of the logarithm differs for complex values. A
             # statement that is true for real or positive values is not a conflict (QA 2026-12-22, softmax).
@@ -1288,6 +1310,35 @@ class ClaimChecker:
                 given=given,
             )
         return unchecked
+
+    def _within_rounding(self, parsed: list[sp.Expr], used: list[sp.Symbol]) -> bool:
+        """Whether the sides meet for a value of one symbol that is written as the decimal the conversation gave it
+        (`a = 1.696676` for the root of `a \\cosh(1/a) = 2`): a decimal with at least four significant digits is
+        read as a rounding, so a gap that half a unit of its last digit closes is not a disagreement."""
+        if len(parsed) != 2:
+            return False
+        gap = parsed[0] - parsed[1]
+        for symbol in used:
+            half = _half_unit_of(self.definitions[symbol][1])
+            if half is None or symbol not in gap.free_symbols:
+                continue
+            value = self.definitions[symbol][0]
+            ends = [
+                self._substitute([gap.xreplace({symbol: value + step})])[0][0]
+                for step in (-half, sp.Integer(0), half)
+            ]
+            if any(e.free_symbols for e in ends):
+                continue
+            try:
+                low, middle, high = (sp.N(e, 30) for e in ends)
+            except Exception:  # undecided is not agreement  # noqa: S112
+                continue
+            if not all(v.is_Number and v.is_finite for v in (low, middle, high)):
+                continue
+            # one side of the written value reaches zero, along a function that is monotone across the three points
+            if low * high <= 0 and min(low, high) <= middle <= max(low, high):
+                return True
+        return False
 
     def _holds_when_relaxed(self, parsed: list[sp.Expr]) -> str | None:
         """`real` or `positive` if the sides agree once every symbol is that, as `_relaxed` does for an identity:
@@ -1335,6 +1386,18 @@ def _compare(parsed: list[sp.Expr]) -> tuple[str, str]:
 
 _APPROXIMATELY = re.compile(r"\\approx(?![A-Za-z])|≈")
 _BARE_DECIMAL = re.compile(r"\s*[-+]?\s*\d+\.(\d+)\s*")
+
+
+def _half_unit_of(definition: str) -> sp.Rational | None:
+    """Half a unit of the last digit of `symbol = decimal` with four or more significant digits, else None."""
+    sides = split_equation(definition)
+    if sides is None or len(sides) != 2:
+        return None
+    for side in sides:
+        m = _BARE_DECIMAL.fullmatch(side)
+        if m and len(re.sub(r"\D", "", side).lstrip("0")) >= 4:
+            return sp.Rational(1, 2 * 10 ** len(m.group(1)))
+    return None
 
 
 def _compare_written_decimals(parsed: list[sp.Expr], sides: list[str]) -> ClaimCheck | None:

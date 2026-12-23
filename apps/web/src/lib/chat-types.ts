@@ -1243,6 +1243,7 @@ export interface CurveMotionReport {
     | "not_isochronous"
     | "undecided"
     | "fastest_of_these_candidates"
+    | "equal_within_the_check"
     | null;
   spread_relative: number | null;
   symbolic_leg: "zero" | "not_decided" | "not_run" | null;
@@ -1255,6 +1256,11 @@ export interface CurveMotionReport {
   }[];
   reason: string | null;
   message: string;
+  /** How an input was read: a rounded end, a reversed candidate, a unit. */
+  notes?: string[];
+  /** What no message of the user states (a label, never a refusal). */
+  values_chosen_by?: ValuesChosenBy;
+  assistant_values?: string[];
   duration_ms: number;
 }
 

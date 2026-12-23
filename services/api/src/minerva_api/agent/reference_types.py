@@ -55,6 +55,12 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     ),
     ("time_derivative", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
     ("expand_motion", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
+    ("perturbation_series", "lagrangian"): (
+        "expression_only",
+        "refuses an equation, `L = ...` too",
+    ),
+    ("check_trajectory", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
+    ("check_trajectory", "hamiltonian"): ("expression_only", "refuses an equation, `H = ...` too"),
     ("perturbation_solve", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
     ("integrate_motion", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
     # The tensor text is read by `ast.parse(mode="eval")`, which has no assignment: any `=` is a syntax error.

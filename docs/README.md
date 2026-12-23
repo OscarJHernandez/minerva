@@ -18,7 +18,7 @@ The [capability catalog](capabilities.md) lists supported problems, which interf
 | --- | --- | --- |
 | Algebra and identities | [Step-by-step equations](equation-steps.md) | [Transformations](transformations-benchmark.md), [handbook retrieval](handbook-benchmark.md), [matrices](matrix-benchmark.md) |
 | Calculus | [Integration strategies](integration-strategies.md), [parameter integrals](creative-telescoping.md), [differential equations](ode.md) | [Integration](integration-strategies-benchmark.md), [creative telescoping](creative-telescoping-benchmark.md) |
-| Mechanics and geometry | [Conserved quantities](conserved-quantities.md), [effective potentials](effective-potential.md), [variational calculus](variational-calculus.md) | [Invariants](invariant-benchmark.md), [geometry](geometry-benchmark.md), [variations](variational-benchmark.md) |
+| Mechanics and geometry | [Conserved quantities](conserved-quantities.md), [effective potentials](effective-potential.md), [variational calculus](variational-calculus.md), [trying a path](trajectories.md) | [Invariants](invariant-benchmark.md), [geometry](geometry-benchmark.md), [variations](variational-benchmark.md) |
 | Statistics and thermodynamics | [Multivariate normal models](multivariate-normal.md), [statistical mechanics](statistical-mechanics.md) | [Statistical derivations](statistics-benchmark.md), [statistical mechanics](statmech-benchmark.md) |
 
 ## Understand the checks

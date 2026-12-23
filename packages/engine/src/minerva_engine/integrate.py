@@ -36,6 +36,7 @@ import sympy as sp
 from pydantic import BaseModel, Field
 
 from .build import Builder
+from .clock import REPEAT
 from .differentiate import (
     RESULT_NODE_FACTOR,
     TIDY_MAX_OPS,
@@ -924,7 +925,7 @@ def _share_of_budget(seconds: float) -> Iterator[None]:
         raise _DirectTimeout
 
     previous = signal.signal(signal.SIGALRM, interrupt)
-    signal.setitimer(signal.ITIMER_REAL, seconds)
+    signal.setitimer(signal.ITIMER_REAL, seconds, REPEAT)
     try:
         yield
     finally:

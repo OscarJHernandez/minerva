@@ -23,6 +23,7 @@ from .effective_potential import EffectivePotentialInput, EffectivePotentialRepo
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
+from .finite_probability import FiniteProbabilityInput
 from .formula_check import FormulaCheckInput
 from .four_vectors import FourVectorsInput
 from .galois import GaloisReport
@@ -83,6 +84,7 @@ from .ode.models import OdeNumericInput, OdeNumericReport
 from .operation_evidence import OperationEvidence
 from .pde.models import PdeInput, PdeResult
 from .perturbation import CompareRequest, PerturbationReport
+from .perturbation_series.models import PerturbationSeriesInput
 from .pi_groups import (
     ConstantCandidate,
     DimensionalReport,
@@ -100,7 +102,9 @@ from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
 from .series import SeriesResult
 from .solve import SolveReport
+from .solve_conditions import SolveConditionsInput
 from .spacetime import SpacetimeInput, SpacetimeReport
+from .spin_multiplets import SpinMultipletsInput
 from .statmech.models import StatMechInput, StatMechResult
 from .stats.lda import LdaInput, LdaResult
 from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
@@ -110,6 +114,7 @@ from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, S
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
 from .stats.transform import TransformInput
+from .trajectory.models import TrajectoryInput
 from .unit_conversion import ConvertUnitsInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
@@ -652,6 +657,14 @@ class Engine:
         report = FieldToolReport(**outcome.value)
         report.duration_ms = ms
         return report
+
+    def perturbation_series(self, request: PerturbationSeriesInput) -> FieldToolReport:
+        """The perturbation hierarchy of equations of motion: its equations, its solution, or a check of the user's terms."""
+        return self._field_report("perturbation_series", request)
+
+    def check_trajectory(self, request: TrajectoryInput) -> FieldToolReport:
+        """The user's paths put into a Lagrangian or a Hamiltonian: equations of motion, energy, action, comparison."""
+        return self._field_report("check_trajectory", request)
 
     def quantum_operators(self, request: QuantumOperatorsInput) -> FieldToolReport:
         """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, checked."""
@@ -1420,6 +1433,36 @@ class Engine:
     def lie_algebra(self, request: LieAlgebraInput) -> FieldToolReport:
         """Irreps of a simple Lie algebra and tensor-product decompositions, sandboxed."""
         outcome, ms = self._run("lie_algebra", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def spin_multiplets(self, request: SpinMultipletsInput) -> FieldToolReport:
+        """Total-J multiplets of distinguishable spins, sandboxed."""
+        outcome, ms = self._run("spin_multiplets", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def finite_probability(self, request: FiniteProbabilityInput) -> FieldToolReport:
+        """Exact finite probability (Bayes table, pairing, matching, enumeration), sandboxed."""
+        outcome, ms = self._run("finite_probability", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def solve_conditions(self, request: SolveConditionsInput) -> FieldToolReport:
+        """Simultaneous polynomial conditions, sandboxed."""
+        outcome, ms = self._run("solve_conditions", {"input": request.model_dump()})
         if outcome.outcome is not Outcome.OK or outcome.value is None:
             status, message = self._failure_status(outcome.outcome)
             return FieldToolReport(status=status, message=message, duration_ms=ms)

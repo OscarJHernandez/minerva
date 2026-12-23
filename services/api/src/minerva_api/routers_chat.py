@@ -1022,8 +1022,10 @@ def variation_directly(
     limiter: LimiterDep,
     settings: SettingsDep,
 ) -> MessageOut:
-    """Run a variation card with the user's numbers (the model is not involved and cannot do this)."""
-    arguments = body.model_dump(mode="json", include=set(VariationArgs.model_fields) - {"action"})
+    """Run a variation card with the user's numbers (the model is not involved)."""
+    arguments = body.model_dump(
+        mode="json", include=set(VariationArgs.model_fields) - set(NUMERIC_FIELDS)
+    )
     numeric = body.model_dump(mode="json", include=set(NUMERIC_FIELDS))
     return _run_tool_directly(
         "variation",
@@ -1171,8 +1173,8 @@ def _store_stopped(
     """Keep what had arrived when the client went away, so the conversation shows it as stopped.
 
     Without this the user's message would sit with no reply, or a reply they saw would be gone after a
-    reload. Nothing arrived: nothing is stored. The partial prose is not checked (the turn ended), so its
-    formulas carry no mark but also no claim of verification.
+    reload. Nothing arrived and no finished draft was held back: nothing is stored. The partial prose is not
+    checked (the turn ended), so its formulas carry no mark but also no claim of verification.
 
     The tool steps that had FINISHED (`TurnSnapshot`, A-006) are stored with it: their trace steps, joined to
     the cards that arrived by id, are all `turn_context` needs to give a later turn `@rN`, restrictions,
@@ -1180,6 +1182,9 @@ def _store_stopped(
     running. The cards are numbered like any card (a name, never a verification) and the conversation's
     counter moves on, so a number is not given out twice after a retry or an edit.
     """
+    if snapshot is not None and snapshot.draft is not None:
+        # A finished reply held back for its second look: the client never got it, but it is what there is.
+        order = [*order, snapshot.draft]
     if not order:
         return
     as_written = (
@@ -1467,6 +1472,9 @@ async def send_message(
         ),
         max_tool_calls=settings.agent_max_tool_calls,
         max_thinking_seconds=settings.agent_max_thinking_seconds,
+        second_look=(
+            settings.agent_second_look and bool(params.think) and provider_label == "ollama"
+        ),
     )
     trace_id = (
         uuid.uuid4().hex

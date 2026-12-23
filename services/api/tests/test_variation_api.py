@@ -140,13 +140,19 @@ def test_chat_turn_derives_the_variation_and_the_card_form_runs_numbers_without_
         assert arguments["numeric"]["action"] == "evaluate"
 
 
-def test_the_model_cannot_run_numerical_actions() -> None:
+def test_the_only_numerical_action_the_model_can_run_is_evaluate() -> None:
     from minerva_api.agent.tools import TOOLS, VariationArgs
 
     properties = VariationArgs.model_json_schema()["properties"]
-    for field in ("values", "definitions", "paths", "sweep", "perturbations", "with_second"):
+    for field in ("definitions", "sweep", "perturbations", "with_second"):
         assert field not in properties
-    assert properties["action"]["enum"] == ["analyze", "first", "second", "first_integrals"]
+    assert properties["action"]["enum"] == [
+        "analyze",
+        "first",
+        "second",
+        "first_integrals",
+        "evaluate",
+    ]
     assert "variation" in TOOLS
 
 
@@ -161,7 +167,7 @@ def test_a_smuggled_numeric_argument_is_ignored_by_the_tool() -> None:
     # `action` outside the model's allowed set is an invalid argument, not a numerical run
     refused = execute(
         "variation",
-        {"integrand": r"\frac12\dot{x}^2", "functions": ["x"], "action": "evaluate"},
+        {"integrand": r"\frac12\dot{x}^2", "functions": ["x"], "action": "solve"},
         ctx,
     )
     assert refused.status == "error" and refused.arguments_valid is False

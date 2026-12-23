@@ -3,12 +3,16 @@
 H = H0 + lambda V. The unperturbed problem is given in an eigenbasis of H0: a finite matrix (diagonal H0, any
 Hermitian V, at most 12 states), the harmonic oscillator number states (V a polynomial in x, p, a, a^dagger),
 or the infinite square well (V a polynomial in x). Candidates come from the textbook closed forms; they are shown
-only if numerical diagonalisation of the full Hamiltonian at small lambda agrees (the coefficients of the
-expansion of the exact eigenvalue, and a residual that falls like lambda^3). See ``docs/quantum.md``.
+only if the exact eigenpairs of H0 + lambda V at small lambda agree: double-precision diagonalisation for the first
+two orders and a high-precision solution at couplings near 1e-12 for every order (``finite_coupling.py``). With
+``claims`` the user's own coefficients are compared and the right ones are withheld. See ``docs/quantum.md``.
 
 Actions:
-    nondegenerate  Energy and normalized state through second or third order of a non-degenerate level.
-    degenerate     first-order splitting of a degenerate level (V diagonalised in the degenerate subspace).
+    nondegenerate  Energy and state of a non-degenerate level through order 1 to 4.
+    degenerate     Splitting of a degenerate level of a matrix through order 1 to 4, also when the degeneracy is
+                   lifted only at second or higher order (``degenerate.py``).
+    terms          One order laid out: the sum over intermediate states with numerators and signed denominators
+                   (``order_terms.py``).
     time_dependent first-order transition amplitude and probability for a user V(t), compared with the numerical
                    solution of the Schroedinger equation at weak coupling.
 Fermi's golden rule is not offered: no robust independent check was built for it (see the doc).
@@ -17,22 +21,33 @@ Fermi's golden rule is not offered: no robust independent check was built for it
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 
+import mpmath as mp
 import numpy as np
 import sympy as sp
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+)
 from scipy import sparse
 
-from ..errors import LimitError, MinervaMathError
+from ..errors import LimitError, MinervaMathError, ParseError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Limits, Status
-from ..notation.refusals import exception_diagnostic
+from ..notation.names import read_command_name
+from ..notation.refusals import exception_diagnostic, without_format_hint
 from ..report_numbers import small_error
 from ..textparse import parse_text
+from .claims import Reference, claim_order, compare
 from .common import (
     HBAR,
     Outcome,
@@ -40,17 +55,27 @@ from .common import (
     Refusal,
     degree,
     normal_order,
+    plain_letters,
     poly_equal,
     read_operator,
     refuse,
     scalar_symbols,
 )
 from .ladder import apply_ladder, x_p_in_ladder
+from .oscillator2d import State, build, coordinates, is_two_dimensional, name_states, numbering
 
 Text = Annotated[str, Field(min_length=1, max_length=300)]
-Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,15}$")]
+
+
+def _bare_name(name: Any) -> Any:
+    """`ω` and `\\omega` name the scalar `omega`."""
+    return (read_command_name(name) or name) if isinstance(name, str) else name
+
+
+Name = Annotated[str, BeforeValidator(_bare_name), Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,15}$")]
 
 MAX_DIM = 12
+MAX_GENERATED = 24  # states of the two-dimensional oscillator, which the tool lists itself
 MAX_DEGENERATE = 4
 MAX_OSC_LEVEL = 30
 MAX_WELL_LEVEL = 30
@@ -87,7 +112,7 @@ class QuantumPerturbationInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    action: Literal["nondegenerate", "degenerate", "time_dependent"]
+    action: Literal["nondegenerate", "degenerate", "terms", "time_dependent"]
     basis: Literal["matrix", "oscillator", "square_well"]
     scalars: list[Name] = Field(
         default_factory=list,
@@ -102,9 +127,24 @@ class QuantumPerturbationInput(BaseModel):
         default=None,
         description="matrix: row number of the level (1 = first); oscillator: n = 0, 1, ...; square_well: n = 1, 2, ...",
     )
-    order: Literal[2, 3] | None = Field(
+    order: Literal[1, 2, 3, 4] | None = Field(
         default=None,
-        description="Nondegenerate only. Energy and normalized wavefunction through order 2 (default) or 3. Polynomial well wavefunctions and third-order energy use a 150-state projection.",
+        description="Highest order, 1 to 4 (default: 2 for nondegenerate, 1 for degenerate). For action terms: the one order to lay out.",
+    )
+    normalization: Literal["unit", "intermediate"] | None = Field(
+        default=None,
+        description="States: unit norm (default) or intermediate normalization <n|psi> = 1. The energies are the same.",
+    )
+    component: int | None = Field(
+        default=None,
+        description="action terms: lay out the state coefficient of this basis level instead of the energy.",
+    )
+    claims: dict[Annotated[str, Field(pattern=r"^(?:E[1-4]|c[1-4]_\d{1,4})$")], Text] | None = (
+        Field(
+            default=None,
+            max_length=12,
+            description="The USER's own coefficients to check: E2, E4, or c3_2 (order 3, basis level 2), plain text. For degenerate, E2 lists the branches separated by commas. The verdict never shows the right value.",
+        )
     )
     intermediate_levels: list[int] | None = Field(
         default=None,
@@ -125,7 +165,7 @@ class QuantumPerturbationInput(BaseModel):
     )
     potential: Text | None = Field(
         default=None,
-        description="oscillator: V as a polynomial in x, p, a, a^dagger; square_well: V(x), a polynomial in x",
+        description="oscillator: V as a polynomial in x, p, a, a^dagger, or in x and y for the 2D isotropic oscillator (level = n_x + n_y); square_well: V(x), a polynomial in x",
     )
     delta_position: Text | None = Field(
         default=None,
@@ -145,6 +185,24 @@ class QuantumPerturbationInput(BaseModel):
         default=None, description="time_dependent: the time T of the transition"
     )
 
+    @field_validator("values", mode="before")
+    @classmethod
+    def _one_spelling(cls, values: Any) -> Any:
+        if isinstance(values, dict) and len({_bare_name(k) for k in values}) < len(values):
+            raise ValueError("two keys are spellings of one scalar")
+        return values
+
+    @field_validator("claims", mode="before")
+    @classmethod
+    def _claim_names(cls, claims: Any) -> Any:
+        for name in claims if isinstance(claims, dict) else ():
+            order = re.match(r"^[Ec](\d+)", str(name))
+            if order is not None and not 1 <= int(order[1]) <= 4:
+                raise ValueError(
+                    "coefficients of orders 1 to 4 can be checked (E1 to E4, c1_m to c4_m); no other order is computed"
+                )
+        return claims
+
 
 # ---------------------------------------------------------------------------------------------- reading
 
@@ -161,9 +219,22 @@ def _need(args: QuantumPerturbationInput, *fields: str) -> None:
         )
 
 
+def implicit_coupling() -> Refusal:
+    return refuse(
+        "implicit_coupling",
+        "the coupling lambda is implicit (H = H0 + lambda V): send V alone, for example x^4 for lambda x^4, "
+        "or declare lambda in `scalars` if V has a parameter of that name",
+        Status.PARSE_ERROR,
+        symbols=["lambda"],
+    )
+
+
 class _Reader:
-    def __init__(self, names: list[str], extra_real: tuple[str, ...] = ()) -> None:
-        self.scalars = scalar_symbols(names)
+    def __init__(
+        self, names: list[str], extra_real: tuple[str, ...] = (), operators: bool = True
+    ) -> None:
+        # Without operators in the entries (a matrix) the user's own `a` is only a letter.
+        self.scalars = scalar_symbols(names, frozenset() if operators else frozenset({"a"}))
         self.assumptions: dict[str, list[str]] = {n: ["positive"] for n in names}
         self.assumptions["hbar"] = ["positive"]
         for r in extra_real:
@@ -172,14 +243,17 @@ class _Reader:
 
     def read(self, text: str) -> sp.Expr:
         try:
-            expr = parse_text(text, self.assumptions)
-        except MinervaMathError as exc:
+            expr = parse_text(plain_letters(text), self.assumptions)
+        except MinervaMathError as error:
+            exc = without_format_hint(error) if isinstance(error, ParseError) else error
             raise refuse(
                 "unreadable_entry",
                 f"an entry could not be read ({exc}); write plain text, with I for the imaginary unit",
                 Status.PARSE_ERROR,
             ) from None
         extra = {s.name for s in expr.free_symbols} - self.allowed
+        if "lambda" in extra:
+            raise implicit_coupling()
         if extra:
             raise refuse(
                 "undeclared_symbol",
@@ -195,6 +269,10 @@ def _number(expr: sp.Expr, what: str) -> sp.Expr:
             "value_not_numeric", f"the value of `{what}` must be a real number", Status.PARSE_ERROR
         )
     return expr
+
+
+def scalar_set(reader: _Reader) -> set[sp.Symbol]:
+    return {HBAR, *reader.scalars.values()}
 
 
 def _user_values(args: QuantumPerturbationInput, reader: _Reader) -> dict[sp.Symbol, sp.Expr]:
@@ -263,6 +341,13 @@ def _is_zero(expr: sp.Expr) -> bool:
     return bool(sp.simplify(sp.expand(expr)) == 0)
 
 
+def _mpnum(expr: sp.Expr, values: dict[sp.Symbol, sp.Expr]) -> Any:
+    """The value in high precision (the caller sets the working precision)."""
+    re, im = sp.N(sp.sympify(expr).subs(values), 150).as_real_imag()
+    real, imag = mp.mpf(str(re)), mp.mpf(str(im))
+    return mp.mpc(real, imag) if imag != 0 else real
+
+
 def _cnum(expr: sp.Expr, values: dict[sp.Symbol, sp.Expr]) -> complex:
     return complex(sp.N(sp.sympify(expr).subs(values), 30))
 
@@ -284,6 +369,13 @@ class Model:
     ]
     symbols: set[sp.Symbol] = field(default_factory=set)
     hermitian_pairs: Callable[[int], list[tuple[int, int]]] | None = None
+    # High-precision H0 and V on every state the level reaches through the given order (values, level, order).
+    precise: (
+        Callable[
+            [dict[sp.Symbol, sp.Expr], int, int], tuple[list[Any], list[list[Any]], dict[int, int]]
+        ]
+        | None
+    ) = None
 
 
 def _matrix_model(args: QuantumPerturbationInput, reader: _Reader, time_dependent: bool) -> Model:
@@ -291,8 +383,6 @@ def _matrix_model(args: QuantumPerturbationInput, reader: _Reader, time_dependen
     if not (args.h0 is not None and args.v is not None):
         raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
     d = len(args.h0)
-    if d > MAX_DIM:
-        raise refuse("too_many_states", f"at most {MAX_DIM} states", Status.RESOURCE_LIMIT)
     if any(len(r) != d for r in args.h0) or len(args.v) != d or any(len(r) != d for r in args.v):
         raise refuse(
             "shape", "H0 and V must be square matrices of the same size", Status.PARSE_ERROR
@@ -338,6 +428,15 @@ def _matrix_model(args: QuantumPerturbationInput, reader: _Reader, time_dependen
         )
         return e, vm, {k: k - 1 for k in range(1, d + 1)}
 
+    def precise(
+        vals: dict[sp.Symbol, sp.Expr], _n: int, _order: int
+    ) -> tuple[list[Any], list[list[Any]], dict[int, int]]:
+        return (
+            [_mpnum(x, vals).real for x in energies],
+            [[_mpnum(c, vals) for c in row] for row in v],
+            {k: k - 1 for k in range(1, d + 1)},
+        )
+
     return Model(
         "matrix",
         list(range(1, d + 1)),
@@ -346,6 +445,7 @@ def _matrix_model(args: QuantumPerturbationInput, reader: _Reader, time_dependen
         coupled,
         numeric,
         _free(*energies, *(e for row in v for e in row)) - {TSYM},
+        precise=precise,
     )
 
 
@@ -386,13 +486,17 @@ def _oscillator_model(args: QuantumPerturbationInput, reader: _Reader) -> Model:
         raise refuse(
             "oscillator_scale", "Mass and angular frequency must be positive.", Status.PARSE_ERROR
         )
+    if "lambda" not in reader.scalars and re.search(
+        r"(?<![A-Za-z])lambda(?![A-Za-z])", plain_letters(args.potential)
+    ):
+        raise implicit_coupling()
     reading = read_operator(args.potential, "boson", reader.scalars, xp=x_p_in_ladder(mass, omega))
     poly = reading.poly
     if not poly:
         raise refuse("zero_perturbation", "the perturbation is zero", Status.UNSUPPORTED)
     # A lowering operator annihilates the vacuum. Checking just that column
     # misses its nonzero adjoint, even when every energy correction vanishes.
-    if reading.indices - {1}:
+    if reading.indices - {"1"}:
         raise refuse("oscillator_mode", "The oscillator has only one mode.", Status.UNSUPPORTED)
     dagger = {"a:1": "ad:1", "ad:1": "a:1"}
     adjoint = {
@@ -428,6 +532,31 @@ def _oscillator_model(args: QuantumPerturbationInput, reader: _Reader) -> Model:
         e = w * (np.arange(size) + 0.5)
         return e, _fock_numeric(poly, size, vals), {k: k for k in range(size)}
 
+    def precise(
+        vals: dict[sp.Symbol, sp.Expr], n: int, order: int
+    ) -> tuple[list[Any], list[list[Any]], dict[int, int]]:
+        # The state of order r reaches n + r deg, so this finite matrix has the same coefficients through `order`.
+        size = n + order * deg + 1
+        w = _mpnum(HBAR * omega, vals).real
+        roots = [mp.sqrt(k) for k in range(size + deg + 1)]
+        words = [(word, _mpnum(coef, vals)) for word, coef in poly.items()]
+        rows = [[mp.mpf(0)] * size for _ in range(size)]
+        for column in range(size):
+            for word, coef in words:
+                level, amplitude = column, coef
+                for g in reversed(word):
+                    if g == "a:1":
+                        if level == 0:
+                            amplitude = None
+                            break
+                        amplitude, level = amplitude * roots[level], level - 1
+                    else:
+                        level += 1
+                        amplitude = amplitude * roots[level]
+                if amplitude is not None and level < size:
+                    rows[level][column] += amplitude
+        return [w * (k + mp.mpf(1) / 2) for k in range(size)], rows, {k: k for k in range(size)}
+
     return Model(
         "oscillator",
         None,
@@ -437,6 +566,7 @@ def _oscillator_model(args: QuantumPerturbationInput, reader: _Reader) -> Model:
         numeric,
         _free(mass, omega, *poly.values(), HBAR),
         lambda n: [(m, n) for m in coupled(n)],
+        precise,
     )
 
 
@@ -667,7 +797,8 @@ def check_degenerate(
     unit = (gap if gap > 0 else vnorm) / vnorm
     rank = _rank(e, pos)
     k = len(group)
-    scale_e = float(np.max(np.abs(e)))
+    # H0 = 0 (a bare degenerate multiplet) has no scale of its own: V sets it.
+    scale_e = max(float(np.max(np.abs(e))), unit * vnorm)
     h0 = np.diag(e).astype(complex)
 
     def branches(lam: float) -> np.ndarray:
@@ -680,6 +811,8 @@ def check_degenerate(
     tol = (
         1e-5 * np.maximum(np.abs(want), 1e-3 * float(np.max(np.abs(want)) + 1e-300))
         + 1e-12 * scale_e / h
+        # The extrapolation leaves about 8 h^3 E4: this leg finds gross errors, `degenerate.check` the small ones.
+        + 3e-5 * vnorm
     )
     ok1 = bool(np.all(np.abs(est - want) <= tol))
     big = unit * np.array([0.01, 0.02, 0.04])
@@ -692,6 +825,9 @@ def check_degenerate(
         slope is not None and slope >= 1.6
     )
     s = "all residuals at round-off" if slope is None else f"slope {slope:.2f}"
+    # Digits below the tolerance are extrapolation error and differ between machines: a passing check leaves them out.
+    places = max(0, int(-np.log10(np.max(tol)))) if ok1 and np.max(tol) > 0 else 8
+    est, want = np.round(est, places) + 0.0, np.round(want, places) + 0.0
     return [
         FieldToolCheck(
             name=(
@@ -743,12 +879,17 @@ def _check_level(args: QuantumPerturbationInput, model: Model, cap: int, lo: int
     if not (args.level is not None):
         raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
     n = args.level
+    if model.labels is not None and n not in model.labels:
+        raise refuse(
+            "level_range",
+            f"H0 has {len(model.labels)} rows: `level` is a row number from 1 to {len(model.labels)}",
+            Status.PARSE_ERROR,
+            field="level",
+        )
     if n < lo or n > cap:
         raise refuse(
             "level_range", f"the level must be between {lo} and {cap} here", Status.RESOURCE_LIMIT
         )
-    if model.labels is not None and n not in model.labels:
-        raise refuse("level_range", "the level is not one of the rows of H0", Status.PARSE_ERROR)
     return n
 
 
@@ -789,32 +930,58 @@ def _term_checks(
 
 
 Ket = dict[int, sp.Expr]
+ORDINALS = {1: "first", 2: "second", 3: "third", 4: "fourth"}
 
 
-def _higher_states(
-    model: Model, n: int, energies: list[sp.Expr], states: list[Ket], order: int, out: Outcome
-) -> None:
-    """Expand a unit vector with real positive overlap, retaining all reachable levels."""
-    for r in range(2, order + 1):
+def _fast(expr: sp.Expr, oscillator: bool) -> sp.Expr:
+    """A cheap normal form for the recursion. `_simp` is left to what is displayed."""
+    expr = sp.expand(expr)
+    if oscillator or expr.is_Rational:
+        return expr
+    if not expr.free_symbols:
+        return _simp(expr)
+    try:
+        return sp.cancel(sp.together(expr))
+    except (sp.PolynomialError, NotImplementedError):
+        return expr
+
+
+def level_series(
+    model: Model, n: int, order: int
+) -> tuple[list[sp.Expr], list[Ket], dict[int, list[tuple[int, sp.Expr]]], dict[int, sp.Expr]]:
+    """E^(0..order) and the unit-norm kets of orders 0..order (real positive overlap with |n>).
+
+    Also the two-step paths and the energy subtraction of each second-order coefficient.
+    """
+
+    def fast(expr: sp.Expr) -> sp.Expr:
+        return _fast(expr, model.kind == "oscillator")
+
+    energies = [model.energy(n)]
+    states: list[Ket] = [{n: sp.S.One}]
+    paths: dict[int, list[tuple[int, sp.Expr]]] = {}
+    subtractions: dict[int, sp.Expr] = {}
+    for r in range(1, order + 1):
         previous = states[-1]
-        targets = set().union(*(s.keys() for s in states))
-        for m in previous:
-            targets.update(model.coupled(m))
-        if r == 3:
-            # The projection on n includes the lower-order normalization correction.
-            energy = _simp(
-                sum((model.elem(n, m) * a for m, a in previous.items()), sp.S.Zero)
-                - energies[1] * previous.get(n, sp.S.Zero)
-            )
-            energies.append(energy)
-            out.rows.append(
-                _row(
-                    f"E_{{{n}}}^{{(3)}}",
-                    to_latex(energy),
-                    "Projection of (V - E^(1)) |n^(2)> onto n",
+        applied: Ket = {}
+        for m, a in previous.items():
+            for k in [m, *model.coupled(m)]:
+                element = model.elem(k, m)
+                if element != 0:
+                    term = element * a
+                    applied[k] = applied.get(k, sp.S.Zero) + term
+                    if r == 2 and k != n:
+                        paths.setdefault(k, []).append((m, term))
+        # Projection on n. The overlaps <n|u_s> are the lower-order normalization corrections.
+        energies.append(
+            fast(
+                applied.get(n, sp.S.Zero)
+                - sum(
+                    (energies[j] * states[r - j].get(n, sp.S.Zero) for j in range(1, r)), sp.S.Zero
                 )
             )
-        parallel = _simp(
+        )
+        parallel = fast(
             -sum(
                 (
                     sp.conjugate(a) * states[r - j].get(m, sp.S.Zero)
@@ -825,94 +992,208 @@ def _higher_states(
             )
             / 2
         )
-        state = {n: parallel} if parallel != 0 else {}
-        for k in sorted(targets - {n}):
+        state: Ket = {n: parallel} if parallel != 0 else {}
+        for k in sorted(set(applied).union(*(s.keys() for s in states)) - {n}):
             gap = energies[0] - model.energy(k)
-            terms = [
-                (m, model.elem(k, m) * a) for m, a in previous.items() if model.elem(k, m) != 0
-            ]
             subtraction = sum(
                 (energies[j] * states[r - j].get(k, sp.S.Zero) for j in range(1, r)), sp.S.Zero
             )
-            coef = _simp((sum((a for _, a in terms), sp.S.Zero) - subtraction) / gap)
+            if r == 2 and subtraction != 0:
+                subtractions[k] = fast(-subtraction / fast(gap))
+            coef = fast((applied.get(k, sp.S.Zero) - subtraction) / fast(gap))
             if coef != 0:
                 state[k] = coef
-            if r == 2 and (terms or subtraction != 0):
-                for m, term in terms:
-                    out.rows.append(
-                        _row(
-                            rf"c_{{{k}\leftarrow {m}\leftarrow {n}}}^{{(2)}}",
-                            to_latex(_simp(term / gap)),
-                            "V_km times first-order coefficient at m divided by the signed gap to k",
-                        )
+        states.append(state)
+    return energies, states, paths, subtractions
+
+
+def intermediate_kets(states: list[Ket], n: int, oscillator: bool) -> list[Ket]:
+    """The same state with <n|psi> = 1: the unit-norm series divided by its own component along |n>."""
+    out: list[Ket] = [{n: sp.S.One}]
+    for r in range(1, len(states)):
+        ket: Ket = {}
+        for k in set().union(*(s.keys() for s in states[: r + 1])) - {n}:
+            value = _fast(
+                states[r].get(k, sp.S.Zero)
+                - sum(
+                    (
+                        states[j].get(n, sp.S.Zero) * out[r - j].get(k, sp.S.Zero)
+                        for j in range(1, r)
+                    ),
+                    sp.S.Zero,
+                ),
+                oscillator,
+            )
+            if value != 0:
+                ket[k] = value
+        out.append(ket)
+    return out
+
+
+def _state_rows(
+    n: int,
+    states: list[Ket],
+    paths: dict[int, list[tuple[int, sp.Expr]]],
+    subtractions: dict[int, sp.Expr],
+    model: Model,
+    unit: bool,
+) -> list[FieldToolRow]:
+    rows: list[FieldToolRow] = []
+    for r in range(2, len(states)):
+        if r == 2:
+            for k in sorted(set(paths) | set(subtractions)):
+                gap = model.energy(n) - model.energy(k)
+                rows += [
+                    _row(
+                        rf"c_{{{k}\leftarrow {m}\leftarrow {n}}}^{{(2)}}",
+                        to_latex(_simp(term / gap)),
+                        "V_km times first-order coefficient at m divided by the signed gap to k",
                     )
-                if subtraction != 0:
-                    out.rows.append(
+                    for m, term in paths.get(k, [])
+                ]
+                if k in subtractions:
+                    rows.append(
                         _row(
                             rf"c_{{{k},E}}^{{(2)}}",
-                            to_latex(_simp(-subtraction / gap)),
+                            to_latex(_simp(subtractions[k])),
                             "energy subtraction at k",
                         )
                     )
-        states.append(state)
-        out.rows.extend(
-            [
+        shown = [(_simp(a), k) for k, a in sorted(states[r].items())]
+        if unit:
+            rows.append(
                 _row(
                     rf"c_{{{n}}}^{{({r})}}",
-                    to_latex(parallel),
+                    to_latex(_simp(states[r].get(n, sp.S.Zero))),
                     "component along the reference ket fixed by unit normalization",
-                ),
-                _row(
-                    rf"\left|{n}^{{({r})}}\right\rangle",
-                    _state_latex([(a, k) for k, a in sorted(state.items())]),
-                    f"order {r} wavefunction coefficient in the unperturbed eigenbasis",
-                ),
-            ]
+                )
+            )
+        rows.append(
+            _row(
+                rf"\left|{n}^{{({r})}}\right\rangle",
+                _state_latex([(a, k) for a, k in shown if a != 0]),
+                f"order {r} wavefunction coefficient in the unperturbed eigenbasis",
+            )
         )
+    return rows
+
+
+def precise_checks(
+    model: Model,
+    n: int,
+    energies: list[sp.Expr],
+    states: list[Ket],
+    vals: dict[sp.Symbol, sp.Expr],
+    scales: tuple[float, float],
+    tag: str,
+) -> list[FieldToolCheck]:
+    """Every coefficient through the requested order against the exact eigenpair at couplings near 1e-12."""
+    from .finite_coupling import DIGITS, close, rayleigh_agrees, solve_levels
+
+    order = len(energies) - 1
+    gap, vnorm = scales
+    name = f"{tag}: exact eigenpair at {order + 2} couplings of relative size 1e-12, solved to 130 digits"
+    if model.precise is None or gap <= 0 or vnorm <= 0:
+        return [FieldToolCheck(name=name, passed=False)]
+    with mp.workdps(DIGITS):
+        e, v, index = model.precise(vals, n, order)
+        exact = solve_levels(e, v, index[n], order, gap, vnorm)
+        if exact is None:
+            return [FieldToolCheck(name=name, passed=False)]
+        wanted_e = [_mpnum(x, vals) for x in energies]
+        wanted = [[mp.mpf(0)] * len(e) for _ in states]
+        for r, state in enumerate(states):
+            for k, a in state.items():
+                wanted[r][index[k]] = _mpnum(a, vals)
+        ratio = mp.mpf(vnorm) / gap
+        ok_energy = all(
+            close(exact.energies[r - 1], wanted_e[r], gap * ratio**r) for r in range(1, order + 1)
+        )
+        ok_state = all(
+            close(a, b, ratio**r)
+            for r in range(1, order + 1)
+            for a, b in zip(exact.state[r - 1], wanted[r], strict=True)
+        )
+        checks = [
+            FieldToolCheck(
+                name=f"{name}: energy coefficients of orders 1 to {order}", passed=ok_energy
+            ),
+            FieldToolCheck(
+                name=f"{name}: every normalized state coefficient of orders 1 to {order}, zeros included",
+                passed=ok_state,
+            ),
+        ]
+        if order >= 3:
+            half = (order - 1) // 2
+            checks.append(
+                FieldToolCheck(
+                    name=f"{tag}: 2n+1 theorem, the Rayleigh quotient of the state through order {half} gives the energy through order {2 * half + 1}",
+                    passed=rayleigh_agrees(
+                        e, v, index[n], [mp.re(x) for x in wanted_e], wanted[: half + 1], gap, vnorm
+                    ),
+                )
+            )
+        return checks
+
+
+STATE_DIGITS = 60
+STATE_TOLERANCE = 1e-30
 
 
 def _state_checks(
     energies: list[sp.Expr],
     states: list[Ket],
-    e: np.ndarray,
-    vm: np.ndarray,
+    e: Any,
+    v: Any,
     index: dict[int, int],
     pos: int,
     vals: dict[sp.Symbol, sp.Expr],
     tag: str,
 ) -> list[FieldToolCheck]:
-    """Independently multiply the numerical H and vector series, including zero components."""
-    vectors = []
-    for state in states:
-        u = np.zeros(len(e), dtype=complex)
-        for k, a in state.items():
-            u[index[k]] = _cnum(a, vals)
-        vectors.append(u)
+    """Independently multiply the numerical H and vector series, including zero components.
+
+    Each component of the residual is measured against the sum of the absolute values of the products that cancel
+    in it, at 60 digits: a component that is exactly zero by cancellation has no size of its own to compare with.
+    """
+    size = range(len(e))
     checks = []
-    for r in range(1, len(states)):
-        pieces = [(e - e[pos]) * vectors[r], vm @ vectors[r - 1]]
-        pieces.extend(-_cnum(energies[j], vals) * vectors[r - j] for j in range(1, r + 1))
-        scale = sum(np.abs(p) for p in pieces)
-        residual = np.sum(pieces, axis=0)
-        overlaps = [np.vdot(vectors[j], vectors[r - j]) for j in range(r + 1)]
-        checks.append(
-            FieldToolCheck(
-                name=f"{tag}: order {r} Schroedinger equation, unit norm and real overlap",
-                passed=bool(
-                    np.all(np.isfinite(scale))
-                    and np.all(np.abs(residual) <= 1e-9 * np.maximum(scale, 1e-25))
-                    and np.isfinite(overlaps).all()
-                    and float(np.abs(np.sum(overlaps)))
-                    <= 1e-9 * max(float(np.sum(np.abs(overlaps))), 1e-25)
-                    and abs(vectors[r][pos].imag) <= 1e-10 * max(abs(vectors[r][pos]), 1e-25)
-                ),
+    with mp.workdps(STATE_DIGITS):
+        vectors = [{index[k]: _mpnum(a, vals) for k, a in state.items()} for state in states]
+        numbers = [_mpnum(x, vals) for x in energies]
+        for r in range(1, len(states)):
+            now, before = vectors[r], vectors[r - 1]
+            passed = True
+            for i in size:
+                pieces = [(e[i] - e[pos]) * now.get(i, 0)]
+                pieces += [v[i][j] * a for j, a in before.items()]
+                pieces += [-numbers[j] * vectors[r - j].get(i, 0) for j in range(1, r + 1)]
+                passed = passed and _cancels(pieces)
+            overlaps = [
+                mp.conj(a) * vectors[r - j].get(k, 0)
+                for j in range(r + 1)
+                for k, a in vectors[j].items()
+            ]
+            norm = mp.fsum(abs(x) for x in overlaps)
+            imaginary = abs(mp.im(now.get(pos, 0)))
+            checks.append(
+                FieldToolCheck(
+                    name=f"{tag}: order {r} Schroedinger equation, unit norm and real overlap",
+                    passed=bool(
+                        passed and _cancels(overlaps) and imaginary <= STATE_TOLERANCE * norm
+                    ),
+                )
             )
-        )
     return checks
 
 
+def _cancels(terms: list[Any]) -> bool:
+    """The terms sum to zero, up to round-off of the terms themselves."""
+    size = mp.fsum(abs(x) for x in terms)
+    return bool(mp.isfinite(size) and abs(mp.fsum(terms)) <= STATE_TOLERANCE * size)
+
+
 def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
-    reader = _Reader(args.scalars)
+    reader = _Reader(args.scalars, operators=args.basis != "matrix")
     user = _user_values(args, reader)
     out = Outcome()
     if args.basis == "square_well":
@@ -950,44 +1231,61 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
         for m, k in model.hermitian_pairs(n):
             if not _is_zero(model.elem(m, k) - sp.conjugate(model.elem(k, m))):
                 raise refuse("not_hermitian", "V must be Hermitian", Status.PARSE_ERROR)
-    e1 = _simp(model.elem(n, n))
+    order = args.order or 2
+    oscillator = args.basis == "oscillator"
+    raw, states, paths, subtractions = level_series(model, n, order)
+    energies = [_simp(x) for x in raw]
+    e0, e1 = energies[0], energies[1]
     amps = {m: _simp(model.elem(m, n)) for m in others}
-    e2 = _simp(
-        sum(
-            (_simp(a * sp.conjugate(a)) / (e0 - model.energy(m)) for m, a in amps.items()),
-            sp.S.Zero,
-        )
-    )
-    state1 = [(_simp(a / (e0 - model.energy(m))), m) for m, a in amps.items()]
+    unit = args.normalization != "intermediate"
+    shown = states if unit else intermediate_kets(states, n, oscillator)
+    state1 = [(_simp(a), m) for m, a in shown[1].items()]
     bk, bw = _bk(args)
     out.rows += [
-        _row(f"E_{{{n}}}^{{(0)}}", to_latex(_simp(e0)), "the unperturbed energy"),
+        _row(f"E_{{{n}}}^{{(0)}}", to_latex(e0), "the unperturbed energy"),
         _row(
             f"E_{{{n}}}^{{(1)}}",
             to_latex(e1),
             f"coefficient of {bw}: <n|V|n>",
         ),
+    ]
+    if order >= 2:
+        out.rows.append(
+            _row(
+                f"E_{{{n}}}^{{(2)}}",
+                to_latex(energies[2]),
+                f"coefficient of {bw}^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)"
+                + (" (the sum is zero)" if energies[2] == 0 else ""),
+            )
+        )
+    out.rows += [
         _row(
-            f"E_{{{n}}}^{{(2)}}",
-            to_latex(e2),
-            f"coefficient of {bw}^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)"
-            + (" (the sum is zero)" if e2 == 0 else ""),
-        ),
+            f"E_{{{n}}}^{{({r})}}",
+            to_latex(energies[r]),
+            f"coefficient of {bw}^{r} (action terms with order={r} lays out the sum)",
+        )
+        for r in range(3, order + 1)
+    ]
+    out.rows += [
         _row(
             f"E_{{{n}}}",
-            to_latex(_simp(e0))
-            + f" + {bk}\\left("
-            + to_latex(e1)
-            + "\\right)"
-            + f" + {bk}^{{2}}\\left("
-            + to_latex(e2)
-            + f"\\right) + O({bk}^{{3}})",
-            "through second order",
+            to_latex(e0)
+            + "".join(
+                f" + {bk}{f'^{{{r}}}' if r > 1 else ''}\\left({to_latex(energies[r])}\\right)"
+                for r in range(1, order + 1)
+            )
+            + f" + O({bk}^{{{order + 1}}})",
+            f"through {ORDINALS[order]} order",
         ),
         _row(
             f"\\left|{n}^{{(1)}}\\right\\rangle",
             _state_latex(state1),
-            f"coefficient of {bw}, with <n|n^(1)> = 0 (unit norm, real positive reference overlap)",
+            f"coefficient of {bw}, with <n|n^(1)> = 0 "
+            + (
+                "(unit norm, real positive reference overlap)"
+                if unit
+                else "(intermediate normalization, <n|psi> = 1)"
+            ),
         ),
     ]
     # Keep the existing summary rows stable and append the individual contributions.
@@ -999,6 +1297,7 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
             _simp(a * sp.conjugate(a) / (e0 - model.energy(m))),
         )
         for m, a in amps.items()
+        if order >= 2
     }
     for m, (a, gap_expr, term) in terms.items():
         out.rows.extend(
@@ -1016,9 +1315,7 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
                 ),
             ]
         )
-    energies = [e0, e1, e2]
-    states: list[Ket] = [{n: sp.S.One}, {m: a for a, m in state1 if a != 0}]
-    _higher_states(model, n, energies, states, args.order or 2, out)
+    out.rows += _state_rows(n, shown, paths, subtractions, model, unit)
     symbols = model.symbols | _free(*energies)
     sets = _sample_sets(symbols, user) if symbols else [{}]
     attempts = 0
@@ -1034,19 +1331,20 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
             out.checks.clear()
             done = 0
             continue
-        coeffs = (
-            float(sp.N(e0.subs(vals), 30)),
-            float(sp.re(sp.N(e1.subs(vals), 30))),
-            float(sp.re(sp.N(e2.subs(vals), 30))),
-        )
         trunc = f" in a truncated basis of {len(e)} states" if args.basis == "oscillator" else ""
         tag = (
             f"at the sample point {_point_text(vals)}" + trunc
             if vals and not user
             else "at the stated values" + trunc
         )
-        out.checks += check_nondegenerate(e, vm, pos, coeffs, tag)
-        out.checks += _state_checks(energies, states, e, vm, index, pos, vals, tag)
+        if order >= 2:
+            low = [float(sp.re(sp.N(x.subs(vals), 30))) for x in energies[:3]]
+            out.checks += check_nondegenerate(e, vm, pos, (low[0], low[1], low[2]), tag)
+        if model.precise is not None:  # `precise_checks` fails a model without one
+            with mp.workdps(STATE_DIGITS):
+                fine_e, fine_v, fine = model.precise(vals, n, order)
+            out.checks += _state_checks(energies, states, fine_e, fine_v, fine, fine[n], vals, tag)
+        out.checks += precise_checks(model, n, energies, states, vals, _scales(e, vm, pos), tag)
         out.checks += _term_checks(terms, e, vm, index, pos, vals, tag)
         done += 1
     if done < len(sets):
@@ -1056,7 +1354,25 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
                 passed=False,
             )
         )
+    kets = {True: states, False: intermediate_kets(states, n, oscillator)}
+    out.detail = {"model": model, "energies": energies, "states": shown, "sets": sets}
+
+    def state(r: int, level: int, unit_norm: bool) -> Any:
+        if model.labels is not None and level not in model.labels:
+            raise refuse(
+                "claim_level",
+                "a claimed state coefficient names a level that is not a row of H0",
+                Status.PARSE_ERROR,
+            )
+        return kets[unit_norm][r].get(level, sp.S.Zero)
+
+    out.reference = Reference(n, {r: [energies[r]] for r in range(1, order + 1)}, state, sets, user)
     out.conditions += _common_conditions(args)
+    out.conditions.append(
+        "States have unit norm and a real positive overlap with the unperturbed state."
+        if unit
+        else "States use intermediate normalization: the component along the unperturbed state is exactly 1 and the norm is not 1."
+    )
     out.conditions.append(
         "The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes."
     )
@@ -1072,7 +1388,7 @@ def _point_text(vals: dict[sp.Symbol, sp.Expr]) -> str:
 def _common_conditions(args: QuantumPerturbationInput) -> list[str]:
     return [
         f"H = H0 + {_bk(args)[1]} V with H0 diagonal in the stated basis, where {_bk(args)[1]} is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.",
-        "The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.",
+        "The check is numerical (the exact eigenproblem at small couplings), never a proof.",
     ]
 
 
@@ -1135,6 +1451,9 @@ def _nondegenerate_well(
             selected,
             _bk(args)[1],
             _bk(args)[0],
+            args.normalization != "intermediate",
+            _sample_sets(scalar_set(reader), user),
+            user,
         )
     model, coeffs, mass, length = _well_model(args, reader)
     symbols = model.symbols
@@ -1172,6 +1491,17 @@ def _nondegenerate_well(
     trend_ok = d3 <= d2 + 1e-14 * abs(e2) and d2 <= d1 + 1e-14 * abs(e2)
     tail = d3
     out = Outcome()
+    order = args.order or 2
+    unit = args.normalization != "intermediate"
+    bk, bw = _bk(args)
+    e_arr, vm, index = model.numeric(vals, n)
+    from .well_states import project, projected_states
+
+    basis_levels = np.arange(1, len(e_arr) + 1)
+    recurrence_v = np.column_stack(
+        [_well_column_numeric(cs, int(k), basis_levels, big_l) for k in basis_levels]
+    )
+    projection = project(e_arr, recurrence_v, index[n], order)
     if HBAR not in user:
         out.conditions.append("The numerical square-well estimates use units with hbar = 1.")
     e0n = float(sp.N(e0.subs(vals), 30))
@@ -1181,19 +1511,31 @@ def _nondegenerate_well(
         _row(
             f"E_{{{n}}}^{{(1)}}",
             to_latex(e1),
-            f"coefficient of {_bk(args)[1]}: <n|V|n>, an exact integral",
-        ),
-        _row(
-            f"E_{{{n}}}^{{(2)}}",
-            to_latex(sp.Float(e2, 12)),
-            f"coefficient of {_bk(args)[1]}^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = {WELL_SUM_TERMS}; the last doubling of the number of terms changed it by {small_error(tail)}",
-        ),
-        _row(
-            f"E_{{{n}}}",
-            f"{to_latex(sp.Float(e0n, 12))} + {_bk(args)[0]}\\left({to_latex(sp.Float(e1n, 12))}\\right) + {_bk(args)[0]}^{{2}}\\left({to_latex(sp.Float(e2, 12))}\\right) + O({_bk(args)[0]}^{{3}})",
-            "through second order, at the stated values",
+            f"coefficient of {bw}: <n|V|n>, an exact integral",
         ),
     ]
+    if order >= 2:
+        out.rows.append(
+            _row(
+                f"E_{{{n}}}^{{(2)}}",
+                to_latex(sp.Float(e2, 12)),
+                f"coefficient of {bw}^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = {WELL_SUM_TERMS}; the last doubling of the number of terms changed it by {small_error(tail)}",
+            )
+        )
+    shifts = [e0n, e1n, e2, *projection.energies[3:]][: order + 1]
+    out.rows.append(
+        _row(
+            f"E_{{{n}}}",
+            to_latex(sp.Float(e0n, 12))
+            + "".join(
+                f" + {bk}{f'^{{{r}}}' if r > 1 else ''}\\left({to_latex(sp.Float(x, 12)) if x else '0'}\\right)"
+                for r, x in enumerate(shifts)
+                if r
+            )
+            + f" + O({bk}^{{{order + 1}}})",
+            f"through {ORDINALS[order]} order, at the stated values",
+        )
+    )
     # The displayed examples are individual terms, separate from the truncated
     # sum above. Oscillatory quadrature independently checks the exact integral.
     from scipy.integrate import quad
@@ -1210,7 +1552,7 @@ def _nondegenerate_well(
         )[0]
         return float((difference - sum_frequency) / big_l)
 
-    for m in selected:
+    for m in selected if order >= 2 else []:
         exact_element = _simp(model.elem(m, n))
         gap_expr = _simp(e0 - model.energy(m))
         term_expr = _simp(exact_element * sp.conjugate(exact_element) / gap_expr)
@@ -1250,23 +1592,17 @@ def _nondegenerate_well(
                 passed=bool(ok),
             )
         )
-    out.conditions.append(
-        "The displayed intermediate levels are examples. The total uses all levels through 4000 and omits the remaining infinite tail. The last doubling is a convergence indicator, not a bound."
-    )
-    e_arr, vm, index = model.numeric(vals, n)
-    from .well_states import projected_states
-
-    basis_levels = np.arange(1, len(e_arr) + 1)
-    recurrence_v = np.column_stack(
-        [_well_column_numeric(cs, int(k), basis_levels, big_l) for k in basis_levels]
-    )
+    if order >= 2:
+        out.conditions.append(
+            "The displayed intermediate levels are examples. The total uses all levels through 4000 and omits the remaining infinite tail. The last doubling is a convergence indicator, not a bound."
+        )
     state_rows, state_checks = projected_states(
-        e_arr, recurrence_v, vm.real, index[n], order=args.order or 2
+        e_arr, recurrence_v, vm.real, index[n], order=order, unit=unit, projection=projection
     )
     out.rows += state_rows
     out.checks += state_checks
     out.conditions.append(
-        f"Wavefunctions are normalized through order {args.order or 2} in the {len(e_arr)}-state sine projection, "
+        f"Wavefunctions are {'normalized through' if unit else 'given with <n|psi> = 1 through'} order {order} in the {len(e_arr)}-state sine projection, "
         "with positive overlap with the unperturbed state. Higher-order energy coefficients from this "
         "projection refer to the finite projection. The second-order energy estimate above uses 4000 terms. "
         "Coefficients multiply the corresponding powers of the bookkeeping parameter."
@@ -1288,6 +1624,29 @@ def _nondegenerate_well(
         (e0n, e1n, e2),
         f"in the sine basis truncated at {WELL_BASIS} states, matrix elements by Gauss-Legendre quadrature",
     )
+    out.detail = {
+        "well": (e_arr, recurrence_v, index[n], projection),
+    }
+
+    def state(r: int, level: int, unit_norm: bool) -> Any:
+        from .well_states import to_intermediate
+
+        if not 1 <= level <= len(e_arr):
+            raise refuse(
+                "claim_level", f"state coefficients are available for levels 1 to {len(e_arr)}"
+            )
+        kets = projection.states if unit_norm else to_intermediate(projection.states, index[n])
+        return sp.Float(float(kets[r][level - 1]), 17)
+
+    out.reference = Reference(
+        n,
+        {r: [e1 if r == 1 else sp.Float(x, 17)] for r, x in enumerate(shifts) if r},
+        state,
+        [vals],
+        vals,
+        relative=1e-7,
+        absolute=1e-13,
+    )
     out.conditions += [
         *_common_conditions(args),
         "The infinite sum is evaluated numerically; no closed form is claimed.",
@@ -1303,10 +1662,11 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
     if args.basis != "matrix":
         raise refuse(
             "degenerate_basis_unsupported",
-            "the degenerate action takes a finite matrix (the oscillator and the infinite well levels are not degenerate in one dimension)",
+            "the levels of the oscillator and of the infinite well are not degenerate in one dimension: the degenerate action "
+            "takes a finite matrix, or the oscillator with V in x and y (the two-dimensional isotropic oscillator)",
             Status.UNSUPPORTED,
         )
-    reader = _Reader(args.scalars)
+    reader = _Reader(args.scalars, operators=False)
     user = _user_values(args, reader)
     model = _matrix_model(args, reader, False)
     n = _check_level(args, model, MAX_DIM, 1)
@@ -1324,6 +1684,14 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
             "degenerate_subspace_too_large",
             f"degenerate subspaces up to dimension {MAX_DEGENERATE} are diagonalised exactly",
             Status.RESOURCE_LIMIT,
+        )
+    if (args.order or 1) >= 2:
+        return _degenerate_higher(args, model, group, user)
+    if args.normalization == "intermediate":
+        raise refuse(
+            "normalization_unsupported",
+            "`normalization` concerns state corrections: use it with order 2 or higher here",
+            Status.UNSUPPORTED,
         )
     w_mat = sp.Matrix([[_simp(model.elem(a, b)) for b in group] for a in group])
     try:
@@ -1350,6 +1718,8 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
             Status.UNSUPPORTED,
         )
     entries.sort(key=lambda t: float(sp.re(sp.N(t[0].subs(vals0), 20))))
+    values_w = [sp.re(w) for w, _ in entries]
+    alone = [sum(1 for x in values_w if _is_zero(x - w)) == 1 for w in values_w]
     out = Outcome()
     labels = ", ".join(str(g) for g in group)
     out.rows.append(
@@ -1379,23 +1749,43 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
             _row(
                 f"\\left|\\psi_{{{i}}}^{{(0)}}\\right\\rangle",
                 _state_latex(comps),
-                "the good zeroth-order state of this branch",
+                "the good zeroth-order state of this branch"
+                if alone[i - 1]
+                else "a zeroth-order state of a branch not separated at this order (any mixture with its partners is as good)",
             )
         )
-    values_w = [sp.re(w) for w, _ in entries]
     distinct = len({str(sp.simplify(x)) for x in values_w}) == len(values_w)
     if not distinct:
         out.conditions.append(
-            "Some first-order corrections coincide: the degeneracy is not fully lifted at first order, and the good basis within that eigenspace is not unique."
+            "Some first-order corrections coincide: the degeneracy is not fully lifted at first order, and the good basis within that eigenspace is not unique. Order 2 (or higher) diagonalises the effective matrix that lifts it."
         )
     # checks
-    sets = _sample_sets(syms | _free(*values_w), user)
+    sets = _sample_sets(syms | _free(*values_w), user) if syms else [{}]
+    inside = [model.labels.index(g) for g in group]
     for vals in sets:
         e, vm, index = model.numeric(vals, n)
         ws = [float(sp.re(sp.N(w.subs(vals), 30))) for w, _ in entries]
         pos_group = np.array([index[g] for g in group])
-        tag = f"at the sample point {_point_text(vals)}" if not user else "at the stated values"
+        tag = (
+            f"at the sample point {_point_text(vals)}"
+            if vals and not user
+            else "at the stated values"
+        )
         out.checks += check_degenerate(e, vm, pos_group, ws, tag)
+        out.checks += _branch_checks(
+            model,
+            group,
+            inside,
+            vals,
+            [[w] for w, _ in entries],
+            [
+                [[vec[inside.index(i)] if i in inside else sp.S.Zero for i in range(len(e))]]
+                if single
+                else None
+                for (_, vec), single in zip(entries, alone, strict=True)
+            ],
+            tag,
+        )
         resid = 0.0
         vsub = vm[np.ix_(pos_group, pos_group)]
         for w, vec in entries:
@@ -1414,6 +1804,398 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
         *_common_conditions(args),
         "Degenerate perturbation theory: the zeroth-order states are the eigenvectors of V in the degenerate subspace; the first-order energies are its eigenvalues.",
     ]
+    out.reference = Reference(n, {1: [w for w, _ in entries]}, None, sets, user)
+    return out
+
+
+def _branch_checks(
+    model: Model,
+    group: list[int],
+    inside: list[int],
+    vals: dict[sp.Symbol, sp.Expr],
+    energies: list[list[Any]],
+    states: list[list[list[Any]] | None],
+    tag: str,
+    unit_norm: bool = True,
+) -> list[FieldToolCheck]:
+    """Every branch coefficient against the exact eigenproblem in high precision (`degenerate.check`)."""
+    from .degenerate import check
+
+    e, vm, index = model.numeric(vals, group[0])
+    positions = np.array([index[g] for g in group])
+    gap, vnorm = _scales(e, vm, int(positions[0]), positions)
+    if vnorm <= 0 or model.precise is None:
+        return [FieldToolCheck(name=f"{tag}: V is zero near the level", passed=False)]
+    with mp.workdps(130):
+        scale = mp.mpf(gap if gap > 0 else 1.0)
+        width = scale / mp.mpf(vnorm)
+        high_e, high_v, _ = model.precise(vals, group[0], len(energies[0]))
+        return check(
+            high_e,
+            high_v,
+            inside,
+            [[mp.re(_mpnum(x, vals)) for x in row] for row in energies],
+            [None if s is None else [[_mpnum(x, vals) for x in ket] for ket in s] for s in states],
+            width,
+            lambda r: scale / width**r,
+            tag,
+            unit_norm,
+        )
+
+
+def _degenerate_higher(
+    args: QuantumPerturbationInput,
+    model: Model,
+    group: list[int],
+    user: dict[sp.Symbol, sp.Expr],
+) -> Outcome:
+    """Orders 2 to 4 of a degenerate level: energies and zeroth-order states, and the state corrections they fix."""
+    from . import degenerate as dg
+
+    order = args.order or 2
+    if model.labels is None:
+        raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
+    labels = model.labels
+    inside = [labels.index(g) for g in group]
+    size = len(labels)
+
+    def fast(expr: Any) -> sp.Expr:
+        return _fast(sp.sympify(expr), False)
+
+    v = sp.Matrix(size, size, lambda i, j: model.elem(labels[i], labels[j]))
+    levels = [model.energy(k) for k in labels]
+    # K_1 = V and no higher terms; the reduction makes the higher ones.
+    k = [v, *(sp.zeros(size, size) for _ in range(order - 1))]
+    branches, effective = dg.reduce_level(levels, inside, k, fast, _simp, _is_zero)
+    for branch in branches:
+        branch.energies = [_simp(x) for x in branch.energies]
+    syms = model.symbols
+    vals0 = _sample_sets(syms, user, 1)[0]
+    branches.sort(
+        key=lambda b: [round(float(sp.re(sp.N(x.subs(vals0), 20))), 12) for x in b.energies]
+    )
+    unit = args.normalization != "intermediate"
+    shown = [
+        None if b.states is None else (dg.unit_states(b.states, fast) if unit else b.states)
+        for b in branches
+    ]
+    out = Outcome()
+    bw = _bk(args)[1]
+    names = ", ".join(str(g) for g in group)
+    out.rows.append(
+        _row(
+            "E_D^{(0)}",
+            to_latex(_simp(model.energy(group[0]))),
+            f"the degenerate level of the states {names}",
+        )
+    )
+    for item in effective:
+        kets = [
+            _state_latex([(_simp(a), labels[i]) for i, a in enumerate(column) if a != 0])
+            for column in item.basis
+        ]
+        if item.order == 1:
+            label, note = (
+                "W = \\langle i|V|j\\rangle",
+                f"V restricted to the degenerate subspace (states {names})",
+            )
+        else:
+            label = f"W^{{({item.order})}}"
+            note = (
+                f"effective matrix of order {item.order} on the states still degenerate at order {item.order - 1}: "
+                + "; ".join(kets)
+            )
+        out.rows.append(_row(label, to_latex(item.matrix.applyfunc(_simp)), note))
+    for i, (branch, states) in enumerate(zip(branches, shown, strict=True), 1):
+        out.rows += [
+            _row(
+                f"E^{{({r})}}_{{{i}}}",
+                to_latex(x),
+                f"branch {i}, coefficient of {bw}" + (f"^{r}" if r > 1 else ""),
+            )
+            for r, x in enumerate(branch.energies, 1)
+        ]
+        if states is None:
+            continue
+        for r, state in enumerate(states):
+            out.rows.append(
+                _row(
+                    f"\\left|\\psi_{{{i}}}^{{({r})}}\\right\\rangle",
+                    _state_latex(
+                        [(_simp(a), labels[j]) for j, a in enumerate(state) if _simp(a) != 0]
+                    ),
+                    f"the good zeroth-order state of branch {i}, fixed at order {branch.lifted_at}"
+                    if r == 0
+                    else f"coefficient of {bw}" + (f"^{r}" if r > 1 else ""),
+                )
+            )
+    if any(b.states is None for b in branches):
+        out.conditions.append(
+            f"Some branches still coincide through order {order}: their zeroth-order states are not determined at this order, so none are shown."
+        )
+    if any(b.lifted_at and b.lifted_at > 1 for b in branches):
+        out.conditions.append(
+            "A branch separated at order m from the rest of the level has state corrections through order N - m only (N is the requested order)."
+        )
+    sets = _sample_sets(syms, user) if syms else [{}]
+    for vals in sets:
+        e, vm, index = model.numeric(vals, group[0])
+        positions = np.array([index[g] for g in group])
+        tag = (
+            f"at the sample point {_point_text(vals)}"
+            if vals and not user
+            else "at the stated values"
+        )
+        firsts = [float(sp.re(sp.N(b.energies[0].subs(vals), 30))) for b in branches]
+        out.checks += check_degenerate(e, vm, positions, firsts, tag)
+        out.checks += _branch_checks(
+            model, group, inside, vals, [b.energies for b in branches], shown, tag, unit
+        )
+    out.reference = Reference(
+        group[0],
+        {r: [b.energies[r - 1] for b in branches] for r in range(1, order + 1)},
+        None,
+        sets,
+        user,
+    )
+    out.conditions += [
+        *_common_conditions(args),
+        "The branches are numbered by increasing energy at small positive coupling at the stated or first sampled values.",
+        "States have unit norm and a real positive overlap with their zeroth-order state."
+        if unit
+        else "States use intermediate normalization: their overlap with the zeroth-order state is exactly 1.",
+        "The denominators are the gaps to the other levels, and between branches already separated at a lower order. For symbolic parameters, exclude values where one vanishes.",
+    ]
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- one order laid out
+
+
+def _terms(args: QuantumPerturbationInput) -> Outcome:
+    if args.basis == "square_well" and args.delta_position is not None:
+        raise refuse(
+            "terms_unsupported",
+            "for a point interaction use the nondegenerate action with `intermediate_levels`: its sums have closed forms",
+        )
+    _need(args, "order")
+    order = args.order or 2
+    if args.component is None and args.normalization is not None:
+        raise refuse(
+            "normalization_unsupported",
+            "`normalization` concerns a state coefficient (`component`); the energies do not depend on it",
+        )
+    base = _nondegenerate(args.model_copy(update={"action": "nondegenerate"}))
+    if args.basis == "square_well":
+        return _well_terms(args, base, order)
+    from . import order_terms as ot
+
+    model: Model = base.detail["model"]
+    energies, states, sets = (base.detail[x] for x in ("energies", "states", "sets"))
+    n = args.level if args.level is not None else 0
+    oscillator = model.kind == "oscillator"
+    vals = sets[0]
+
+    def fast(expr: Any) -> sp.Expr:
+        return _fast(sp.sympify(expr), oscillator)
+
+    def size(expr: Any) -> float:
+        return abs(_cnum(expr, vals))
+
+    out = Outcome(checks=list(base.checks), conditions=list(base.conditions))
+    if args.component is not None:
+        k = args.component
+        if k < 0 or (model.labels is not None and k not in model.labels):
+            raise refuse(
+                "component", "`component` must be a level of the basis", Status.PARSE_ERROR
+            )
+        unit = args.normalization != "intermediate"
+        if k == n and not unit:
+            raise refuse(
+                "component",
+                "with intermediate normalization the component along the level itself is exactly 1 at every order",
+            )
+        parts: list[tuple[str, sp.Expr, str]] = []
+        if k == n:
+            parts = [
+                (
+                    rf"-\tfrac{{1}}{{2}}\langle\psi^{{({s})}}|\psi^{{({order - s})}}\rangle",
+                    -sum(
+                        (
+                            sp.conjugate(a) * states[order - s].get(m, sp.S.Zero)
+                            for m, a in states[s].items()
+                        ),
+                        sp.S.Zero,
+                    )
+                    / 2,
+                    "from unit norm through this order",
+                )
+                for s in range(1, order)
+            ]
+            rule = f"c_n^({order}) = -1/2 times the sum over s = 1..{order - 1} of <psi^(s)|psi^({order}-s)>: unit norm, real overlap."
+        else:
+            gap = energies[0] - model.energy(k)
+            out.rows.append(
+                _row(
+                    f"D_{{{k}}} = E_{{{n}}}^{{(0)}}-E_{{{k}}}^{{(0)}}",
+                    to_latex(_simp(gap)),
+                    "signed energy denominator",
+                )
+            )
+            for m, a in sorted(states[order - 1].items()):
+                element = model.elem(k, m)
+                if element != 0 and a != 0:
+                    parts.append(
+                        (
+                            f"V_{{{k},{m}}}\\,c_{{{m}}}^{{({order - 1})}}/D_{{{k}}}",
+                            element * a / gap,
+                            f"V_{{{k},{m}}} = {to_latex(_simp(element))}, c_{{{m}}}^{{({order - 1})}} = {to_latex(_simp(a))}",
+                        )
+                    )
+            for s in range(1, order):
+                a = states[order - s].get(k, sp.S.Zero)
+                if energies[s] != 0 and a != 0:
+                    parts.append(
+                        (
+                            f"-E_{{{n}}}^{{({s})}}\\,c_{{{k}}}^{{({order - s})}}/D_{{{k}}}",
+                            -energies[s] * a / gap,
+                            f"E^{{({s})}} = {to_latex(energies[s])}, c_{{{k}}}^{{({order - s})}} = {to_latex(_simp(a))}",
+                        )
+                    )
+            rule = f"c_k^({order}) = [sum over m of V_km c_m^({order - 1}) - sum over s = 1..{order - 1} of E^(s) c_k^({order}-s)] / D_k."
+        if len(parts) > 40:
+            raise refuse(
+                "too_many_terms",
+                "more than 40 terms contribute to this coefficient",
+                Status.RESOURCE_LIMIT,
+            )
+        out.rows += [_row(label, to_latex(_simp(x)), note) for label, x, note in parts]
+        total = _simp(sum((x for _, x, _ in parts), sp.S.Zero))
+        checked = states[order].get(k, sp.S.Zero)
+        out.rows.append(
+            _row(f"c_{{{k}}}^{{({order})}}", to_latex(total), "the sum of the terms above")
+        )
+        what = f"c_{k}^({order})"
+    else:
+        rule = ot.formula(order)
+        paths = ot.energy_paths(
+            order,
+            n,
+            model.coupled,
+            model.elem,
+            lambda j: fast(energies[0] - model.energy(j)),
+            energies[1],
+            fast,
+        )
+        subtraction = []
+        if order == 4:
+            for m in model.coupled(n):
+                a = model.elem(m, n)
+                weight = fast(a * sp.conjugate(a) / (energies[0] - model.energy(m)) ** 2)
+                if fast(energies[2] * weight) != 0:
+                    subtraction.append((m, weight, fast(-energies[2] * weight)))
+        total = _simp(
+            sum((p.value for p in paths), sp.S.Zero) + sum((x[2] for x in subtraction), sp.S.Zero)
+        )
+        checked = energies[order]
+        out.rows += ot.energy_rows(order, n, paths, subtraction, total, size, _simp)
+        for sample in sets:
+            e, vm, index = model.numeric(sample, n)
+            inside = [p for p in paths if all(s in index for s in p.states)]
+            if order >= 2:
+                out.checks.append(
+                    ot.path_check(
+                        inside,
+                        vm,
+                        e,
+                        index,
+                        index[n],
+                        lambda x, sample=sample: _cnum(x, sample),  # type: ignore[misc]
+                        "at the stated values"
+                        if user_given(args)
+                        else f"at the sample point {_point_text(sample)}",
+                    )
+                )
+        what = f"E^({order})"
+    out.checks.append(
+        FieldToolCheck(
+            name=f"the terms add up to the {what} that agrees with the exact eigenproblem",
+            passed=_is_zero(total - checked),
+        )
+    )
+    out.conditions.insert(0, rule)
+    return out
+
+
+def user_given(args: QuantumPerturbationInput) -> bool:
+    return bool(args.values)
+
+
+def _well_terms(args: QuantumPerturbationInput, base: Outcome, order: int) -> Outcome:
+    """The largest terms of one order in the 150-state sine projection, as numbers."""
+    from . import order_terms as ot
+
+    if args.component is not None:
+        raise refuse(
+            "component",
+            "state coefficients of the well are listed by the nondegenerate action; `component` takes a matrix or the oscillator",
+        )
+    e, v, pos, projection = base.detail["well"]
+    n = pos + 1
+    paths, total, count = ot.numeric_paths(order, e, v, pos)
+    weights = np.zeros(len(e))
+    if order == 4:
+        gaps = np.where(np.arange(len(e)) == pos, 1.0, e[pos] - e)
+        weights = np.where(np.arange(len(e)) == pos, 0.0, (v[pos] / gaps) ** 2)
+    removed = float(projection.energies[2] * weights.sum()) if order == 4 else 0.0
+    out = Outcome(checks=list(base.checks), conditions=list(base.conditions))
+
+    def show(x: float) -> str:
+        return to_latex(sp.Float(x, 10)) if x else "0"
+
+    out.rows = [
+        _row(
+            r"\text{path }" + r" \to ".join(str(k) for k in p.states),
+            f"\\frac{{{show(p.numerator)}}}{{{show(p.denominator)}}} = {show(p.value)}"
+            if order > 1
+            else show(p.value),
+            ot.symbols_of(p.states),
+        )
+        for p in paths
+    ]
+    if count > len(paths):
+        out.rows.append(
+            _row(
+                f"{count - len(paths)} smaller paths together",
+                show(total - sum(p.value for p in paths)),
+                "not listed one by one",
+            )
+        )
+    if order == 4:
+        out.rows.append(
+            _row(
+                f"-E_{{{n}}}^{{(2)}}\\sum_k |V_{{k,{n}}}|^2/D_k^2",
+                show(-removed),
+                f"normalization term, with E^(2) = {show(projection.energies[2])} and the sum {show(float(weights.sum()))}",
+            )
+        )
+    found = total - removed
+    wanted = projection.energies[order]
+    natural = abs(removed) + sum(abs(p.value) for p in paths)
+    out.rows.append(
+        _row(
+            f"E_{{{n}}}^{{({order})}}",
+            show(wanted),
+            f"the sum of the terms above, in the {len(e)}-state sine projection",
+        )
+    )
+    out.checks.append(
+        FieldToolCheck(
+            name=f"the sum over all paths agrees with the recursion checked against the exact eigenpair of the projected matrix (E^({order}))",
+            passed=bool(abs(found - wanted) <= 1e-9 * natural + 1e-300),
+        )
+    )
+    out.conditions.insert(0, ot.formula(order))
     return out
 
 
@@ -1489,9 +2271,9 @@ def _time_dependent(args: QuantumPerturbationInput) -> Outcome:
     _need(args, "initial", "final", "duration", "values")
     if not (args.initial is not None and args.final is not None and args.duration):
         raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
-    reader = _Reader(args.scalars, ("t",))
+    reader = _Reader(args.scalars, ("t",), args.basis != "matrix")
     user = _user_values(args, reader)
-    time_free = _Reader(args.scalars, ())
+    time_free = _Reader(args.scalars, (), args.basis != "matrix")
     duration = time_free.read(args.duration)
     if args.basis == "matrix":
         model = _matrix_model(args, reader, True)
@@ -1503,7 +2285,11 @@ def _time_dependent(args: QuantumPerturbationInput) -> Outcome:
         model = _oscillator_model(args, reader)
         env = reader.read(args.envelope)
     if model.labels is not None and not {args.initial, args.final} <= set(model.labels):
-        raise refuse("level_range", "the levels are not rows of H0", Status.PARSE_ERROR)
+        raise refuse(
+            "level_range",
+            f"H0 has {len(model.labels)} rows: `initial` and `final` are row numbers from 1 to {len(model.labels)}",
+            Status.PARSE_ERROR,
+        )
     if args.basis == "oscillator" and not (
         0 <= args.initial <= MAX_OSC_LEVEL and 0 <= args.final <= MAX_OSC_LEVEL
     ):
@@ -1613,28 +2399,90 @@ def _time_dependent(args: QuantumPerturbationInput) -> Outcome:
 ACTIONS: dict[str, Callable[[QuantumPerturbationInput], Outcome]] = {
     "nondegenerate": _nondegenerate,
     "degenerate": _degenerate,
+    "terms": _terms,
     "time_dependent": _time_dependent,
 }
+
+
+def _two_dimensional(
+    args: QuantumPerturbationInput,
+) -> tuple[QuantumPerturbationInput, list[State]]:
+    """The same request on the matrix of the states |n_x, n_y> that its order needs (`oscillator2d.py`)."""
+    if args.action == "time_dependent":
+        raise refuse(
+            "time_dependent_basis",
+            "time-dependent transitions of the oscillator are one-dimensional here",
+        )
+    _need(args, "mass", "omega", "potential", "level")
+    if not (args.mass and args.omega and args.potential and args.level is not None):
+        raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
+    reader = _Reader(args.scalars, ("x", "y"))
+    mass, omega = reader.read(args.mass), reader.read(args.omega)
+    if mass.is_positive is not True or omega.is_positive is not True:
+        raise refuse(
+            "oscillator_scale", "Mass and angular frequency must be positive.", Status.PARSE_ERROR
+        )
+    order = args.order or (1 if args.action == "degenerate" else 2)
+    # Every application of V moves one step. A state correction of order N lies N steps from the level, and a
+    # degenerate level has state corrections through order N - 1 only.
+    steps = order - 1 if args.action == "degenerate" else order
+    states, h0, v = build(
+        reader.read(coordinates(args.potential)), mass, omega, args.level, steps, MAX_GENERATED
+    )
+    return args.model_copy(
+        update={
+            "basis": "matrix",
+            "level": 1,
+            "h0": h0,
+            "v": v,
+            "mass": None,
+            "omega": None,
+            "potential": None,
+        }
+    ), states
 
 
 def quantum_perturbation(
     request: QuantumPerturbationInput, limits: Limits | None = None
 ) -> FieldToolReport:
     del limits
+    states: list[State] = []
     try:
         if (request.delta_position is not None or request.delta_strength is not None) and (
-            request.action != "nondegenerate" or request.basis != "square_well"
+            request.action not in ("nondegenerate", "terms") or request.basis != "square_well"
         ):
             raise refuse(
                 "delta_basis",
                 "A point interaction requires the nondegenerate one-dimensional square well.",
                 Status.UNSUPPORTED,
             )
-        if request.order is not None and request.action != "nondegenerate":
+        if request.action == "time_dependent" and (request.order or 1) != 1:
             raise refuse(
                 "order_unsupported",
-                "Explicit expansion order requires a nondegenerate level. Degenerate splitting and time-dependent transitions are first order only.",
+                "Time-dependent transitions are first order only.",
                 Status.UNSUPPORTED,
+            )
+        if request.action == "time_dependent" and request.normalization is not None:
+            raise refuse(
+                "normalization_unsupported",
+                "`normalization` applies to the stationary states only",
+                Status.UNSUPPORTED,
+            )
+        if request.component is not None and request.action != "terms":
+            raise refuse(
+                "component",
+                "`component` belongs to the terms action (all state coefficients are listed by nondegenerate)",
+                Status.UNSUPPORTED,
+            )
+        if request.claims:
+            if request.action not in ("nondegenerate", "degenerate"):
+                raise refuse(
+                    "claim_unsupported",
+                    "claims are compared by the nondegenerate and degenerate actions",
+                    Status.UNSUPPORTED,
+                )
+            request = request.model_copy(
+                update={"order": max(claim_order(request.claims), request.order or 1)}
             )
         if request.intermediate_levels is not None and (
             request.basis != "square_well" or request.action != "nondegenerate"
@@ -1644,7 +2492,14 @@ def quantum_perturbation(
                 "intermediate_levels is supported only for nondegenerate square wells",
                 Status.UNSUPPORTED,
             )
+        if request.basis == "matrix" and len(request.h0 or []) > MAX_DIM:
+            raise refuse("too_many_states", f"at most {MAX_DIM} states", Status.RESOURCE_LIMIT)
+        if request.basis == "oscillator" and is_two_dimensional(request.potential, request.scalars):
+            request, states = _two_dimensional(request)
         outcome = ACTIONS[request.action](request)
+        if states:
+            outcome.rows = name_states(outcome.rows, states)
+            outcome.conditions.insert(0, numbering(states))
     except Refusal as exc:
         return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except LimitError as exc:
@@ -1662,8 +2517,22 @@ def quantum_perturbation(
         return FieldToolReport(
             status=Status.NOT_VERIFIED,
             message="A candidate was produced but an independent check did not pass, so nothing is shown.",
-            checks=outcome.checks,
+            # With claims the names would carry the unverified candidate's numbers.
+            checks=[] if request.claims else outcome.checks,
         )
+    if request.claims:
+        try:
+            return compare(
+                request.claims,
+                outcome,
+                _Reader(request.scalars, operators=request.basis != "matrix").read,
+                request.normalization != "intermediate",
+                f"H = H0 + {_bk(request)[1]} V: E^(k) and c^(k) are the coefficients of {_bk(request)[1]}^k.",
+            )
+        except Refusal as exc:
+            return FieldToolReport(
+                status=exc.status, message=exc.message, diagnostic=exc.diagnostic
+            )
     return FieldToolReport(
         status=Status.OK,
         message="Computed and numerically checked against the exact spectrum or the full Schroedinger equation.",

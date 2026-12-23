@@ -214,7 +214,8 @@ def _split(G: sp.Expr, x: sp.Symbol) -> tuple[str, sp.Expr, sp.Expr]:
         return "log", G.args[0], sp.Integer(0)
     raise UnsupportedInput(
         "the unknown is inside a form this version cannot invert (only sums, products, powers, "
-        "roots, exp and log around it are supported; periodic functions are not)"
+        "roots, exp and log around it are supported; periodic functions are not). A root of one "
+        "variable can be found numerically in an interval the user gives (`evaluate_numeric`, action `root`)"
     )
 
 

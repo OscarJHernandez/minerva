@@ -34,3 +34,5 @@ hamiltonian_mechanics	Does the change from x,p to Q=p and P=-x preserve the cano
 quantum_operators	Using the canonical relation, simplify xp-px as a commutator of position and momentum.
 dirac_algebra	In four dimensions with metric +--- and Clifford sign +, take the gamma matrix trace of slash p times slash q.
 integral_transform	Give the left Riemann-Liouville half integral of the constant one with lower endpoint zero.
+perturbation_series	Expand the solution of x double dot + x + lambda x cubed = 0 in powers of lambda through second order and list what each order must satisfy, without solving.
+check_trajectory	My trial motion is x = A cos(w t) for a mass m on a spring k. With L = m x_dot^2/2 - k x^2/2, does it obey the Euler-Lagrange equation?

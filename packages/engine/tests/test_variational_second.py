@@ -6,6 +6,7 @@ from typing import Any
 
 import mpmath as mp
 import pytest
+import sympy as sp
 from minerva_engine.models import Limits, Status
 from minerva_engine.testing import budget_limits
 from minerva_engine.variational import VariationInput, variation
@@ -207,3 +208,36 @@ def test_second_variation_is_non_negative_for_a_convex_functional_by_values() ->
     for _ in range(3):
         value, _, _ = quadratic_value(num, form, path, num.field(perturbation(num, "generic")))
         assert value >= 0 and isinstance(value, mp.mpf)
+
+
+# -- the user's bounds: a random path must not cross the zero of y, nor grow large on a long interval -----------
+FALL = r"\sqrt{\frac{1+\dot{x}^2}{2 g x}}"
+
+
+@pytest.mark.parametrize(
+    ("integrand", "bounds"),
+    [(FALL, ("0", "2")), (FALL, ("1", "2")), (r"\dot{x}^2/x", ("0", "2")), (FALL, ("0", "30"))],
+)
+def test_second_variation_with_numeric_bounds(integrand: str, bounds: tuple[str, str]) -> None:
+    r = run(integrand, lower=bounds[0], upper=bounds[1])
+    assert r.status is Status.OK, r.message
+    assert r.second.checks.deciding == "passed"
+
+
+@pytest.mark.parametrize("bounds", [("0", "2"), ("1", "2"), ("0", "30")])
+def test_wrong_forms_are_refused_on_the_moved_path(bounds: tuple[str, str]) -> None:
+    p = problem(r"\dot{x}^2/x", lower=bounds[0], upper=bounds[1])
+    form = second_form(p)
+    assert check_second_variation(p, form).passed
+    off = QuadraticForm(
+        {k: c * sp.Rational(1000001, 1000000) for k, c in form.interior.items()}, form.endpoint
+    )
+    dropped = QuadraticForm({k: c for k, c in form.interior.items() if k[0] == k[1]}, form.endpoint)
+    for wrong in (off, dropped):
+        assert not check_second_variation(p, wrong).passed
+
+
+def test_an_inconclusive_check_is_not_called_a_failure() -> None:
+    r = run(r"\sqrt{x-t^{1/3}\dot{x}^2}", lower="-1", upper="1")
+    assert r.status is Status.NOT_VERIFIED
+    assert "could not be checked" in r.message and "did not pass" not in r.message

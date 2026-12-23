@@ -53,6 +53,10 @@ def collect_eta(problem: Problem, expr: sp.Expr) -> str:
     return " + ".join(parts).replace("+ -", "- ")
 
 
+def _not_finite(expr: sp.Expr) -> bool:
+    return bool(expr.has(sp.zoo, sp.nan, sp.oo, -sp.oo))
+
+
 def _fmt(value: Any) -> str:
     return str(mp.nstr(value, 12))
 
@@ -121,7 +125,9 @@ def build(
             function=jets.names[e.function],
             order=e.order,
             perturbation_latex=latex_eta_name(jets.names[e.function], e.order),
-            coefficient_latex=problem.latex(e.coefficient),
+            coefficient_latex=r"\text{not finite}"
+            if _not_finite(e.coefficient)
+            else problem.latex(e.coefficient),
             state=e.state,
             effect=e.effect,
             natural_condition_latex=(
@@ -135,16 +141,28 @@ def build(
 
     interior_sum = sum((data.euler[i] * jets.eta[i][0] for i in range(jets.count)), sp.Integer(0))
     endpoint = ""
-    for term, point in ((problem.upper_term, hi), (problem.lower_term, lo)):
-        if term != 0:
+    singular = {e.end for e in entries if _not_finite(e.coefficient)}  # fixed there: no term
+    for end, term, point in (
+        ("upper", problem.upper_term, hi),
+        ("lower", problem.lower_term, lo),
+    ):
+        if term != 0 and end not in singular:
             variation = jets.vary(term)
             endpoint += (
                 rf" + \left.\left[{collect_eta(problem, variation)}\right]\right|_{{{t}={point}}}"
             )
-    boundary_form = rf"\left[{collect_eta(problem, data.boundary)}\right]_{{{lo}}}^{{{hi}}}"
+    form = collect_eta(problem, data.boundary)
+    if not singular:
+        boundary_form = rf"\left[{form}\right]_{{{lo}}}^{{{hi}}}"
+    elif len(singular) == 2:
+        boundary_form = "0"
+    else:
+        sign, point = ("-", lo) if singular == {"upper"} else ("", hi)
+        boundary_form = rf"{sign}\left.\left[{form}\right]\right|_{{{t}={point}}}"
     first_variation = (
         rf"\delta S = \int_{{{lo}}}^{{{hi}}} \left({collect_eta(problem, interior_sum)}\right)\mathrm{{d}}{t}"
-        rf" + {boundary_form}{endpoint}"
+        + (boundary_form if boundary_form.startswith("-") else f" + {boundary_form}")
+        + endpoint
     )
 
     stationarity: list[str] = []

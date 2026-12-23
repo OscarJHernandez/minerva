@@ -24,7 +24,7 @@ def ctx() -> ToolContext:
 
 
 def test_it_has_its_own_group_and_is_neither_core_nor_referenceable() -> None:
-    assert GROUP_TOOLS["algebraic"] == ("minimal_polynomial", "galois_group")
+    assert GROUP_TOOLS["algebraic"] == ("minimal_polynomial", "galois_group", "solve_conditions")
     assert "minimal_polynomial" not in CORE_TOOLS and group_of("minimal_polynomial") == "algebraic"
     assert "minimal_polynomial" not in REFERENCEABLE_TOOLS
     assert "algebraic" in GROUP_RULES and "algebraic" in GROUP_KEYWORDS

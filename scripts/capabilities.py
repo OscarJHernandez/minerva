@@ -929,6 +929,12 @@ def run_variation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         if r.second is not None:
             outputs.append({"label": "Second variation", "latex": r.second.quadratic_form_latex})
             checks.append(r.second.checks.statement)
+        if r.along:
+            for i in r.first_integrals or []:
+                outputs.append({"label": "First integral", "latex": f"{i.name_latex} = {i.latex}"})
+            for p in r.along:
+                outputs.append({"label": p.label, "text": p.verdict.replace("_", " ")})
+            notes.extend(r.notes)
         if r.evaluation is not None:
             for t in r.evaluation.trials:
                 outputs.append({"label": f"Action of {t.label}", "text": t.action})
@@ -948,6 +954,15 @@ def run_variation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         [
             _source_line(spec, "Integrand", reading=functional),
             {"label": "Unknown functions", "text": ", ".join(spec["functions"])},
+            *[
+                {
+                    "label": f"Path {n}: {name}({request.variable})",
+                    "source": source,
+                    "syntax": request.format,
+                }
+                for n, path in enumerate(request.paths, start=1)
+                for name, source in path.analytic.items()
+            ],
         ],
         outputs,
         checks,
@@ -1639,6 +1654,14 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         from minerva_engine import PdeInput
 
         report = engine.pde(PdeInput(**request))
+    elif spec["op"] == "perturbation_series":
+        from minerva_engine.perturbation_series import PerturbationSeriesInput
+
+        report = engine.perturbation_series(PerturbationSeriesInput(**request))
+    elif spec["op"] == "check_trajectory":
+        from minerva_engine.trajectory import TrajectoryInput
+
+        report = engine.check_trajectory(TrajectoryInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -2969,6 +2992,44 @@ def run_lie_algebra(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_small_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    """spin_multiplets, finite_probability and solve_conditions: the request is the spec without its
+    bookkeeping keys."""
+    del kb
+    from minerva_engine.finite_probability import FiniteProbabilityInput
+    from minerva_engine.solve_conditions import SolveConditionsInput
+    from minerva_engine.spin_multiplets import SpinMultipletsInput
+
+    op = spec["op"]
+    model, run = {
+        "spin_multiplets": (SpinMultipletsInput, engine.spin_multiplets),
+        "finite_probability": (FiniteProbabilityInput, engine.finite_probability),
+        "solve_conditions": (SolveConditionsInput, engine.solve_conditions),
+    }[op]
+    fields = {k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    r = run(model(**fields))
+    inputs = [
+        {"label": op, "source": "; ".join(f"{k}={v}" for k, v in fields.items()), "syntax": "text"}
+    ]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        outputs.append({"label": "Result", "text": r.message})
+        outputs += [
+            {
+                "label": row.label,
+                "text": f"{row.latex}" + (f" ({row.condition})" if row.condition else ""),
+            }
+            for row in r.rows[:3]
+        ]
+        checks += [c if isinstance(c, str) else c.name for c in r.checks]
+        notes += r.conditions
+    else:
+        notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = ComplexPlaneInput.model_validate(
@@ -3144,6 +3205,8 @@ def run_curve_motion(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) ->
         inputs.append({"label": f"Curve: {name}", "source": source, "syntax": syntax})
     if request.potential:
         inputs.append({"label": "Potential V", "source": request.potential, "syntax": syntax})
+    if request.mass:
+        inputs.append({"label": "Mass", "source": request.mass, "syntax": syntax})
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     if r.status.value == "ok":
@@ -3173,6 +3236,9 @@ RUNNERS = {
     "galois": run_galois,
     "groups": run_groups,
     "lie_algebra": run_lie_algebra,
+    "spin_multiplets": run_small_tool,
+    "finite_probability": run_small_tool,
+    "solve_conditions": run_small_tool,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
@@ -3197,6 +3263,8 @@ RUNNERS = {
     "lda_collapsed": run_lda,
     "green_function": run_field_tool,
     "pde": run_field_tool,
+    "perturbation_series": run_field_tool,
+    "check_trajectory": run_field_tool,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,

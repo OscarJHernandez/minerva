@@ -3,10 +3,15 @@ numerical product and two roots that `simplify` leaves alone. Each has a twin wh
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+from typing import Any
+
 import pytest
+from minerva_api.agent import verification_claims as vc
 from minerva_api.agent.loop import AgentLimits
 from minerva_api.agent.replay import ReplayLLM, call, say
 from minerva_api.agent.scope import HINT_ONLY_NOTE, asks_hint_only
+from minerva_api.agent.segments import split_segments
 from minerva_api.agent.tools import ToolContext, execute
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -107,11 +112,6 @@ def test_the_note_is_still_there_after_a_tool_result(ctx: ToolContext) -> None:
 
 
 def _named(reply: str, user: str = "") -> list[list[str]]:
-    from types import SimpleNamespace
-
-    from minerva_api.agent import verification_claims as vc
-    from minerva_api.agent.segments import split_segments
-
     segments = split_segments(reply, set())
     for segment in segments:
         if segment.type != "text":
@@ -144,3 +144,110 @@ def test_a_definition_or_a_value_of_the_user_is_not_named_as_unchecked(
     reply: str, user: str, named: list[str]
 ) -> None:
     assert [f for sentence in _named(reply, user) for f in sentence] == named
+
+
+def _step(name: str, arguments: dict[str, Any], operation: dict[str, Any] | None = None) -> Any:
+    evidence = SimpleNamespace(accepted=True)
+    return SimpleNamespace(
+        name=name, status="ok", arguments=arguments, evidence=evidence, operation=operation
+    )
+
+
+def _noted(reply: str, trace: list[Any], user: str) -> list[str]:
+    segments = split_segments(reply, set())
+    for segment in segments:
+        if segment.type != "text":
+            segment.status = "unchecked"
+    found = vc.unchecked_claimed_formulas(
+        [SimpleNamespace(kind="text", segments=segments)], trace, (), [split_segments(user, set())]
+    )
+    return [f for sentence in found for f in sentence]
+
+
+SLIDE = _step(
+    "curve_motion",
+    {"potential": "g*y", "curve": {"x": "u", "y": "-u**2"}, "values": {"g": "9.81"}},
+)
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [r"V = 9.81\,y", "V(y) = g y", "U = 9.81 y", "y = -u^2"],
+)
+def test_an_input_of_an_accepted_call_is_not_named_as_unchecked(formula: str) -> None:
+    assert _noted(f"The time was checked numerically with ${formula}$.", [SLIDE], "") == []
+
+
+@pytest.mark.parametrize(
+    "formula",
+    ["V = 9.8 y^2", r"V = 9.81\,y^2", "V = 9.810001 y", "V = -9.81 y", "T = 9.81 y", "y = -u^3"],
+)
+def test_another_formula_than_the_input_still_is(formula: str) -> None:
+    said = f"The time was checked numerically with ${formula}$."
+    assert _noted(said, [SLIDE], "") == [formula]
+    refused = SimpleNamespace(**{**vars(SLIDE), "status": "parse_error"})
+    other = _step("simplify", {})
+    assert _noted(said.replace(formula, "V = 9.81 y"), [refused, other], "") == ["V = 9.81 y"]
+
+
+def _derivative(expression: str, result: str, order: int = 1, variable: str = "t") -> Any:
+    record = {
+        "kind": "derivative",
+        "expression_latex": expression,
+        "variable": variable,
+        "order": order,
+        "result_latex": result,
+    }
+    return _step("differentiate", {"latex": expression, "variable": variable}, record)
+
+
+PATH = r"My path is $x(t) = \frac{g}{2} t(1-t)$."
+FIRST = _derivative(r"\frac{g t \left(1 - t\right)}{2}", r"\frac{g \left(1 - 2 t\right)}{2}")
+SECOND = _derivative(r"\frac{g}{2} - g t", "- g")
+
+
+@pytest.mark.parametrize(
+    ("trace", "formula"),
+    [
+        ([FIRST, SECOND], r"\ddot{x} = -g"),
+        ([FIRST, SECOND], r"\ddot x(t) = -g"),
+        ([FIRST, SECOND], "x'' = -g"),
+        ([FIRST], r"\dot{x} = \frac{g}{2} - g t"),
+        ([_derivative(r"\frac{g t (1-t)}{2}", "- g", 2)], r"\ddot{x}=-g"),
+    ],
+)
+def test_the_verified_derivative_of_the_users_path_is_not_named_as_unchecked(
+    trace: list[Any], formula: str
+) -> None:
+    said = f"The path has ${formula}$ (checked symbolically and numerically)."
+    assert _noted(said, trace, PATH) == []
+
+
+@pytest.mark.parametrize(
+    ("trace", "formula", "user"),
+    [
+        ([FIRST, SECOND], r"\ddot{x} = +g", PATH),
+        ([FIRST, SECOND], r"\ddot{x} = -1.000001 g", PATH),
+        ([FIRST, SECOND], r"\dot{x} = -g", PATH),  # the second derivative, not the first
+        ([FIRST, SECOND], r"\ddot{y} = -g", PATH),  # another name
+        ([SECOND], r"\ddot{x} = -g", PATH),  # the chain does not start at the path
+        ([FIRST, SECOND], r"\ddot{x} = -g", r"My path is $x(t) = \frac{g}{3} t(1-t)$."),
+        ([FIRST, SECOND], r"\ddot{x} = -g", ""),  # nothing says what x is
+    ],
+)
+def test_another_derivative_still_is(trace: list[Any], formula: str, user: str) -> None:
+    said = f"The path has ${formula}$ (checked symbolically and numerically)."
+    assert _noted(said, trace, user) == [formula]
+
+
+def test_the_records_of_real_calls_are_read(ctx: ToolContext) -> None:
+    trace = []
+    for latex in (r"\frac{9.81}{2} t(1-t)", r"\frac{9.81}{2} - 9.81 t"):
+        arguments = {"latex": latex, "variables": [{"name": "t"}]}
+        out = execute("differentiate", arguments, ctx)
+        assert out.status == "ok"
+        trace.append(_step("differentiate", arguments, out.operation))
+    user = r"$x(t) = \frac{9.81}{2} t(1-t)$ is my path"
+    assert _noted(r"It has $\ddot{x} = -9.81$ (checked numerically).", trace, user) == []
+    wrong = _noted(r"It has $\ddot{x} = 9.81$ (checked numerically).", trace, user)
+    assert wrong == [r"\ddot{x} = 9.81"]

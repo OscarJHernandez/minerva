@@ -66,6 +66,10 @@ _QUESTION = re.compile(
 _NUMBER = re.compile(
     r"(?<![A-Za-z0-9_.^])[-+]?(?:\d+\s*/\s*\d+|\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)"
 )
+# The unbraced bounds of `\int_0^1`: numbers the user wrote, unlike the digit of a name such as `x_0`.
+_BOUNDS = re.compile(
+    r"\\(?:i?int|sum|prod)(?:\\limits)?\s*_(?:(\d)|\{[^{}]*\}|[A-Za-z])\s*(?:\^(\d))?"
+)
 DELEGATION_WINDOW = 3  # the message that delegates and the two after it ("try again", Retry)
 
 
@@ -85,6 +89,7 @@ def numbers_in(text: str) -> list[float]:
             out.append(float(Fraction(token)) if "/" in token else float(token))
         except (ValueError, ZeroDivisionError):
             continue
+    out.extend(float(b) for match in _BOUNDS.finditer(text) for b in match.groups() if b)
     return out
 
 

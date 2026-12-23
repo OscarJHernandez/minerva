@@ -134,3 +134,11 @@ def test_asking_for_the_function_itself_names_the_closed_form(text: str) -> None
 )
 def test_a_function_that_is_only_mentioned_names_no_method(text: str) -> None:
     assert not names_a_method(text)
+
+
+def test_the_unbraced_bounds_of_an_integral_are_numbers_the_user_wrote() -> None:
+    assert 0.0 in numbers_in(r"$\int_0^1(\frac{1}{2}\dot x^2)\,dt$")
+    assert set(numbers_in(r"\int_0^\infty f")) == {0.0}
+    assert set(numbers_in(r"\int_{0}^2 f")) == {0.0, 2.0}
+    assert set(numbers_in(r"\int_a^3 f")) == {3.0}
+    assert numbers_in(r"x_0^2 + y_1") == []

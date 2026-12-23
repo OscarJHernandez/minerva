@@ -20,6 +20,7 @@ from typing import Literal
 
 import sympy as sp
 
+from ..clock import REPEAT
 from ..errors import MinervaMathError
 from ..latexprint import to_latex
 from ..models import Limits, Status
@@ -68,7 +69,7 @@ def deadline(seconds: float) -> Iterator[None]:
         raise SolverTimeout
 
     previous = signal.signal(signal.SIGALRM, expire)
-    signal.setitimer(signal.ITIMER_REAL, max(0.05, seconds))
+    signal.setitimer(signal.ITIMER_REAL, max(0.05, seconds), REPEAT)
     try:
         yield
     finally:

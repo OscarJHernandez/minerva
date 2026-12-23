@@ -15,6 +15,18 @@ from minerva_api.agent.toolsets import group_of, groups_in_text, tool_names
 DATA = Path(__file__).resolve().parents[1] / "services/api/tests/tool_discovery.tsv"
 PIN = "ea6c1837e257b0380c07640fb74c44f6ee75ca822be5544381235d15422c62fa"
 
+# Tools registered after the local-model reports (tool-choice, tool-fusion, tool-fusion-core) were measured. Repeating
+# those needs Qwen3 4B and MiniLM, so their tests leave these tools out until the next run; then empty this set.
+UNMEASURED = frozenset(
+    {
+        "check_trajectory",
+        "finite_probability",
+        "perturbation_series",
+        "solve_conditions",
+        "spin_multiplets",
+    }
+)
+
 
 def probes():
     if hashlib.sha256(DATA.read_bytes()).hexdigest() != PIN:
@@ -37,7 +49,7 @@ def intents():
     data = DATA.with_name("tool_intents.tsv").read_bytes()
     if (
         hashlib.sha256(data).hexdigest()
-        != "ea0f88f1d37c34fb9da134c3b4abff57912a738cfcd6256391eeaca859a0c39b"
+        != "83bc44c79000789cf466d941a802906af7a4074ef203929837f44e71ab0231f8"
     ):
         raise ValueError("tool intent set has changed")
     return [

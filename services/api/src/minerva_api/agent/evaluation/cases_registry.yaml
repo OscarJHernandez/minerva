@@ -428,6 +428,32 @@
       vector: ['5', '3', '0', '0']
   expect_card: {status: ok}
   source: Minerva capability examples and agent tool contracts
+- id: registry-perturbation-series
+  category: physics
+  prompt: Give me the equations of each order, unsolved, for x'' + x + lambda x^3 = 0 with x = x_0 + lambda x_1 + lambda^2 x_2.
+  expected_tool: perturbation_series
+  reference:
+    tool: perturbation_series
+    arguments:
+      action: equations
+      equations: ["\\ddot{x} + x + \\lambda x^3 = 0"]
+      small_parameter: lambda
+      order: 2
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-check-trajectory
+  category: physics
+  prompt: I try x(t) = A cos(w t) in the Lagrangian L = m x'^2/2 - k x^2/2. Does this path solve the equation of motion?
+  expected_tool: check_trajectory
+  reference:
+    tool: check_trajectory
+    arguments:
+      lagrangian: "\\frac{1}{2} m \\dot{x}^2 - \\frac{1}{2} k x^2"
+      coordinates: [x]
+      paths:
+        - q: {x: "A \\cos(w t)"}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
 - id: registry-lie-algebra
   category: symbolic
   prompt: Decompose the tensor product of two SU(3) octets.
@@ -458,6 +484,44 @@
         q: [positive]
         r: [nonnegative]
         N: [integer, positive]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-spin-multiplets
+  category: symbolic
+  prompt: Decompose four spin-1/2 particles into total spin multiplets.
+  expected_tool: spin_multiplets
+  reference:
+    tool: spin_multiplets
+    arguments:
+      sites:
+        - spins: [{spin: '1/2'}]
+          copies: 4
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-finite-probability
+  category: symbolic
+  prompt: 100 people, 20 of them women, are paired uniformly at random. What is the probability that no two women are
+    paired?
+  expected_tool: finite_probability
+  reference:
+    tool: finite_probability
+    arguments:
+      action: random_pairing
+      people: 100
+      type_a: 20
+      label_a: woman
+      label_b: man
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-solve-conditions
+  category: symbolic
+  prompt: Find a, b, c with a+b+c=1, a-b=0 and a+b-c=0.
+  expected_tool: solve_conditions
+  reference:
+    tool: solve_conditions
+    arguments:
+      equations: [a + b + c = 1, a - b = 0, a + b - c = 0]
+      unknowns: [a, b, c]
   expect_card: {status: ok}
   source: Minerva capability examples and agent tool contracts
 - id: registry-curve-motion

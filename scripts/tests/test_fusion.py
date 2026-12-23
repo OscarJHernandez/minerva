@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from minerva_api.agent.evaluation.discovery import Catalog
 from minerva_api.agent.evaluation.fusion import SIGNALS, Signals, signals
+from minerva_api.agent.prompts import GROUP_TOOLS
 from minerva_api.agent.toolsets import CORE_TOOLS, GROUPS, group_of
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,7 +16,19 @@ ROOT = Path(__file__).resolve().parents[2]
 # a local Qwen3 4B, so a reworded sentence is listed here, in `docs/reliability/tool-fusion.md` too, until the next run.
 # Every other difference between the catalog and the measured inputs still fails the digest below.
 REWORDED_SINCE = {
+    "energy and normalized state through second order or order=3 or 4 (a degenerate one is refused: use "
+    "degenerate). action=degenerate (matrix or 2D oscillator): first-order splitting and the good states, or order=2 to 4. "
+    "action=terms: one `order` laid out as its sum over intermediate states (`component` for a state coefficient). "
+    "`claims` checks the USER's own coefficients without showing the right ones. ": "energy and normalized state "
+    "through second order or order=3 (a degenerate one is refused: use "
+    "degenerate). action=degenerate (matrix only): first-order splitting and the good states. ",
+    " V in x and y is the 2D isotropic oscillator, level n x + n y;": "",
     r"\sum {n=1}^{\infty} is evaluated if it converges.": "infinite sums are refused.",
+    " Curves with corners or pieces (|u|, min, max, cases), cusps and a vertical start are handled.": "",
+    "action=evaluate gives the value of the integral along explicit paths the USER plugs in (smooth, "
+    "piecewise, parametric, singular at an end; two quadratures must agree). Finite-difference checks and "
+    "stationary paths are run": "Numerical steps (action values, finite-difference checks, stationary paths) "
+    "need numbers that only the USER can choose and are run",
 }
 
 
@@ -24,6 +37,8 @@ def measured_inputs(bench, rows):
     for now, then in REWORDED_SINCE.items():
         assert sum(now in d for d in index.documents) == 1, "no longer needed: remove this entry"
         index.documents = [d.replace(now, then) for d in index.documents]
+    kept = zip(index.names, index.documents, strict=True)
+    index.documents = [d for name, d in kept if name not in bench.UNMEASURED]
     return bench.inputs(index, rows)
 
 
@@ -31,17 +46,25 @@ def measured_inputs(bench, rows):
 def bench():
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(ROOT / "scripts"))
+        import bench_tool_discovery
         import bench_tool_fusion
 
+        patch.setattr(
+            bench_tool_fusion, "UNMEASURED", bench_tool_discovery.UNMEASURED, raising=False
+        )
         yield bench_tool_fusion
 
 
 def test_fusion_split_and_report(bench):
-    suites = bench.datasets()
+    suites = {
+        k: [(p, e) for p, e in rows if not e & bench.UNMEASURED]
+        for k, rows in bench.datasets().items()
+    }
     audit = bench.core_audit()
     prompts = [p for rows in {**suites, **audit}.values() for p, _ in rows]
     assert len(set(prompts)) == len(prompts) == 425
-    assert {group_of(next(iter(e))) for _, e in suites["transfer"] if e} == set(GROUPS)
+    measured = {g for g in GROUPS if not set(GROUP_TOOLS[g]) <= bench.UNMEASURED}
+    assert {group_of(next(iter(e))) for _, e in suites["transfer"] if e} == measured
     assert {next(iter(e)) for _, e in audit["core_audit"] if e} == {*CORE_TOOLS, "load_tools"}
     config = json.loads((ROOT / "docs/reliability/fusion-config.json").read_text())
     assert config["signals"] == list(SIGNALS)

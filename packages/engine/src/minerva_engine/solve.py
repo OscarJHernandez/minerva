@@ -141,8 +141,8 @@ def _solve_polynomial(
             features=["solve:not-polynomial"],
             message=(
                 "This is not a polynomial equation in the unknown, and Minerva only solves "
-                "polynomial equations so far. A numerical root finder started from a guess "
-                "(Newton's method, bisection on a bracket) is the usual approach."
+                "polynomial equations exactly. A root of one variable can be found numerically in an "
+                "interval the user gives (`evaluate_numeric`, action `root`)."
             ),
         )
     degree = poly.degree()

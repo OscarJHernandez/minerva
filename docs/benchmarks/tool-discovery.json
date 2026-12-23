@@ -64,7 +64,7 @@
           ]
         }
       },
-      "mean_schemas": 17.875
+      "mean_schemas": 18.422
     },
     "auto": {
       "abstained": {
@@ -125,7 +125,7 @@
           ]
         }
       },
-      "mean_schemas": 16.859
+      "mean_schemas": 17.172
     },
     "bm25": {
       "domain_top1": {
@@ -170,7 +170,7 @@
           ]
         }
       },
-      "mrr": 0.8532,
+      "mrr": 0.8527,
       "top1": {
         "hits": 37,
         "n": 48,
@@ -220,23 +220,23 @@
           ]
         },
         "physics": {
-          "hits": 7,
+          "hits": 6,
           "n": 8,
           "wilson95": [
-            0.5291,
-            0.9776
+            0.4093,
+            0.9285
           ]
         },
         "statistics": {
-          "hits": 6,
+          "hits": 7,
           "n": 12,
           "wilson95": [
-            0.2538,
-            0.7462
+            0.3195,
+            0.8067
           ]
         }
       },
-      "mrr": 0.7233,
+      "mrr": 0.7206,
       "top1": {
         "hits": 30,
         "n": 48,
@@ -246,29 +246,29 @@
         ]
       },
       "top3": {
-        "hits": 36,
+        "hits": 37,
         "n": 48,
         "wilson95": [
-          0.6122,
-          0.8508
+          0.6346,
+          0.8669
         ]
       }
     },
     "lsa_only": {
       "abstained": {
-        "hits": 6,
+        "hits": 7,
         "n": 16,
         "wilson95": [
-          0.1848,
-          0.6136
+          0.231,
+          0.6682
         ]
       },
       "available": {
-        "hits": 29,
+        "hits": 30,
         "n": 48,
         "wilson95": [
-          0.4631,
-          0.7298
+          0.4836,
+          0.7478
         ]
       },
       "domains": {
@@ -281,11 +281,11 @@
           ]
         },
         "analysis": {
-          "hits": 4,
+          "hits": 5,
           "n": 8,
           "wilson95": [
-            0.2152,
-            0.7848
+            0.3057,
+            0.8632
           ]
         },
         "ml": {
@@ -313,7 +313,7 @@
           ]
         }
       },
-      "mean_schemas": 16.141
+      "mean_schemas": 16.344
     },
     "rank_paired": {
       "exact_two_sided_p": 0.11846923828125,
@@ -395,7 +395,7 @@
           ]
         }
       },
-      "mean_schemas": 17.622
+      "mean_schemas": 17.841
     },
     "auto": {
       "abstained": null,
@@ -465,7 +465,7 @@
           ]
         }
       },
-      "mean_schemas": 16.537
+      "mean_schemas": 16.598
     },
     "bm25": {
       "domain_top1": {
@@ -486,11 +486,11 @@
           ]
         },
         "false_claim": {
-          "hits": 7,
+          "hits": 6,
           "n": 13,
           "wilson95": [
-            0.2914,
-            0.7679
+            0.2321,
+            0.7086
           ]
         },
         "multistep": {
@@ -526,21 +526,21 @@
           ]
         }
       },
-      "mrr": 0.7547,
+      "mrr": 0.7438,
       "top1": {
-        "hits": 53,
+        "hits": 52,
         "n": 82,
         "wilson95": [
-          0.5384,
-          0.7411
+          0.5261,
+          0.7302
         ]
       },
       "top3": {
-        "hits": 70,
+        "hits": 68,
         "n": 82,
         "wilson95": [
-          0.7614,
-          0.9143
+          0.7336,
+          0.8955
         ]
       }
     },
@@ -560,11 +560,11 @@
           ]
         },
         "calculus": {
-          "hits": 9,
+          "hits": 8,
           "n": 21,
           "wilson95": [
-            0.2447,
-            0.6345
+            0.2075,
+            0.5912
           ]
         },
         "false_claim": {
@@ -584,11 +584,11 @@
           ]
         },
         "physics": {
-          "hits": 16,
+          "hits": 17,
           "n": 30,
           "wilson95": [
-            0.3614,
-            0.6977
+            0.392,
+            0.7262
           ]
         },
         "tensor_matrix": {
@@ -608,7 +608,7 @@
           ]
         }
       },
-      "mrr": 0.6419,
+      "mrr": 0.6304,
       "top1": {
         "hits": 42,
         "n": 82,
@@ -618,11 +618,11 @@
         ]
       },
       "top3": {
-        "hits": 60,
+        "hits": 57,
         "n": 82,
         "wilson95": [
-          0.627,
-          0.8156
+          0.5886,
+          0.7842
         ]
       }
     },
@@ -646,11 +646,11 @@
           ]
         },
         "calculus": {
-          "hits": 5,
+          "hits": 6,
           "n": 21,
           "wilson95": [
-            0.1063,
-            0.4509
+            0.1381,
+            0.4996
           ]
         },
         "false_claim": {
@@ -670,11 +670,11 @@
           ]
         },
         "physics": {
-          "hits": 12,
+          "hits": 11,
           "n": 30,
           "wilson95": [
-            0.2459,
-            0.5768
+            0.2187,
+            0.5449
           ]
         },
         "tensor_matrix": {
@@ -694,15 +694,15 @@
           ]
         }
       },
-      "mean_schemas": 15.207
+      "mean_schemas": 15.305
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.043285250663757324,
-      "losses": 18,
-      "wins": 7
+      "exact_two_sided_p": 0.08715855330228806,
+      "losses": 19,
+      "wins": 9
     }
   },
-  "inputs_sha256": "2453f88dc886d41b84bd5c7734fbb06f34706a76c118793e1da69b00895b8f6b",
+  "inputs_sha256": "c9564897b209886944dcb020f7d06bd154353bddd81f61c1bcf977b5ba616e85",
   "paraphrases": {
     "abstention_paired": {
       "exact_two_sided_p": 1.0,
@@ -712,19 +712,19 @@
     "augmented": {
       "abstained": null,
       "available": {
-        "hits": 59,
-        "n": 77,
+        "hits": 62,
+        "n": 82,
         "wilson95": [
-          0.6605,
-          0.8467
+          0.6531,
+          0.8362
         ]
       },
       "domains": {
         "algebraic": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -801,10 +801,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -864,6 +864,14 @@
             0.9385
           ]
         },
+        "motion_series": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
+          ]
+        },
         "numeric": {
           "hits": 0,
           "n": 1,
@@ -897,11 +905,11 @@
           ]
         },
         "quantum": {
-          "hits": 2,
+          "hits": 3,
           "n": 3,
           "wilson95": [
-            0.2077,
-            0.9385
+            0.4385,
+            1
           ]
         },
         "quantum_fields": {
@@ -946,10 +954,10 @@
         },
         "statistics": {
           "hits": 10,
-          "n": 11,
+          "n": 12,
           "wilson95": [
-            0.6226,
-            0.9838
+            0.552,
+            0.953
           ]
         },
         "statmech": {
@@ -966,6 +974,14 @@
           "wilson95": [
             0,
             0.7935
+          ]
+        },
+        "trajectory": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
           ]
         },
         "transformer": {
@@ -985,11 +1001,11 @@
           ]
         },
         "units": {
-          "hits": 4,
+          "hits": 3,
           "n": 4,
           "wilson95": [
-            0.5101,
-            1
+            0.3006,
+            0.9544
           ]
         },
         "variation": {
@@ -1009,24 +1025,24 @@
           ]
         }
       },
-      "mean_schemas": 17.844
+      "mean_schemas": 17.854
     },
     "auto": {
       "abstained": null,
       "available": {
-        "hits": 45,
-        "n": 77,
+        "hits": 50,
+        "n": 82,
         "wilson95": [
-          0.4729,
-          0.6879
+          0.5015,
+          0.7082
         ]
       },
       "domains": {
         "algebraic": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -1103,10 +1119,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -1166,6 +1182,14 @@
             0.7923
           ]
         },
+        "motion_series": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
+          ]
+        },
         "numeric": {
           "hits": 0,
           "n": 1,
@@ -1199,11 +1223,11 @@
           ]
         },
         "quantum": {
-          "hits": 2,
+          "hits": 3,
           "n": 3,
           "wilson95": [
-            0.2077,
-            0.9385
+            0.4385,
+            1
           ]
         },
         "quantum_fields": {
@@ -1247,11 +1271,11 @@
           ]
         },
         "statistics": {
-          "hits": 8,
-          "n": 11,
+          "hits": 9,
+          "n": 12,
           "wilson95": [
-            0.4344,
-            0.9025
+            0.4677,
+            0.9111
           ]
         },
         "statmech": {
@@ -1268,6 +1292,14 @@
           "wilson95": [
             0,
             0.7935
+          ]
+        },
+        "trajectory": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
           ]
         },
         "transformer": {
@@ -1311,16 +1343,16 @@
           ]
         }
       },
-      "mean_schemas": 16.662
+      "mean_schemas": 16.939
     },
     "bm25": {
       "domain_top1": {
         "algebraic": {
           "hits": 1,
-          "n": 2,
+          "n": 3,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.0615,
+            0.7923
           ]
         },
         "approximation": {
@@ -1364,11 +1396,11 @@
           ]
         },
         "distributions": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "exploration": {
@@ -1396,10 +1428,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -1459,6 +1491,14 @@
             0.9385
           ]
         },
+        "motion_series": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
+          ]
+        },
         "numeric": {
           "hits": 1,
           "n": 1,
@@ -1540,19 +1580,19 @@
           ]
         },
         "statistics": {
-          "hits": 7,
-          "n": 11,
+          "hits": 8,
+          "n": 12,
           "wilson95": [
-            0.3538,
-            0.8483
+            0.3906,
+            0.8619
           ]
         },
         "statmech": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "stochastic": {
@@ -1561,6 +1601,14 @@
           "wilson95": [
             0.2065,
             1
+          ]
+        },
+        "trajectory": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
           ]
         },
         "transformer": {
@@ -1604,21 +1652,21 @@
           ]
         }
       },
-      "mrr": 0.6941,
+      "mrr": 0.6774,
       "top1": {
         "hits": 44,
-        "n": 77,
+        "n": 82,
         "wilson95": [
-          0.4601,
-          0.676
+          0.4294,
+          0.6404
         ]
       },
       "top3": {
-        "hits": 60,
-        "n": 77,
+        "hits": 64,
+        "n": 82,
         "wilson95": [
-          0.6746,
-          0.8573
+          0.6795,
+          0.8564
         ]
       }
     },
@@ -1626,30 +1674,30 @@
       "analyze_lagrangian": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 2,
+        "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 5
       },
       "approximation": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 13,
+        "bm25_rank": 15,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 9
       },
       "bayesian_computation": {
         "augmented": false,
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 12
+        "lsa_rank": 13
       },
       "causal_inference": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 75,
+        "bm25_rank": 79,
         "lsa_only": false,
-        "lsa_rank": 9
+        "lsa_rank": 11
       },
       "check_equation_step": {
         "augmented": true,
@@ -1670,20 +1718,27 @@
         "auto": true,
         "bm25_rank": 8,
         "lsa_only": true,
-        "lsa_rank": 8
+        "lsa_rank": 7
       },
       "check_inequality": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 16,
+        "bm25_rank": 15,
         "lsa_only": false,
-        "lsa_rank": 25
+        "lsa_rank": 40
+      },
+      "check_trajectory": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 2,
+        "lsa_only": false,
+        "lsa_rank": 1
       },
       "check_units": {
-        "augmented": true,
+        "augmented": false,
         "auto": false,
-        "bm25_rank": 33,
-        "lsa_only": true,
+        "bm25_rank": 37,
+        "lsa_only": false,
         "lsa_rank": 1
       },
       "classic_problem": {
@@ -1698,7 +1753,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 5
+        "lsa_rank": 11
       },
       "complex_plane": {
         "augmented": true,
@@ -1712,7 +1767,7 @@
         "auto": true,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 18
+        "lsa_rank": 9
       },
       "curve_motion": {
         "augmented": true,
@@ -1732,15 +1787,15 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "distribution": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 1,
+        "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 1
+        "lsa_rank": 2
       },
       "effective_potential": {
         "augmented": true,
@@ -1766,8 +1821,8 @@
       "expand_motion": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 5,
-        "lsa_only": true,
+        "bm25_rank": 6,
+        "lsa_only": false,
         "lsa_rank": 4
       },
       "expectation": {
@@ -1798,6 +1853,13 @@
         "lsa_only": true,
         "lsa_rank": 4
       },
+      "finite_probability": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": true,
+        "lsa_rank": 1
+      },
       "four_vectors": {
         "augmented": true,
         "auto": false,
@@ -1815,9 +1877,9 @@
       "galois_group": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 10,
+        "bm25_rank": 11,
         "lsa_only": false,
-        "lsa_rank": 18
+        "lsa_rank": 26
       },
       "gaussian_functional": {
         "augmented": true,
@@ -1838,7 +1900,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 5
+        "lsa_rank": 3
       },
       "group_theory": {
         "augmented": true,
@@ -1852,14 +1914,14 @@
         "auto": true,
         "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 5
       },
       "hypothesis_test": {
         "augmented": false,
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 15
+        "lsa_rank": 11
       },
       "information_theory": {
         "augmented": true,
@@ -1879,8 +1941,8 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 2,
-        "lsa_only": true,
-        "lsa_rank": 3
+        "lsa_only": false,
+        "lsa_rank": 4
       },
       "lda_collapsed": {
         "augmented": true,
@@ -1906,9 +1968,9 @@
       "linear_algebra": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 33,
+        "bm25_rank": 34,
         "lsa_only": false,
-        "lsa_rank": 29
+        "lsa_rank": 30
       },
       "linear_gaussian": {
         "augmented": true,
@@ -1927,9 +1989,9 @@
       "markov_chain": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 7,
+        "bm25_rank": 8,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 3
       },
       "matrix_calculus": {
         "augmented": true,
@@ -1948,7 +2010,7 @@
       "multivariate_normal": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 2,
+        "bm25_rank": 3,
         "lsa_only": false,
         "lsa_rank": 3
       },
@@ -1957,14 +2019,14 @@
         "auto": true,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 5
+        "lsa_rank": 3
       },
       "nuclear_forces": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
-        "lsa_rank": 2
+        "lsa_only": true,
+        "lsa_rank": 1
       },
       "ode_analyze": {
         "augmented": true,
@@ -1976,16 +2038,16 @@
       "ode_solve_numerical": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 4,
+        "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 2
+        "lsa_rank": 3
       },
       "ode_solve_symbolic": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 15
+        "lsa_rank": 10
       },
       "optimisation": {
         "augmented": true,
@@ -1997,9 +2059,16 @@
       "pde": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 3,
+        "bm25_rank": 2,
         "lsa_only": false,
         "lsa_rank": 2
+      },
+      "perturbation_series": {
+        "augmented": false,
+        "auto": false,
+        "bm25_rank": 6,
+        "lsa_only": false,
+        "lsa_rank": 1
       },
       "perturbation_solve": {
         "augmented": true,
@@ -2013,7 +2082,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 23
+        "lsa_rank": 33
       },
       "poisson_counts": {
         "augmented": true,
@@ -2030,8 +2099,8 @@
         "lsa_rank": 3
       },
       "quantum_perturbation": {
-        "augmented": false,
-        "auto": false,
+        "augmented": true,
+        "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
         "lsa_rank": 1
@@ -2048,7 +2117,7 @@
         "auto": false,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 36
+        "lsa_rank": 34
       },
       "routh_reduce": {
         "augmented": false,
@@ -2064,12 +2133,19 @@
         "lsa_only": true,
         "lsa_rank": 2
       },
+      "solve_conditions": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 2,
+        "lsa_only": true,
+        "lsa_rank": 1
+      },
       "solve_recurrence": {
         "augmented": false,
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 3
+        "lsa_rank": 10
       },
       "spacetime_kinematics": {
         "augmented": true,
@@ -2078,10 +2154,17 @@
         "lsa_only": true,
         "lsa_rank": 1
       },
+      "spin_multiplets": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": true,
+        "lsa_rank": 1
+      },
       "statistical_mechanics": {
         "augmented": true,
         "auto": false,
-        "bm25_rank": 1,
+        "bm25_rank": 2,
         "lsa_only": true,
         "lsa_rank": 1
       },
@@ -2097,14 +2180,14 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 2
+        "lsa_rank": 3
       },
       "sums": {
-        "augmented": true,
+        "augmented": false,
         "auto": false,
         "bm25_rank": 1,
-        "lsa_only": true,
-        "lsa_rank": 46
+        "lsa_only": false,
+        "lsa_rank": 42
       },
       "tensor_canonicalize": {
         "augmented": true,
@@ -2132,7 +2215,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 11
+        "lsa_rank": 14
       },
       "tree_ensemble": {
         "augmented": true,
@@ -2146,14 +2229,14 @@
         "auto": false,
         "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 1
+        "lsa_rank": 4
       },
       "vector_calculus": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 28
+        "lsa_rank": 38
       },
       "wkb": {
         "augmented": true,
@@ -2164,18 +2247,18 @@
       }
     },
     "coverage_paired": {
-      "exact_two_sided_p": 0.0001220703125,
+      "exact_two_sided_p": 0.00048828125,
       "losses": 0,
-      "wins": 14
+      "wins": 12
     },
     "lsa": {
       "domain_top1": {
         "algebraic": {
-          "hits": 1,
-          "n": 2,
+          "hits": 2,
+          "n": 3,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -2219,11 +2302,11 @@
           ]
         },
         "distributions": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "exploration": {
@@ -2251,11 +2334,11 @@
           ]
         },
         "groups": {
-          "hits": 1,
-          "n": 2,
+          "hits": 2,
+          "n": 3,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.2077,
+            0.9385
           ]
         },
         "hamiltonian": {
@@ -2314,6 +2397,14 @@
             0.7923
           ]
         },
+        "motion_series": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
+          ]
+        },
         "numeric": {
           "hits": 1,
           "n": 1,
@@ -2339,11 +2430,11 @@
           ]
         },
         "qft": {
-          "hits": 1,
+          "hits": 2,
           "n": 2,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.3424,
+            1
           ]
         },
         "quantum": {
@@ -2395,11 +2486,11 @@
           ]
         },
         "statistics": {
-          "hits": 7,
-          "n": 11,
+          "hits": 8,
+          "n": 12,
           "wilson95": [
-            0.3538,
-            0.8483
+            0.3906,
+            0.8619
           ]
         },
         "statmech": {
@@ -2416,6 +2507,14 @@
           "wilson95": [
             0,
             0.7935
+          ]
+        },
+        "trajectory": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
           ]
         },
         "transformer": {
@@ -2443,11 +2542,11 @@
           ]
         },
         "variation": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "vector": {
@@ -2459,41 +2558,41 @@
           ]
         }
       },
-      "mrr": 0.6337,
+      "mrr": 0.6393,
       "top1": {
-        "hits": 39,
-        "n": 77,
+        "hits": 43,
+        "n": 82,
         "wilson95": [
-          0.3972,
-          0.6152
+          0.4176,
+          0.629
         ]
       },
       "top3": {
-        "hits": 54,
-        "n": 77,
+        "hits": 59,
+        "n": 82,
         "wilson95": [
-          0.5915,
-          0.792
+          0.6141,
+          0.8052
         ]
       }
     },
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 38,
-        "n": 77,
+        "hits": 39,
+        "n": 82,
         "wilson95": [
-          0.3848,
-          0.6028
+          0.371,
+          0.5824
         ]
       },
       "domains": {
         "algebraic": {
-          "hits": 1,
-          "n": 2,
+          "hits": 2,
+          "n": 3,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -2569,11 +2668,11 @@
           ]
         },
         "groups": {
-          "hits": 1,
-          "n": 2,
+          "hits": 2,
+          "n": 3,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.2077,
+            0.9385
           ]
         },
         "hamiltonian": {
@@ -2609,11 +2708,11 @@
           ]
         },
         "mechanics": {
-          "hits": 5,
+          "hits": 3,
           "n": 7,
           "wilson95": [
-            0.3589,
-            0.9178
+            0.1582,
+            0.7495
           ]
         },
         "ml": {
@@ -2630,6 +2729,14 @@
           "wilson95": [
             0.0615,
             0.7923
+          ]
+        },
+        "motion_series": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
           ]
         },
         "numeric": {
@@ -2657,11 +2764,11 @@
           ]
         },
         "qft": {
-          "hits": 0,
+          "hits": 2,
           "n": 2,
           "wilson95": [
-            0,
-            0.6576
+            0.3424,
+            1
           ]
         },
         "quantum": {
@@ -2714,10 +2821,10 @@
         },
         "statistics": {
           "hits": 8,
-          "n": 11,
+          "n": 12,
           "wilson95": [
-            0.4344,
-            0.9025
+            0.3906,
+            0.8619
           ]
         },
         "statmech": {
@@ -2729,6 +2836,14 @@
           ]
         },
         "stochastic": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
+          ]
+        },
+        "trajectory": {
           "hits": 0,
           "n": 1,
           "wilson95": [
@@ -2753,11 +2868,11 @@
           ]
         },
         "units": {
-          "hits": 3,
+          "hits": 2,
           "n": 4,
           "wilson95": [
-            0.3006,
-            0.9544
+            0.15,
+            0.85
           ]
         },
         "variation": {
@@ -2777,12 +2892,12 @@
           ]
         }
       },
-      "mean_schemas": 15.792
+      "mean_schemas": 15.622
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.359283447265625,
-      "losses": 12,
-      "wins": 7
+      "exact_two_sided_p": 1.0,
+      "losses": 11,
+      "wins": 10
     }
   },
   "probe_sha256": "ea6c1837e257b0380c07640fb74c44f6ee75ca822be5544381235d15422c62fa",
@@ -2795,20 +2910,20 @@
     "augmented": {
       "abstained": null,
       "available": {
-        "hits": 75,
-        "n": 77,
+        "hits": 79,
+        "n": 82,
         "wilson95": [
-          0.9102,
-          0.9928
+          0.8979,
+          0.9875
         ]
       },
       "domains": {
         "algebraic": {
           "hits": 2,
-          "n": 2,
+          "n": 3,
           "wilson95": [
-            0.3424,
-            1
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -2884,10 +2999,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -2944,6 +3059,14 @@
           "n": 3,
           "wilson95": [
             0.4385,
+            1
+          ]
+        },
+        "motion_series": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
             1
           ]
         },
@@ -3028,10 +3151,10 @@
           ]
         },
         "statistics": {
-          "hits": 11,
-          "n": 11,
+          "hits": 12,
+          "n": 12,
           "wilson95": [
-            0.7412,
+            0.7575,
             1
           ]
         },
@@ -3044,6 +3167,14 @@
           ]
         },
         "stochastic": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
+          ]
+        },
+        "trajectory": {
           "hits": 1,
           "n": 1,
           "wilson95": [
@@ -3092,25 +3223,25 @@
           ]
         }
       },
-      "mean_schemas": 19.078
+      "mean_schemas": 19.5
     },
     "auto": {
       "abstained": null,
       "available": {
-        "hits": 72,
-        "n": 77,
+        "hits": 76,
+        "n": 82,
         "wilson95": [
-          0.8568,
-          0.9719
+          0.8494,
+          0.966
         ]
       },
       "domains": {
         "algebraic": {
           "hits": 2,
-          "n": 2,
+          "n": 3,
           "wilson95": [
-            0.3424,
-            1
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -3186,10 +3317,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -3246,6 +3377,14 @@
           "n": 3,
           "wilson95": [
             0.4385,
+            1
+          ]
+        },
+        "motion_series": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
             1
           ]
         },
@@ -3330,10 +3469,10 @@
           ]
         },
         "statistics": {
-          "hits": 11,
-          "n": 11,
+          "hits": 12,
+          "n": 12,
           "wilson95": [
-            0.7412,
+            0.7575,
             1
           ]
         },
@@ -3346,6 +3485,14 @@
           ]
         },
         "stochastic": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
+          ]
+        },
+        "trajectory": {
           "hits": 1,
           "n": 1,
           "wilson95": [
@@ -3394,16 +3541,16 @@
           ]
         }
       },
-      "mean_schemas": 18.519
+      "mean_schemas": 18.768
     },
     "bm25": {
       "domain_top1": {
         "algebraic": {
           "hits": 2,
-          "n": 2,
+          "n": 3,
           "wilson95": [
-            0.3424,
-            1
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -3479,10 +3626,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -3542,6 +3689,14 @@
             0.9385
           ]
         },
+        "motion_series": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
+          ]
+        },
         "numeric": {
           "hits": 1,
           "n": 1,
@@ -3623,10 +3778,10 @@
           ]
         },
         "statistics": {
-          "hits": 11,
-          "n": 11,
+          "hits": 12,
+          "n": 12,
           "wilson95": [
-            0.7412,
+            0.7575,
             1
           ]
         },
@@ -3639,6 +3794,14 @@
           ]
         },
         "stochastic": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
+          ]
+        },
+        "trajectory": {
           "hits": 1,
           "n": 1,
           "wilson95": [
@@ -3687,21 +3850,21 @@
           ]
         }
       },
-      "mrr": 0.8872,
+      "mrr": 0.8801,
       "top1": {
-        "hits": 64,
-        "n": 77,
+        "hits": 68,
+        "n": 82,
         "wilson95": [
-          0.7323,
-          0.8986
+          0.7336,
+          0.8955
         ]
       },
       "top3": {
-        "hits": 73,
-        "n": 77,
+        "hits": 76,
+        "n": 82,
         "wilson95": [
-          0.8739,
-          0.9796
+          0.8494,
+          0.966
         ]
       }
     },
@@ -3709,16 +3872,16 @@
       "analyze_lagrangian": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 3,
+        "bm25_rank": 4,
         "lsa_only": true,
-        "lsa_rank": 7
+        "lsa_rank": 11
       },
       "approximation": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 56,
+        "bm25_rank": 59,
         "lsa_only": false,
-        "lsa_rank": 18
+        "lsa_rank": 23
       },
       "bayesian_computation": {
         "augmented": true,
@@ -3753,7 +3916,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 5
+        "lsa_rank": 6
       },
       "check_inequality": {
         "augmented": true,
@@ -3762,12 +3925,19 @@
         "lsa_only": true,
         "lsa_rank": 1
       },
+      "check_trajectory": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": false,
+        "lsa_rank": 3
+      },
       "check_units": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": true,
-        "lsa_rank": 2
+        "lsa_rank": 1
       },
       "classic_problem": {
         "augmented": true,
@@ -3781,14 +3951,14 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 7
+        "lsa_rank": 10
       },
       "complex_plane": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 1
+        "lsa_rank": 2
       },
       "convert_units": {
         "augmented": true,
@@ -3821,7 +3991,7 @@
       "distribution": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 6,
+        "bm25_rank": 7,
         "lsa_only": false,
         "lsa_rank": 2
       },
@@ -3881,6 +4051,13 @@
         "lsa_only": false,
         "lsa_rank": 1
       },
+      "finite_probability": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": true,
+        "lsa_rank": 1
+      },
       "four_vectors": {
         "augmented": true,
         "auto": true,
@@ -3927,7 +4104,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "hamiltonian_mechanics": {
@@ -3942,7 +4119,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 7
+        "lsa_rank": 16
       },
       "information_theory": {
         "augmented": true,
@@ -3962,7 +4139,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 2
       },
       "lda_collapsed": {
@@ -3984,14 +4161,14 @@
         "auto": true,
         "bm25_rank": 3,
         "lsa_only": false,
-        "lsa_rank": 50
+        "lsa_rank": 60
       },
       "linear_algebra": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 32
+        "lsa_rank": 23
       },
       "linear_gaussian": {
         "augmented": true,
@@ -4039,8 +4216,8 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 2,
-        "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_only": true,
+        "lsa_rank": 6
       },
       "nuclear_forces": {
         "augmented": true,
@@ -4054,7 +4231,7 @@
         "auto": true,
         "bm25_rank": 3,
         "lsa_only": false,
-        "lsa_rank": 2
+        "lsa_rank": 3
       },
       "ode_solve_numerical": {
         "augmented": false,
@@ -4066,22 +4243,29 @@
       "ode_solve_symbolic": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 21,
+        "bm25_rank": 22,
         "lsa_only": false,
-        "lsa_rank": 13
+        "lsa_rank": 12
       },
       "optimisation": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 19
+        "lsa_rank": 25
       },
       "pde": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
+        "lsa_rank": 1
+      },
+      "perturbation_series": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "perturbation_solve": {
@@ -4096,7 +4280,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 46
+        "lsa_rank": 63
       },
       "poisson_counts": {
         "augmented": true,
@@ -4131,7 +4315,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 33
+        "lsa_rank": 37
       },
       "routh_reduce": {
         "augmented": true,
@@ -4145,7 +4329,14 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 1
+        "lsa_rank": 2
+      },
+      "solve_conditions": {
+        "augmented": false,
+        "auto": false,
+        "bm25_rank": 74,
+        "lsa_only": false,
+        "lsa_rank": 65
       },
       "solve_recurrence": {
         "augmented": true,
@@ -4155,6 +4346,13 @@
         "lsa_rank": 1
       },
       "spacetime_kinematics": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": true,
+        "lsa_rank": 1
+      },
+      "spin_multiplets": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
@@ -4179,14 +4377,14 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "sums": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "tensor_canonicalize": {
@@ -4201,7 +4399,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 3
+        "lsa_rank": 2
       },
       "time_series": {
         "augmented": true,
@@ -4227,7 +4425,7 @@
       "variation": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 4,
+        "bm25_rank": 5,
         "lsa_only": false,
         "lsa_rank": 1
       },
@@ -4255,10 +4453,10 @@
       "domain_top1": {
         "algebraic": {
           "hits": 2,
-          "n": 2,
+          "n": 3,
           "wilson95": [
-            0.3424,
-            1
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -4286,11 +4484,11 @@
           ]
         },
         "complex": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "curves": {
@@ -4334,10 +4532,10 @@
           ]
         },
         "groups": {
-          "hits": 2,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.3424,
+            0.4385,
             1
           ]
         },
@@ -4374,11 +4572,11 @@
           ]
         },
         "mechanics": {
-          "hits": 4,
+          "hits": 3,
           "n": 7,
           "wilson95": [
-            0.2505,
-            0.8418
+            0.1582,
+            0.7495
           ]
         },
         "ml": {
@@ -4395,6 +4593,14 @@
           "wilson95": [
             0.0615,
             0.7923
+          ]
+        },
+        "motion_series": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
           ]
         },
         "numeric": {
@@ -4478,11 +4684,11 @@
           ]
         },
         "statistics": {
-          "hits": 10,
-          "n": 11,
+          "hits": 11,
+          "n": 12,
           "wilson95": [
-            0.6226,
-            0.9838
+            0.6461,
+            0.9851
           ]
         },
         "statmech": {
@@ -4499,6 +4705,14 @@
           "wilson95": [
             0.2065,
             1
+          ]
+        },
+        "trajectory": {
+          "hits": 0,
+          "n": 1,
+          "wilson95": [
+            0,
+            0.7935
           ]
         },
         "transformer": {
@@ -4518,11 +4732,11 @@
           ]
         },
         "units": {
-          "hits": 3,
+          "hits": 4,
           "n": 4,
           "wilson95": [
-            0.3006,
-            0.9544
+            0.5101,
+            1
           ]
         },
         "variation": {
@@ -4542,41 +4756,41 @@
           ]
         }
       },
-      "mrr": 0.7933,
+      "mrr": 0.7759,
       "top1": {
-        "hits": 56,
-        "n": 77,
+        "hits": 58,
+        "n": 82,
         "wilson95": [
-          0.6188,
-          0.8142
+          0.6013,
+          0.7947
         ]
       },
       "top3": {
-        "hits": 64,
-        "n": 77,
+        "hits": 68,
+        "n": 82,
         "wilson95": [
-          0.7323,
-          0.8986
+          0.7336,
+          0.8955
         ]
       }
     },
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 50,
-        "n": 77,
+        "hits": 56,
+        "n": 82,
         "wilson95": [
-          0.538,
-          0.7465
+          0.576,
+          0.7735
         ]
       },
       "domains": {
         "algebraic": {
           "hits": 2,
-          "n": 2,
+          "n": 3,
           "wilson95": [
-            0.3424,
-            1
+            0.2077,
+            0.9385
           ]
         },
         "approximation": {
@@ -4652,11 +4866,11 @@
           ]
         },
         "groups": {
-          "hits": 1,
-          "n": 2,
+          "hits": 3,
+          "n": 3,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.4385,
+            1
           ]
         },
         "hamiltonian": {
@@ -4692,11 +4906,11 @@
           ]
         },
         "mechanics": {
-          "hits": 4,
+          "hits": 3,
           "n": 7,
           "wilson95": [
-            0.2505,
-            0.8418
+            0.1582,
+            0.7495
           ]
         },
         "ml": {
@@ -4708,11 +4922,19 @@
           ]
         },
         "ml_models": {
-          "hits": 1,
+          "hits": 2,
           "n": 3,
           "wilson95": [
-            0.0615,
-            0.7923
+            0.2077,
+            0.9385
+          ]
+        },
+        "motion_series": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
           ]
         },
         "numeric": {
@@ -4796,11 +5018,11 @@
           ]
         },
         "statistics": {
-          "hits": 9,
-          "n": 11,
+          "hits": 11,
+          "n": 12,
           "wilson95": [
-            0.523,
-            0.9486
+            0.6461,
+            0.9851
           ]
         },
         "statmech": {
@@ -4812,6 +5034,14 @@
           ]
         },
         "stochastic": {
+          "hits": 1,
+          "n": 1,
+          "wilson95": [
+            0.2065,
+            1
+          ]
+        },
+        "trajectory": {
           "hits": 0,
           "n": 1,
           "wilson95": [
@@ -4860,12 +5090,12 @@
           ]
         }
       },
-      "mean_schemas": 16.26
+      "mean_schemas": 16.756
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.021484375,
-      "losses": 9,
-      "wins": 1
+      "exact_two_sided_p": 0.012939453125,
+      "losses": 12,
+      "wins": 2
     }
   }
 }

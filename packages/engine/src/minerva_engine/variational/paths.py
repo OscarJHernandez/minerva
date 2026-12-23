@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from itertools import pairwise
 from typing import Any
@@ -18,25 +19,55 @@ import mpmath as mp
 import sympy as sp
 
 from ..differentiate import check_derivative
-from ..errors import LimitError, ParseError, UnsupportedInput
+from ..errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from ..latexparse import parse_latex
 from ..textparse import parse_text
 from .models import SampledFunction
 from .setup import Problem
 
+_BARE_PI = re.compile(r"(?<![A-Za-z\\])pi(?![A-Za-z_])")
+_TEXT_NAME = re.compile(r"[A-Za-z]\d|(?<!\\)\b[A-Za-z]{3,}")
+
 
 def parse_in_variable(
-    problem: Problem, source: str, fmt: str, extra: Mapping[str, Any] | None = None
+    problem: Problem, source: str, fmt: str, *, piecewise: bool = False
 ) -> sp.Expr:
-    """An expression in the independent variable and the problem's parameters (no jets)."""
+    """An expression in the independent variable and the problem's parameters (no jets).
+
+    `piecewise` lets a path to be integrated be given in pieces (`pathvalue` splits it at its corners). A source its
+    own syntax cannot read is read by the other strict parser when that one can, and `problem.reading` says so.
+    """
     assumptions = {k: list(v) for k, v in problem.assumptions.items()}
     assumptions.setdefault(problem.variable.name, ["real"])
-    kwargs: dict[str, Any] = {"assumptions": assumptions, "limits": problem.limits}
-    expr = parse_text(source, **kwargs) if fmt == "text" else parse_latex(source, **kwargs)
-    return sp.sympify(expr)
+    kwargs: dict[str, Any] = {
+        "assumptions": assumptions,
+        "limits": problem.limits,
+        "allow_piecewise": piecewise,
+    }
+    here, other = (parse_text, parse_latex) if fmt == "text" else (parse_latex, parse_text)
+    try:
+        return sp.sympify(here(source, **kwargs))
+    except ParseError:
+        # in LaTeX `x1` is x times 1 and `speed` is five letters: neither is what a text field means
+        if other is parse_latex and _TEXT_NAME.search(source):
+            raise
+        try:
+            expr = sp.sympify(other(source, **kwargs))
+        except MinervaMathError:
+            pass
+        else:
+            line = (
+                f"{source} was read as {'LaTeX' if other is parse_latex else 'plain text'}: {expr}"
+            )
+            if line not in problem.reading:
+                problem.reading.append(line)
+            return expr
+        raise
 
 
 def numeric_value(problem: Problem, source: str, fmt: str) -> sp.Expr:
+    if fmt != "text":  # a number has no letters p and i, so `pi` can only be the constant
+        source = _BARE_PI.sub(r"\\pi ", source)
     expr = parse_in_variable(problem, source, fmt)
     if not expr.is_number or expr.has(sp.zoo, sp.oo, sp.nan, -sp.oo):
         raise ParseError(f"{source!r} is not a finite number")

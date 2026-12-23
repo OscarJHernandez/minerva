@@ -113,6 +113,7 @@ uv run python -m minerva_engine.creative_telescoping.benchmark [--check]  # 29 p
 uv run python -m minerva_engine.integration_strategy.benchmark [--check]  # techniques vs. quadrature, default call vs. requested strategy; docs/integration-strategies-benchmark.md + docs/benchmarks/integration_strategies.json
 uv run python scripts/capabilities.py [--check]       # regenerate docs/capabilities.md + site data from docs/capabilities.yaml (CI runs --check)
 uv run python scripts/benchmarks_site.py [--check]   # regenerate apps/site/src/data/benchmarks.json from docs/benchmarks/*.json for the site's /benchmarks page (every count read from a committed report; it refuses a failing case, a lost refusal, counts that do not add up or a chat report without the model's identity); `test_benchmarks_site.py` runs --check
+uv run python scripts/progress_chart.py [--check] | add --from result.json --label NAME   # hidden-set scores per version (docs/benchmarks/progress.json: scores, commit ids, dates, labels only) -> docs/progress.md and docs/media/progress-{light,dark}.svg (no chart without runs; CI runs --check)
 uv run python scripts/verification_report.py [--check|--compare docs/benchmarks/verification-summary-baseline.json]   # false accepts/rejects, counterexamples, evidence kinds by domain; CI runs --check (docs/verification-testing.md)
 uv run python -m minerva_engine.reference_benchmark [--check] [--tier pr|extended]   # (extended rewrites the report) expected answers are hand-written in minerva_engine/reference/, never regenerated
 MINERVA_TEST_TIER=extended MINERVA_HYPOTHESIS_PROFILE=extended uv run pytest packages/engine --hypothesis-seed=N   # extended tier: `make test-extended` (nightly workflow runs it)
@@ -173,7 +174,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   from the WHOLE conversation, not the replayed window. A new tool must be in `CORE_TOOLS` or exactly one group
   (`test_every_tool_is_core_or_in_exactly_one_group`), a new rule goes in the block of its group, and
   `test_the_smallest_request_stays_far_below_a_small_window` fails when the core grows too large. Do not send every tool
-  again "to be safe" and do not remove the estimate before a model call.
+  again "to be safe" and do not remove the estimate before a model call. `Tool.schema()` drops Pydantic's generated titles
+  because `statistics` plus `numeric` had grown past the default window, which silently dropped every earlier turn
+  (`test_every_group_leaves_room_for_the_conversation`): shorten descriptions before adding to a full group.
 - Tool names and notation (`docs/agent-reliability.md`): the prompt never writes a group name next to a tool name with a
   period; `toolsets.resolve_tool_name` accepts only closed aliases (`<group>.<tool>` when the group holds the tool,
   `functions.<tool>`, case/space) and every other name stays `unknown_tool` (never redirect). The LaTeX parser refuses
@@ -189,7 +192,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   verified conserved quantity or momentum, or the series and indexed-row kinds described below. The result's restrictions travel with the match; it is never "proved" unless
   both the tool's check and the link were symbolic zeros; matrices, vectors, distributions and sums are never linked;
   a wrong equation stays unchecked (not contradicted). Lone symbols are not claims. Add a wrong twin to
-  `test_claim_evidence.py` for every new rule. One outcome is not a match and not a contradiction: a claim that reuses a
+  `test_claim_evidence.py` for every new rule. A truncated expansion a tool printed with its remainder (`\omega = 1 - \epsilon^2/16 + O(\epsilon^3)` of
+  `perturbation_series`) links only a claim with the same name, terms and remainder order (`EvidenceIndex.match_truncated`,
+  exact symbolic zeros); anything else with Big-O stays unchecked. A decimal the conversation gave to four or more
+  significant digits is read as a rounding, so an equation half a unit of its last digit closes is unchecked, not
+  contradicted (`ClaimChecker._within_rounding`). One outcome is not a match and not a contradiction: a claim that reuses a
   tool's own name for a verified conserved quantity or momentum (`C_{4} = ...`, from `analyze_lagrangian`,
   `find_conserved_quantities` or `search_invariants`, which set roles and variables) with a right side that provably
   differs (`counterexample.find_counterexample`: a gap confirmed at 60 and 120 digits, never noise, a pole or an
@@ -349,6 +356,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   read as `real` for each (a shown normalization, only in that tool). An inequality sent to `check_identity` is answered with
   "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
   (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
+- Second look (`agent/second_look.py`, `MINERVA_AGENT_SECOND_LOOK`, default on; thinking turns on the operator's Ollama host only,
+  because it costs one more model call): a finished draft that states mathematics (a decimal, or a formula with a relation, a
+  fraction or a number) is held back, claim-checked, and given to the model once with what the server found: a contradicted
+  equation, a decimal copied wrongly from a tool result, the last checked result missing from the draft, no accepted tool result
+  in the turn. A copying slip is a *shape*, never closeness (`number_slips`): at least four significant digits, one digit changed,
+  two neighbours swapped, the power of ten off or the minus sign lost; a number any tool text or user message has, exactly or
+  with more digits, is not one. The model answers `KEEP`, calls a tool, or writes the reply again, and one closed rule decides
+  what is shown (`second_look.settle`): `KEEP` in capitals opening the first line or ending a line, or a reply without mathematics
+  the draft lacks, keeps the draft; a correction about the draft ("the draft is right up to ...", or under a third of its length) is
+  added below it; anything else replaces it, without an opening that reports on the draft ("The draft misstated ... Corrected reply:"); the word KEEP is never shown. **A draft is never lost**: it is held in
+  `TurnInfo.snapshot.draft` only, so an error, a cut, an empty or malformed answer or an unexpected exception shows it (the
+  exception is still logged) and Stop stores it; a server summary that closes the turn replaces it. It is one extra step per turn,
+  `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
+  The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
 - Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
@@ -490,7 +511,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (`SendMessage.params`; off unless `MINERVA_LLM_TUNING`, the context size only for `MINERVA_LLM_TUNING_EMAILS`, capped) and
   flags of `scripts/eval_models.py`; what a turn used is stored in `AssistantMessage.debug.params`. **Nothing mathematical is a
   parameter**: a test pins the field list. Do not add a verification tolerance, a limit or the claim check to it.
-- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations and general advice about checking excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged.
+- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations and general advice about checking excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged. A formula that repeats an input of an accepted call under that input's name (`V = 9.81 y` for `curve_motion`'s potential, `_is_named_input`) or the verified derivative of a path the conversation defines (`\ddot{x} = -g`, `_is_path_derivative`) is left out of the note; its own mark stays unchecked.
 - After each turn, formulas in the model's prose are compared with formulas present in this conversation's tool results;
   anything else is shown as "unchecked" (`agent/segments.py`). Do not remove or weaken this.
 - Chat prose is a small Markdown subset drawn by `apps/web/src/components/chat/rich-text.tsx` (no Markdown library):
@@ -524,6 +545,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   enforce this (`test_tracing.py`). The detailed trace (arguments and results) lives only in the stored assistant message,
   under the conversation's own access, deletion and export rules: do not give it a table, file or endpoint of its own.
   Logging and tracing failures must never reach the mathematics (`Tracer.emit` and the engine observer swallow them).
+- An argument a tool does not have is never dropped in silence: `execute` adds one line `ignored arguments: <names>` (names only) to the
+  text of a valid call. A tool where a dropped condition changes the answer (`curve_motion`: a starting speed, friction) refuses instead.
 - A tool call that did not deliver a verified result writes one log line at the default setting: `tool.failed` (something to
   fix) or `tool.declined` (an honest answer or a call not run), with the tool, status, error category, `reason_code`,
   `arg_fields`, `invalid_fields` and, for an unexpected exception, the class and the module and line of our code
@@ -655,10 +678,14 @@ monomial, so the undetermined polynomial never decides); r-space forms are check
 waves against explicit states, spin-isospin identities by exact 16 x 16 algebra. F is the 92 MeV constant, stated with the
 result. Do not loosen `tpe.TOLERANCE` (its tests include a 1e-6 coefficient error, the c_4 factor 2 and a wrong sign).
 For `quantum_perturbation`, give normalized nondegenerate kets through second order by default
-or third order with `order=3`. Preserve the signed denominators and the reference component.
-A polynomial well uses 150 states for the kets and cubic energy. A single interior 1D delta
+or up to fourth order with `order`. Preserve the signed denominators and the reference component.
+A polynomial well uses 150 states for the kets and the cubic and quartic energies. A single interior 1D delta
 uses the reduced Green function with a separate derivative-jump check. See [the quantum guide](docs/quantum.md).
-Degenerate splitting and time-dependent transitions remain first order. The fixed-radius
+A degenerate level (matrices, or the 2D isotropic oscillator with V in x and y through `quantum/oscillator2d.py`; at most 4 states) goes to first order by default and to fourth with `order`; action `terms` lays
+out one order path by path, and `claims` judges the user's own coefficients without showing the right ones. Every coefficient
+must agree with the exact eigenproblem at tiny couplings in about 130 digits (`quantum/finite_coupling.py`): do not loosen
+`close` or `rayleigh_agrees`, whose tests reject a 1e-6 error (`test_perturbation_examples.py`).
+Time-dependent transitions remain first order. The fixed-radius
 `nuclear_forces` S-D example has no radial dynamics and cannot establish a binding energy.
 `stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
 `stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have
@@ -1020,6 +1047,17 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   dimension, Casimir and Klimyk only propose; a result needs Freudenthal's weight multiset (exact convolution against the constituents'),
   the Weyl character formula at random points, the index sum rule and the Casimir read from the weights. Normalisation is stated on the card.
   Wrong twins (a multiplicity, a Casimir off by 2): `test_lie_algebra.py`. No branching rules.
+- Spin multiplets (`spin_multiplets.py`, tool `spin_multiplets`, group `groups`): distinguishable spins, sites as sums of species or
+  given weight counts; `n_J = N(J) - N(J+1)` is shown only if repeated Clebsch-Gordan coupling, the dimension and `Tr J_z^2` agree.
+  Exchange symmetry is refused. Wrong twins: `test_spin_multiplets.py`.
+- Finite probability (`finite_probability.py`, tool in group `statistics`): Bayes tables, random pairing, fixed points, enumeration
+  of independent draws. Exact fractions recomputed by a second route. Priors are normalised only with `normalise`, replacement has
+  no default, events are read by the strict parser. Wrong twins: `test_finite_probability.py`.
+- Simultaneous conditions (`solve_conditions.py`, tool in group `algebraic`): polynomial or rational equations, up to 5 unknowns.
+  SymPy only proposes; every solution is substituted back, and "all solutions" is said only when a separate count establishes it,
+  otherwise "these solutions were verified; others may exist". Do not loosen either. With infinitely many solutions every
+  choice of one irreducible factor per equation is solved (a family is never dropped by cancelling a factor), and a family
+  states where a denominator of the equations vanishes. Wrong twins: `test_solve_conditions.py`.
 - Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
   over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
   numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one
@@ -1111,12 +1149,38 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `candidate` and `second` are deliberately not in `MATH_FIELDS`. Limits: Laplace at real s only; non-integrable endpoint
   singularities refused; derivatives above order 4 and symbolic orders refused.
 - Motion along a curve (`curve_motion.py`, tool `curve_motion` in the group `curves`, card `curve_motion`,
-  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. Curve, potential, metric, endpoints
-  and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). A curve may be a graph over a coordinate (`parameter: "x"` with `x` omitted or exactly `x`, or no parameter when exactly one coordinate is missing: the note says so); a LaTeX or Unicode parameter name (`\\theta`, `θ`) is read as the bare symbol (`theta`) with the coordinates, assumption and value keys. A start where `g(q', q') = 0` (the cycloid's cusp) is decided by the limit of the tangential force `U'/sqrt(G)` and the equation of motion starts a small offset from it; `time_integral` shows the simplified `2(V(start) - V(q))`, the checks still read the original input. `time_integral` is a formulation, never evaluated; a time
+  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. V is per unit mass unless `mass` is given (then `V/mass` is used; `m g y` without it is refused, naming `mass`: never
+  a guess). Curve, potential, metric, endpoints
+  and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). A curve may be a graph over a coordinate (`parameter: "x"` with `x` omitted or exactly `x`, or no parameter when exactly one coordinate is missing: the note says so); a LaTeX or Unicode parameter name (`\\theta`, `θ`) is read as the bare symbol (`theta`) with the coordinates, assumption and value keys. A start where `g(q', q') = 0` (the cycloid's cusp) is decided by the limit of the tangential force `U'/sqrt(G)` and the equation of motion starts a small offset from it; `time_integral` shows the simplified `2(V(start) - V(q))`, the checks still read the original input. A curve may have corners or pieces (`nonsmooth.py`: `|u|`, `min`, `max`, `Piecewise`, `cases`): it is timed and measured piece by piece, a jump or an uncovered interval is refused (`path_not_continuous`, `path_not_defined`), and the result states the premise that the speed is kept through a corner. Cusps and vertical ends inside the interval (a whole cycloid arch) are handled; a divergent time or length is `time_diverges` / `length_infinite`, never a number. `Piecewise` is read only by a caller that passes `allow_piecewise` (the curve of `curve_motion`, the paths of `variation`); every other operation still refuses it, because the samplers do not split at its breaks. `time_integral` is a formulation, never evaluated; a time
   is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
-  the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. Only a verified
+  the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. What the user did not write (curve,
+  potential, ends, values) is labelled "assumed by the assistant" (`curve_provenance`), a label and never a refusal;
+  `stated_math.py` decides it for this tool and `variation` with its own small grammar (no SymPy, nothing evaluated: it
+  runs in the API process), and `t^2` is not stated by `2 t^2`. Two closed readings are not assumptions: uniform gravity
+  (`uniform_gravity`: the user speaks of gravity, a bead or g; mass x g x the vertical coordinate, with g the letter or their value;
+  another g, power, sign, axis or force keeps the label) and the user's own curve with another parameter or as straight pieces
+  through the points they listed (`reads_user_curve`, compared by floats along the curve). Ends of `compare` candidates (and a given
+  `start_point`/`end_point`) must agree exactly, or within what half a unit of the last digit of each typed decimal of four or more
+  digits (of a parameter value or of the typed point, per coordinate) moves them (`_rounding`, `_half_unit`, at most 1e-3 of the distance between the ends; the note says by how much they differ); a
+  refusal states both points, and a lead that rounding could undo is `undecided`. Do not widen that tolerance. `start_speed`
+  (the user's, along the curve; rest is the only default) enters both legs of time, compare and time_integral; isochrony refuses it.
+  Friction, any other argument the tool does not have and an unused name in `values` are refused by name, never dropped. An
+  isochrony end that is the lowest point only up to its last typed digit is read as that point, with a note. `compare` takes six
+  candidates, and a lead below the accuracy of the two legs is `equal_within_the_check`, not a winner. An end beyond the point
+  where the mass comes to rest says where that is. Only a verified
   closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in
   `value_latex`); no handle (not referenceable). Matrix-safe (a name is a symbol).
+- A user's own path in `variation` (`along.py`, `first` / `first_integrals` with `paths` and `values`): the verified
+  Euler-Lagrange expressions and first integrals are evaluated along the path at 60 digits; a residual needs a second leg
+  (numerical outer derivatives of the momenta) and a disagreement is no verdict. `stationary` (below 1e-35 of the terms),
+  `not_stationary` (above 1e-10, or a momentum that jumps at a corner) or `undecided` between them (a rounded number in the path);
+  the symbolic zero is reported apart. It judges the path given for variations that vanish at its ends, says nothing of a minimum
+  and never states the right curve. With no interval, or constants without a number, a smooth path is judged at four generic choices of
+  both (`_general`), "for generic values of c", and the end conditions are reported as not checked; a constraint multiplier without a
+  value is never judged. A path only the other strict parser reads is read by it, with a note (`paths.parse_in_variable`). An infinite
+  boundary coefficient is left out (and said) only at an end where every perturbation is fixed. An energy integral that is identically zero (a parametrised curve) is not listed, and says so.
+  Where the integrand is singular at the user's bounds the Euler-Lagrange expressions behind `first_integrals` are verified on another
+  interval (they do not contain the bounds); `first` and `second` never replace the bounds, only move the random path off zero.
 - Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,
   each shown with its numerical check along random paths and a separate symbolic leg; "none found" never says none exists),
   and `integral_constraints` / `pointwise_constraints` (max 3 each). The constraint, its multiplier name and any prescribed
@@ -1670,6 +1734,23 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   which requirement fails, and is a check of that candidate, not a uniqueness proof. Do not loosen the agreement
   tolerances (the tests include a 5% perturbed relaxation). Fourier and Laplace transform methods, retarded Green's
   functions, FEM, FDTD and general PDE solving are planned and not implemented: say so, never improvise them.
+- Perturbation series in time (`perturbation_series/`, operation and tool `perturbation_series` in the group `motion_series`, generic
+  `field_tool` card, `docs/ode.md`): actions `equations` (each order's equation, unsolved), `solve` and `check` (the user's own
+  terms: names the first order that fails and never the right term), `method` `regular` or `lindstedt` (solvability rows, limit
+  cycles). Small parameter, order and conditions are the USER's, no default. The hierarchy is checked by a Cauchy integral in the
+  small parameter of the original equation, a solution by per-order residuals, conditions and residual decay at 60 digits,
+  a solvability condition by quadrature. A zeroth order that is not linear with constant coefficients lists the equations and
+  solves nothing. Do not loosen the decay test; wrong twins (a sign, a factor, 1e-6) are in `test_perturbation_series.py`.
+- Paths the user proposes (`trajectory/`, operation and tool `check_trajectory`, a group of its own, `field_tool` card,
+  `POST /v1/compute/trajectory`, `docs/trajectories.md`): q(t) (and p(t)) put into the user's Lagrangian or Hamiltonian. The
+  remainder of each equation of motion and the energy by exact substitution AND by central differences of the original L or H
+  along the path, the action by two quadratures, and only with `reference` (the user asked) one numerical motion between the
+  same ends. The system, momenta, paths, times and numbers are the USER's: missing momenta are a typed refusal that may suggest
+  names, and what no user message states is labelled. It never proposes a path, never says "minimum" (a motion makes the action
+  stationary) and names a failing equation without writing the right path. Constants with no declared sign are compared where the
+  roots are real, and the row says so. When the user gives every number, the numbers decide before any assumed sign. Every size
+  is relative (atoms, SI units: no absolute floor). Do not loosen the comparisons; wrong twins (a sign, a frequency, 1e-6) are in
+  `test_check_trajectory.py`.
 - Ordinary differential equations (`ode/`, tools and endpoints `ode_analyze`, `ode_solve_symbolic`, `ode_solve_numerical`;
   overview `docs/ode.md`). Derivative notation is read only in `ode/reading.py`. A closed form is shown only if it,
   put into the original equation with derivatives taken numerically, leaves a residual at round-off scale (and the
@@ -1720,8 +1801,18 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   evidence, never a proof (`symbolic_zero` stays false: SymPy's `euler_equations` is a reported second route). The
   parser hook (`build.JetBinding`) is off for every other operation; `\dddot` and `x^{(k)}` are derivatives only there.
   Interval, endpoint values, parameter values, definitions, trial paths and starting guesses are the user's: the
-  model's `VariationArgs` has none of those fields and only `analyze|first|second`; numerical actions run from the
-  card form through the direct route (`ToolContext.numeric`). `solve` shows a path only if its refinement sequence
+  model's `VariationArgs` has `analyze|first|second|first_integrals` and one numerical action, `evaluate`, with `paths`
+  and `values` from the user's messages (`agent/variation_paths.py`: a path or value no user message states is labelled
+  "assumed by the assistant" on the card and in the tool text; a label, never a refusal). Every other number and every other
+  numerical action runs from the card form through the direct route (`ToolContext.numeric`). `evaluate` splits a path at its
+  corners and singular points (`pathvalue.py`) and shows a value only if two quadratures with different panels and a
+  different change of variables at a singular end agree; a jump of a function the integrand differentiates, or of `x'` under an `x''`, is refused (the momentum in `p x' - H` may jump: piece by piece, with a note), a path without a value is named and left out while the others keep theirs, an
+  action is called infinite only on measured growth, no principal value is taken, and an undecided end has no value. Do not
+  loosen `INTEGRABLE`, `DIVERGENT` or `AGREE_REL`; wrong twins (1e-6 in a rule or a derivative, a missed corner) are in
+  `test_variational_paths.py`. Panels for `evaluate` and `curve_motion` are chosen from Arb
+  enclosures of the exact integrand (`panels.py`), never from sampling, so a feature of any width inside the interval gets
+  panels; what cannot be resolved within the cap is refused. The enclosures choose panels and prove nothing. A function
+  without an enclosure rule keeps the sampled panels. `solve` shows a path only if its refinement sequence
   converged and the first variation of the original integrand vanishes along admissible perturbations (method B
   discretises the action, method A solves the derived equations by collocation; they share no discretisation);
   disagreement is reported as two paths. A stationary path is "found from this starting guess", never unique and
@@ -1973,7 +2064,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `latexparse.py` and `textparse.py`, building SymPy trees through `build.Builder`.
 - All computation runs in the sandbox (`sandbox.py`): child process, wall-clock timeout, rlimits,
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.
-- LaTeX conventions: `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
+- LaTeX conventions: two or more digits after an unbraced `^` or `_` (`x^10`, TeX's `x^1 0`) are refused (`unbraced_digits`,
+  recoverable; only `\frac12` splits digits). `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
   text syntax `gamma` stays the function (a bare `gamma` there is refused), so a result is re-read from LaTeX, not text.
   `\hbar` and `\ell` are plain symbols too. Everyday notation read in LaTeX: `\binom{n}{k}`, the postfix factorial `n!` and
   double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,
@@ -1990,7 +2082,10 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   Lowercase `e` is Euler’s number in both syntaxes. Rename a variable such as charge to `q`. Indexed `e_1` remains a symbol.
   `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
   applied name; in text syntax `E` and `I` stay the constants); `\exponentialE` / `\imaginaryI` / `\pi` are
-  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
+  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. So is every argument without brackets that a
+  symbol or a number follows (`\cos\omega t`, `\sin k x`, also across `\,`; both spellings are named): a function name, an accented
+  letter, a power of e, a differential, a bracket, a fraction, a root and `\cdot` end the argument. `1e-3` as a whole input is the
+  exact decimal; digit, `e`, digit inside a formula is refused, never read with Euler's number (`2e^{x}` keeps it). `\sqrt2` is read. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
   and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
   The conjugate is text syntax only (`conjugate(z)`): `\bar{x}` and `\overline{x}` are also means, and a mean read as the

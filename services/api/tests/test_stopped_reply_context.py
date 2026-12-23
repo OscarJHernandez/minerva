@@ -326,3 +326,17 @@ def test_a_report_of_a_stopped_reply_is_missing_nothing() -> None:
             ],
         }
         assert replay.missing_context(report, 2) == {}
+
+
+def test_a_draft_held_back_for_its_second_look_is_stored_on_stop() -> None:
+    from minerva_api.agent.loop import TurnSnapshot
+
+    for client, cid, _ in start():
+        store = client.app.state.session_factory  # type: ignore[attr-defined]
+        routers_chat._store_stopped(store, uuid.UUID(cid), [], snapshot=TurnSnapshot())
+        assert stored(client, cid) == []  # nothing arrived and nothing was held back
+        snap = TurnSnapshot(draft="It is $12$.")
+        routers_chat._store_stopped(store, uuid.UUID(cid), [], snapshot=snap)
+        (message,) = stored(client, cid)
+        assert message["content"]["stop_reason"] == "stopped"
+        assert "12" in str(message["content"]["blocks"])

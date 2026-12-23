@@ -29,6 +29,7 @@ from .build import (
     FUNCTIONS_2,
     FUNCTIONS_N,
     MAX_NUMERIC_RANGE,
+    PIECEWISE_REFUSAL,
     SPECIAL_FUNCTIONS,
     SPECIAL_TEXT_ALIASES,
     TEXT_FUNCTION_ALIASES,
@@ -74,6 +75,7 @@ def parse_text(
     special_functions: bool = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
+    allow_piecewise: bool = False,
 ) -> sp.Expr:
     limits = limits or Limits()
     if len(text) > limits.max_input_chars:
@@ -92,6 +94,7 @@ def parse_text(
         special_functions=special_functions,
         max_numeric_range=max_numeric_range,
         allow_infinite_sums=allow_infinite_sums,
+        allow_piecewise=allow_piecewise,
     )
     builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:
@@ -151,6 +154,7 @@ _CALLABLE = frozenset(
         "Product",
         "Var",
         "Cov",
+        "Piecewise",
     }
 )
 
@@ -303,6 +307,8 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
                 f"write {name.capitalize() if name != 'prod' else 'Product'}(…) with a capital letter, "
                 "as in Sum(x[i], (i, 1, n))"
             )
+        if name == "Piecewise" and name not in b.functions:
+            return b.piecewise(_pieces(node, b, d))
         if b.allow_sums and name in ("Sum", "Product"):
             return _big_operator(node, b, d)
         if b.random and name in ("Var", "Cov"):
@@ -354,6 +360,51 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         return b.function(canonical, args)
 
     raise ParseError(f"unsupported syntax: {type(node).__name__}")
+
+
+_COMPARE: dict[type[ast.cmpop], str] = {
+    ast.Lt: "<",
+    ast.LtE: "<=",
+    ast.Gt: ">",
+    ast.GtE: ">=",
+}
+
+
+def _pieces(node: ast.Call, b: Builder, depth: int) -> list[tuple[sp.Expr, Any]]:
+    """`Piecewise((value, condition), ..., (value, True))`, SymPy's own spelling."""
+    if not b.allow_piecewise:
+        raise ParseError(PIECEWISE_REFUSAL)
+    out = []
+    for piece in node.args:
+        if not isinstance(piece, ast.Tuple) or len(piece.elts) != 2:
+            raise ParseError(
+                "each piece is written (value, condition), as in Piecewise((u, u < 1), (2 - u, True))"
+            )
+        out.append((_convert(piece.elts[0], b, depth), _condition(piece.elts[1], b, depth)))
+    return out
+
+
+def _condition(node: ast.AST, b: Builder, depth: int) -> Any:
+    """`u < 1`, `0 <= u < 1`, `(u > 0) & (u < 1)`, `u > 0 and u < 1` or `True`."""
+    if depth > _MAX_AST_DEPTH:
+        raise LimitError("expression is nested too deeply")
+    if isinstance(node, ast.Constant) and node.value is True:
+        return sp.true
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
+        return sp.And(*(_condition(v, b, depth + 1) for v in node.values))
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitAnd):
+        return sp.And(_condition(node.left, b, depth + 1), _condition(node.right, b, depth + 1))
+    if isinstance(node, ast.Compare):
+        sides = [_convert(n, b, depth + 1) for n in (node.left, *node.comparators)]
+        return sp.And(
+            *(
+                b.comparison(sides[k], _COMPARE.get(type(op), "?"), sides[k + 1])
+                for k, op in enumerate(node.ops)
+            )
+        )
+    raise ParseError(
+        "the condition of a piece is a comparison of the parameter with a number (u < 1, 0 <= u < 1) or True"
+    )
 
 
 def _subscript(node: ast.Subscript, b: Builder, depth: int) -> sp.Expr:

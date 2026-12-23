@@ -318,7 +318,12 @@ function CardContent({ card }: { card: Card }) {
         </section>
       );
     case "curve_motion":
-      return <CurveMotionCard report={card.data} />;
+      return (
+        <>
+          <ValuesNote chosenBy={card.data.values_chosen_by} values={card.data.assistant_values} />
+          <CurveMotionCard report={card.data} />
+        </>
+      );
     case "limit":
       return <LimitCard report={card.data} />;
     case "problem":

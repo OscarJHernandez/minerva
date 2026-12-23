@@ -81,6 +81,66 @@ def integrate(
     return Integral(fine, max(abs(fine - coarse), abs(fine - other)))
 
 
+MAX_PANELS = 4000
+
+
+class PanelsExhausted(Exception):
+    """An adaptive quadrature that ran out of panels: the integrand is not resolved, so there is no value."""
+
+
+def adaptive_gauss(
+    f: Callable[[mp.mpf], Number],
+    a: Number,
+    b: Number,
+    tolerance: Number,
+    *,
+    orders: tuple[int, int] = (15, 24),
+    start: int = 8,
+    cuts: Sequence[Number] = (),
+    tick: Callable[[], None] | None = None,
+) -> Integral:
+    """Two Gauss-Legendre rules on panels halved where they disagree, for an integrand that oscillates.
+
+    The first panels lie between `cuts` (increasing, inside the interval; `panels.panels` finds them), or are `start`
+    equal ones. `tolerance` is relative to the integral of |f|; `tick` is called once a panel (a deadline check). The
+    error is the sum of the disagreements left, an estimate and never a bound.
+    """
+    low, high = orders
+    width = (b - a) / start
+    todo = [(a + k * width, a + (k + 1) * width) for k in range(start)]
+    if cuts:
+        todo = list(pairwise([a, *cuts, b]))
+    size = mp.mpf(0)
+    total: Number = mp.mpf(0)
+    error = mp.mpf(0)
+    done = 0
+    pending = []
+    for x, y in todo:  # a first pass measures the size of the integral
+        if tick is not None:
+            tick()
+        fine = gauss_legendre(f, x, y, panels=1, order=high)
+        size += abs(fine)
+        pending.append((x, y, fine))
+    size = size or mp.mpf(1)
+    while pending:
+        x, y, fine = pending.pop()
+        done += 1
+        if done > MAX_PANELS:
+            raise PanelsExhausted
+        if tick is not None:
+            tick()
+        coarse = gauss_legendre(f, x, y, panels=1, order=low)
+        gap = abs(fine - coarse)
+        if gap <= tolerance * size * max((y - x) / (b - a), mp.mpf("1e-3")):
+            total += fine
+            error += gap
+            continue
+        middle = (x + y) / 2
+        for part in ((middle, y), (x, middle)):
+            pending.append((*part, gauss_legendre(f, *part, panels=1, order=high)))
+    return Integral(total, error)
+
+
 # -- finite-difference verdict ------------------------------------------------------------------
 Verdict = Literal["agree", "disagree", "inconclusive"]
 

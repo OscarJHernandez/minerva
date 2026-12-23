@@ -26,13 +26,21 @@ import mpmath as mp
 import sympy as sp
 from sympy.calculus.euler import euler_equations
 
-from ..errors import LimitError, ParseError
+from ..errors import LimitError, ParseError, UnsupportedInput
 from . import polypath
 from .firstvar import FirstVariationData, Stage
 from .jets import apply_standins
 from .models import End
 from .numerics import JetField, Numerics, Poly, ShiftedField
-from .quadrature import FDTable, fd_table, integrate, integrate_breaks
+from .quadrature import (
+    FDTable,
+    Integral,
+    PanelsExhausted,
+    adaptive_gauss,
+    fd_table,
+    integrate,
+    integrate_breaks,
+)
 from .setup import Problem
 
 STEPS = (mp.mpf("1e-3"), mp.mpf("5e-4"), mp.mpf("2.5e-4"))
@@ -149,6 +157,73 @@ def regular_numerics(problem: Problem, seed: int) -> Numerics:
     return first or Numerics(problem, seed)
 
 
+OFFSETS = (0.0, 3.0, -3.0)  # a path near zero, then one entirely above and one entirely below it
+
+
+def regular_path(
+    num: Numerics, offset: float | None = None, *, accuracy: mp.mpf = REGULAR_QUADRATURE
+) -> JetField:
+    """A random path along which the integrand is regular on the interval of `num`.
+
+    The user's numeric bounds are never replaced, so a path that crosses zero makes `1/sqrt(y)` singular there and
+    every comparison inconclusive; the same path moved off zero (`OFFSETS`) tests the same claim. An `offset` given
+    by the caller is used as it is, and if none is regular the first path stays (and stays inconclusive).
+    """
+    base = num.random_path(2 * max(num.jets.orders) + 2, offset=offset or 0.0)
+    first = num.field(base)
+    if offset is not None:
+        return first
+    for shift in OFFSETS:
+        path = num.field(num.moved(base, shift)) if shift else first
+        try:
+            value, error = action_value(num, path)
+        except (ArithmeticError, ValueError, LimitError, ParseError):
+            continue
+        if mp.isfinite(abs(value)) and error <= accuracy * (1 + abs(value)):
+            return path
+    return first
+
+
+def quadrature_error(problem: Problem, offset: float, seed: int = 20260301) -> mp.mpf | None:
+    """The relative quadrature error of the action on the path `check_first_variation` uses at this offset, None
+    where the action is not regular. Errors below what any comparison notices are reported as equal."""
+    num = regular_numerics(problem, seed)
+    try:
+        value, error = action_value(num, regular_path(num, offset))
+    except (ArithmeticError, ValueError, LimitError, ParseError):
+        return None
+    relative = error / (1 + abs(value))
+    if not mp.isfinite(relative) or relative > REGULAR_QUADRATURE:
+        return None
+    return max(relative, mp.mpf("1e-22"))
+
+
+MOST_PANELS = 200  # of an integral over the user's own interval
+
+
+def _integral(num: Numerics, f: Callable[[mp.mpf], Any]) -> Integral:
+    """`f` over the interval of `num`. The user's numeric bounds are never moved, so where the few equal panels do not
+    resolve the integrand (a singularity just outside the interval) the panels are halved where the rules disagree."""
+    plain = integrate(f, num.lower, num.upper, fast=True)
+    if not num.problem.bounds_numeric or plain.error <= REGULAR_QUADRATURE * (1 + abs(plain.value)):
+        return plain
+    count = 0
+
+    def tick() -> None:
+        nonlocal count
+        count += 1
+        if count > MOST_PANELS:
+            raise PanelsExhausted
+
+    try:
+        fine = adaptive_gauss(
+            f, num.lower, num.upper, REGULAR_QUADRATURE / 100, orders=(16, 24), start=4, tick=tick
+        )
+    except PanelsExhausted:
+        return plain
+    return min(plain, fine, key=lambda r: r.error)
+
+
 def action_value(
     num: Numerics, path: JetField, breaks: list[mp.mpf] | None = None
 ) -> tuple[Any, mp.mpf]:
@@ -160,9 +235,7 @@ def action_value(
         return lagrangian(num.jet_values(s, path))
 
     integral = (
-        integrate_breaks(integrand, breaks)
-        if breaks is not None
-        else integrate(integrand, num.lower, num.upper, fast=True)
+        integrate_breaks(integrand, breaks) if breaks is not None else _integral(num, integrand)
     )
     total = integral.value
     for term, point in ((problem.lower_term, num.lower), (problem.upper_term, num.upper)):
@@ -188,11 +261,16 @@ def claimed_variation(
             size += abs(piece)
         return total, size
 
-    integral = integrate(lambda s: terms(s)[0], num.lower, num.upper, fast=True)
+    integral = _integral(num, lambda s: terms(s)[0])
     scale = integrate(lambda s: terms(s)[1], num.lower, num.upper, fast=True).value
     value = integral.value
     for (end, i, j), coefficient in candidate.boundary.items():
         point = num.lower if end == "lower" else num.upper
+        if coefficient.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
+            raise UnsupportedInput(
+                f"the boundary term at the {end} end is not finite: the integrand is singular at that bound, so the "
+                "first variation has no value there (`first_integrals` needs no boundary term)"
+            )
         values = num.jet_values(point, path, eta)
         piece = num.compile(coefficient)(values) * values[jets.eta[i][j]]
         value += piece
@@ -267,15 +345,15 @@ def check_first_variation(
     seed: int = 20260301,
     deadline: float | None = None,
     comparisons: int = 4,
-    offset: float = 0.0,
+    offset: float | None = None,
 ) -> VariationCheck:
     """Compare a claimed first variation with finite differences of the action itself.
 
-    `offset` shifts the random path by a constant, for integrands that are not real near zero.
+    `offset` moves the random path off zero (`regular_path` chooses it when it is not given).
     """
     num = regular_numerics(problem, seed)
     jets = num.jets
-    path = num.field(num.random_path(2 * max(jets.orders) + 2, offset=offset))
+    path = regular_path(num, offset)
     plan: list[tuple[str, int | None]] = [("bubble", None), ("generic", None)]
     plan += [("bubble", None), ("generic", None)][: max(0, comparisons - 2)]
     if jets.count > 1:

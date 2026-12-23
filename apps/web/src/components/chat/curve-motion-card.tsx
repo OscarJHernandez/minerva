@@ -5,7 +5,7 @@ import { StatusPill } from "../result-panel";
 const TITLE: Record<NonNullable<CurveMotionReport["action"]>, string> = {
   arc_length: "Arc length",
   time_integral: "Descent time: the integral",
-  time: "Descent time",
+  time: "Travel time",
   isochrony: "Isochrony",
   compare: "Comparing curves",
 };
@@ -14,9 +14,11 @@ const VERDICT: Record<NonNullable<CurveMotionReport["verdict"]>, string> = {
   consistent_with_isochrony:
     "Consistent with isochrony on these starts: the times agree. This is evidence on these starts, not a proof.",
   not_isochronous: "Not isochronous: the times differ between these starts.",
-  undecided: "Undecided: the times could not all be verified.",
+  undecided: "Undecided: the checked times do not settle it.",
   fastest_of_these_candidates:
     "The fastest of these candidates only. Nothing is said about curves not listed, and no curve is called optimal.",
+  equal_within_the_check:
+    "The leading times are equal to the accuracy of the check: none of these candidates is shown to be faster.",
 };
 
 const REASON: Record<string, string> = {
@@ -38,6 +40,8 @@ const REASON: Record<string, string> = {
 export function CurveMotionCard({ report }: { report: CurveMotionReport }) {
   const title = report.action ? TITLE[report.action] : "Curve motion";
   const value = report.value_latex ?? report.result_latex;
+  // the label about assumed values has its own place on every card
+  const notes = (report.notes ?? []).filter((n) => !/^(Assumed|Chosen) by the assistant/.test(n));
   const formulation = report.action === "time_integral";
   return (
     <section className="rounded-lg border border-rule bg-raised p-5" aria-label={title}>
@@ -100,8 +104,15 @@ export function CurveMotionCard({ report }: { report: CurveMotionReport }) {
       )}
       {report.status !== "ok" && (
         <p className="mt-3 text-sm text-muted">
-          {report.reason ? (REASON[report.reason] ?? report.message) : report.message}
+          {[report.reason && REASON[report.reason], report.message].filter(Boolean).join(" ")}
         </p>
+      )}
+      {notes.length > 0 && (
+        <ul className="mt-3 list-disc pl-5 text-xs text-muted" aria-label="How the input was read">
+          {notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
       )}
       {report.conditions.length > 0 && (
         <ul className="mt-3 list-disc pl-5 text-xs text-muted">

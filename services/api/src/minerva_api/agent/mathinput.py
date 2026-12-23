@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any, Literal
 
 from minerva_engine.notation.models import (
@@ -48,6 +48,7 @@ CLEANED_FIELDS = tuple(dict.fromkeys(f for fields in CLEANED_FIELDS_OF.values() 
 # elsewhere).
 CLEANED_LIST_FIELDS: dict[str, tuple[str, ...]] = {
     "random_variable_transform": ("transform", "inverse"),
+    "perturbation_series": ("conditions", "proposed", "frequencies"),
 }
 # Bare-name arguments of single tools that hold a name or a number: `\\hbar` is the word hbar and `\\omega` the
 # name omega (the closed reading of `names.read_command_name`); a number or an expression is left alone.
@@ -101,7 +102,14 @@ FORMAT_DESCRIPTION = (
 
 # Tools that read `format: auto` by default, and tools whose expression field is text syntax by nature.
 AUTO_TOOLS = frozenset(
-    {"analyze_lagrangian", "routh_reduce", "search_invariants", "find_conserved_quantities", "wkb"}
+    {
+        "analyze_lagrangian",
+        "routh_reduce",
+        "search_invariants",
+        "find_conserved_quantities",
+        "wkb",
+        "check_trajectory",
+    }
 )
 TEXT_TOOLS = frozenset(
     {
@@ -183,6 +191,126 @@ def _prepare_text(
     return text, [*out, *local, *braced]
 
 
+_LEFT_SIDE = re.compile(
+    r"\s*(?P<name>\\?[A-Za-z]+(?:_\{?\w+\}?)?)\s*(?:\([^()=]*\))?\s*=(?!=)\s*(?P<rest>.+)",
+    re.DOTALL,
+)
+
+
+def _strip_named(text: str, names: tuple[str, ...]) -> tuple[str, list[Normalization]]:
+    """`x(t) = expr`, `x = expr` -> `expr` for a single `=` after one of `names`; anything else unchanged."""
+    match = _LEFT_SIDE.fullmatch(text)
+    if match is None or "=" in match["rest"] or match["name"].lstrip("\\") not in names:
+        return text, []
+    left = text[: match.start("rest")].strip()
+    note = "the expression after the equals sign is the one used"
+    return match["rest"].strip(), [
+        Normalization(kind=NormalizationKind.ASSIGNMENT, source=left, target="", note=note)
+    ]
+
+
+def _curve_entries(
+    tool: str, arguments: dict[str, Any], entries: Any, declared: list[Any]
+) -> tuple[Any, list[Normalization]]:
+    """A mapping {name: expression} of a path or curve: `x(t)` as a key is `x`, each value cleaned like a formula."""
+    if not isinstance(entries, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in entries.items()
+    ):
+        return entries, []
+    notes: list[Normalization] = []
+    out: dict[str, Any] = {}
+    for key, value in entries.items():
+        name = key
+        called = re.fullmatch(r"\s*(\\?[A-Za-z]\w*)\s*\(\s*\\?\w+\s*\)\s*", key)
+        bare = read_command_name(called[1]) or called[1] if called else read_command_name(key)
+        if bare is not None and bare != key and bare in declared and bare not in entries:
+            name = bare
+            notes.append(_name_note(key, name))
+        text, found = clean_transport(value)
+        text, stripped = _strip_named(text, (name,))
+        text, more = _prepare_text(tool, arguments, "path", text)
+        out[name] = text
+        notes += [*found, *stripped, *more]
+    return out, notes
+
+
+def _clean_nested(
+    tool: str, arguments: dict[str, Any]
+) -> tuple[dict[str, Any], list[Normalization]]:
+    """The formulas that `variation` and `check_trajectory` (`paths`) and `curve_motion` (`curve`, `curves`, `potential`) hold in objects."""
+    out = dict(arguments)
+    notes: list[Normalization] = []
+    inner: dict[str, Any]  # the mapping inside each object, and the names it may declare
+    if tool == "variation":
+        field, inner = "paths", {"analytic": arguments.get("functions")}
+        reading = arguments
+    elif tool == "check_trajectory":
+        field = "paths"
+        inner = {"q": arguments.get("coordinates"), "p": arguments.get("momenta")}
+        reading = arguments
+        for end in ("lower", "upper"):
+            if isinstance(arguments.get(end), str):
+                out[end], more = _prepare_text(tool, arguments, end, arguments[end])
+                notes += more
+    elif tool == "curve_motion":
+        declared = arguments.get("coordinates")
+        field, inner = "curves", {"curve": declared}
+        # One syntax for the whole call, as the tool itself resolves it.
+        reading = {**arguments, "format": curve_syntax(arguments)}
+        if isinstance(value := arguments.get("potential"), str):
+            text, found = clean_transport(value)
+            text, stripped = _strip_named(text, ("V", "U"))
+            out["potential"], more = _prepare_text(tool, reading, "potential", text)
+            notes += [*found, *stripped, *more]
+        out["curve"], more = _curve_entries(
+            tool, reading, arguments.get("curve"), _listed(declared)
+        )
+        notes += more
+        if "curve" not in arguments:
+            del out["curve"]
+    else:
+        return arguments, []
+    items = arguments.get(field)
+    if isinstance(items, list):
+        cleaned: list[Any] = []
+        for item in items:
+            for key in [k for k in inner if isinstance(item, dict) and k in item]:
+                entries, more = _curve_entries(tool, reading, item[key], _listed(inner[key]))
+                item = {**item, key: entries}
+                notes += more
+            cleaned.append(item)
+        out[field] = cleaned
+    return out, notes
+
+
+def _listed(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def curve_syntax(arguments: dict[str, Any]) -> Literal["latex", "text"]:
+    """The syntax of a `curve_motion` call: one for all its formulas."""
+    requested = arguments.get("format")
+    if requested in ("latex", "text"):
+        return requested  # type: ignore[no-any-return]
+
+    def texts(value: Any) -> Iterator[str]:
+        if isinstance(value, str):
+            yield clean_transport(value)[0]
+        elif isinstance(value, dict):
+            for v in value.values():
+                yield from texts(v)
+        elif isinstance(value, list):
+            for v in value:
+                yield from texts(v)
+
+    fields = ["potential", "mass", "curve", "start", "end", "metric", "starts", "start_range"]
+    parts = [t for f in [*fields, "start_speed"] for t in texts(arguments.get(f))]
+    for item in _listed(arguments.get("curves")):
+        if isinstance(item, dict):
+            parts += [t for f in ("curve", "start", "end") for t in texts(item.get(f))]
+    return resolve_syntax(" ".join(parts), "auto")
+
+
 def prepare_arguments(
     tool: str, arguments: dict[str, Any]
 ) -> tuple[dict[str, Any], tuple[Normalization, ...]]:
@@ -212,6 +340,8 @@ def prepare_arguments(
                 cleaned.append(text)
                 notes.extend(found)
             out[key] = cleaned
+    out, name_notes = _clean_nested(tool, out)
+    notes.extend(name_notes)
     out, name_notes = _clean_names(out)
     notes.extend(name_notes)
     out, name_notes = _python_lambda(tool, out)

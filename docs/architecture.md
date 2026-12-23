@@ -157,10 +157,11 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
   See `docs/approximation.md`.
 - `variational/` is the general variational calculus: `jets.py` (the jet space and its total derivative), `setup.py`
   (strict reading of a functional), `firstvar.py` (integration by parts, Euler-Lagrange expressions, boundary
-  coefficients), `boundary.py`, `verify.py` (finite-difference checks of the original action), `action.py` and
-  `paths.py` (trial paths), `secondvar.py` and `classify.py`, `hermite.py` and `cheb.py` (the two stationary-path
+  coefficients), `boundary.py`, `verify.py` (finite-difference checks of the original action), `action.py`,
+  `pathvalue.py` (paths with corners, pieces or a singular end) and `paths.py` (trial paths), `secondvar.py` and `classify.py`, `hermite.py` and `cheb.py` (the two stationary-path
   methods), `stationary.py`, and `benchmark.py`. Endpoint `POST /v1/compute/variation`; chat tool `variation`
-  (numbers reach it only through the card's direct route); workbench mode that saves each action as a derivation
+  (it evaluates the action along paths and values from the user's messages, labelled when no message states them; every
+  other number reaches it only through the card's direct route); workbench mode that saves each action as a derivation
   step. See `docs/variational-calculus.md`.
   - `statmech` (`statmech/`, `Engine.statmech`, `POST /v1/compute/statmech`, chat tool `statistical_mechanics`):
     partition functions and thermodynamics of explicit systems: a list of levels, a level family (finite or
@@ -528,7 +529,7 @@ separately measures whether changing the available tools improved answers.
 - **Loop** (`loop.py`): the agent can make additional tool calls until it answers or reaches a
   step or time limit. Local Ollama and optional OpenRouter provide the chat model.
 - **Tools** (`tools.py`): `search_handbook`, `get_entry`, `simplify`, `differentiate`, `integrate`, `series`, `matrix_calculus`, `geometry`, `ode_analyze`, `ode_solve_symbolic`, `ode_solve_numerical`, `find_identities`, `substitute`, `rewrite_part`, `isolate_variable`, `tensor_canonicalize`, `dimensional_analysis`,
-  `check_units`, `solve_polynomial`, `statistical_mechanics`, `analyze_lagrangian`, `search_invariants`, `find_conserved_quantities`, `expand_motion`, `perturbation_solve` and `integrate_motion`. Each is a
+  `check_units`, `solve_polynomial`, `statistical_mechanics`, `analyze_lagrangian`, `search_invariants`, `find_conserved_quantities`, `expand_motion`, `perturbation_solve`, `perturbation_series`, `check_trajectory` and `integrate_motion`. Each is a
   pure computation. `integrate_motion` reuses the engine's request model as its schema, and the prompt tells the model never to
   choose parameter values, initial conditions or time spans itself. The Lagrangian card has a form for them that
   posts to `POST /v1/chat/conversations/{id}/tools/integrate_motion`: the model is not involved (it works with

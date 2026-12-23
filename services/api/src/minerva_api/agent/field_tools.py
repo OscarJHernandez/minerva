@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
@@ -18,6 +19,7 @@ from minerva_engine.notation.time_symbol import time_clash, time_clash_message
 from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.qft.nuclear import NuclearForcesInput
+from minerva_engine.quantum.claims import verdict_of
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
@@ -285,7 +287,30 @@ def run_quantum_perturbation(args: QuantumPerturbationInput, ctx: ToolContext) -
             "or lambda times a unit delta as delta_strength=1. Keep all physical coefficients. "
             "Ask only for missing physical inputs."
         )
+    data = output.card.data
+    if output.status != "ok":
+        return output
+    if args.claims:
+        data["claim_verdict"] = verdict_of(FieldToolReport.model_validate(data))
+        output.for_model += (
+            "\nThe right values are withheld. Tell the user which of their coefficients agree, and for one that differs "
+            "offer to look at its sum term by term; do not state the right value unless the user asks for it."
+        )
+        return output
+    checks = data.get("checks") or []
+    if checks and all(isinstance(c, dict) and c.get("passed") is True for c in checks):
+        output.known_latex = [
+            text
+            for row in data["rows"]
+            if _COEFFICIENT_ROW.match(row["label"])
+            for text in (f"{row['label']} = {row['latex']}", row["latex"])
+            if len(row["latex"]) > 3 or "=" in text
+        ]
     return output
+
+
+# An energy, a state coefficient or a ket of one order: the rows of `quantum_perturbation` that are one equation.
+_COEFFICIENT_ROW = re.compile(r"^(?:E(?:_\{\d+\})?\^\{\(\d\)\}|c_\{\w+\}\^\{\(\d\)\}$|\\left\|)")
 
 
 def run_wkb(args: WkbInput, ctx: ToolContext) -> ToolOutput:
@@ -536,11 +561,13 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "Schroedinger equation by numerical diagonalisation or integration. The USER gives the unperturbed system "
         "and V and the level: never invent them. basis=matrix: `h0` (diagonal) and `v` (Hermitian), at most 12x12, "
         "entries in plain text with I the imaginary unit and scalars declared in `scalars`; `level` is the 1-based row. "
-        "basis=oscillator: `mass`, `omega` and `potential` (a polynomial in x, p, a, a^\\dagger), level n = 0, 1, ...; "
+        "basis=oscillator: `mass`, `omega` and `potential` (a polynomial in x, p, a, a^\\dagger), level n = 0, 1, ...; V in x and y is the 2D isotropic oscillator, level n_x + n_y; "
         "basis=square_well: `mass`, `width` and `potential` V(x) a polynomial in x, level n = 1, 2, ... (second order is "
         "an infinite sum given as a number, so `values` for every scalar is required). action=nondegenerate: "
-        "energy and normalized state through second order or order=3 (a degenerate one is refused: use "
-        "degenerate). action=degenerate (matrix only): first-order splitting and the good states. "
+        "energy and normalized state through second order or order=3 or 4 (a degenerate one is refused: use "
+        "degenerate). action=degenerate (matrix or 2D oscillator): first-order splitting and the good states, or order=2 to 4. "
+        "action=terms: one `order` laid out as its sum over intermediate states (`component` for a state coefficient). "
+        "`claims` checks the USER's own coefficients without showing the right ones. "
         "action=time_dependent: first-order transition amplitude and probability for V(t) (matrix entries in t; for "
         "the oscillator `envelope` f(t)), levels `initial` and `final`, `duration`, and `values` for every scalar "
         "including hbar. Fermi's golden rule is not offered. The series is formal; nothing says it converges.",

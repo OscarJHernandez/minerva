@@ -39,6 +39,14 @@ CLASH: dict[str, dict[str, Any]] = {
         "small_parameter": "lambda",
         "assumptions": {"m": ["positive"], "k": ["positive"], "lambda": ["positive"]},
     },
+    "perturbation_series": {
+        "action": "equations",
+        "lagrangian": ONE,
+        "coordinates": ["t"],
+        "small_parameter": "lambda",
+        "order": 1,
+    },
+    "check_trajectory": {"lagrangian": ONE, "coordinates": ["t"], "paths": [{"q": {"t": "1"}}]},
     "time_derivative": {"latex": r"m \dot{t}", "coordinates": ["t"]},
     "hamiltonian_mechanics": {
         "action": "equations",

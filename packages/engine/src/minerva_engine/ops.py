@@ -67,6 +67,7 @@ def parse_expression(
     special_functions: bool = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
+    allow_piecewise: bool = False,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -89,6 +90,7 @@ def parse_expression(
             special_functions=special_functions,
             max_numeric_range=max_numeric_range,
             allow_infinite_sums=allow_infinite_sums,
+            allow_piecewise=allow_piecewise,
         )
     else:
         expr = parse_text(
@@ -107,6 +109,7 @@ def parse_expression(
             special_functions=special_functions,
             max_numeric_range=max_numeric_range,
             allow_infinite_sums=allow_infinite_sums,
+            allow_piecewise=allow_piecewise,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces
@@ -294,6 +297,25 @@ def op_lie_algebra(payload: dict[str, Any]) -> dict[str, Any]:
     from .lie import LieAlgebraInput, lie_algebra
 
     return lie_algebra(LieAlgebraInput(**payload["input"])).model_dump(mode="json")
+
+
+# --- spin multiplets, finite probability, simultaneous conditions ---------------------------
+def op_spin_multiplets(payload: dict[str, Any]) -> dict[str, Any]:
+    from .spin_multiplets import SpinMultipletsInput, spin_multiplets
+
+    return spin_multiplets(SpinMultipletsInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_finite_probability(payload: dict[str, Any]) -> dict[str, Any]:
+    from .finite_probability import FiniteProbabilityInput, finite_probability
+
+    return finite_probability(FiniteProbabilityInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_solve_conditions(payload: dict[str, Any]) -> dict[str, Any]:
+    from .solve_conditions import SolveConditionsInput, solve_conditions
+
+    return solve_conditions(SolveConditionsInput(**payload["input"])).model_dump(mode="json")
 
 
 # --- integral transforms -----------------------------------------------------------------
@@ -721,6 +743,25 @@ def op_expand_motion(payload: dict[str, Any]) -> dict[str, Any]:
         Limits(**payload["limits"]),
     )
     return report.model_dump(mode="json")
+
+
+# --- perturbation series, order by order -----------------------------------------------------
+def op_perturbation_series(payload: dict[str, Any]) -> dict[str, Any]:
+    from .perturbation_series.models import PerturbationSeriesInput
+    from .perturbation_series.run import perturbation_series
+
+    return perturbation_series(
+        PerturbationSeriesInput(**payload["input"]), Limits(**payload["limits"])
+    ).model_dump(mode="json")
+
+
+# --- a user's path in the equations of motion ------------------------------------------------
+def op_check_trajectory(payload: dict[str, Any]) -> dict[str, Any]:
+    from .trajectory import TrajectoryInput, check_trajectory
+
+    return check_trajectory(
+        TrajectoryInput(**payload["input"]), Limits(**payload["limits"])
+    ).model_dump(mode="json")
 
 
 # --- perturbation solution -------------------------------------------------------------------
@@ -1413,6 +1454,9 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "galois": op_galois,
     "groups": op_groups,
     "lie_algebra": op_lie_algebra,
+    "spin_multiplets": op_spin_multiplets,
+    "finite_probability": op_finite_probability,
+    "solve_conditions": op_solve_conditions,
     "limit": op_limit,
     "integral_transform": op_integral_transform,
     "differentiate": op_differentiate,
@@ -1440,6 +1484,8 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "lagrangian": op_lagrangian,
     "expand_motion": op_expand_motion,
     "perturbation_solve": op_perturbation_solve,
+    "perturbation_series": op_perturbation_series,
+    "check_trajectory": op_check_trajectory,
     "search_invariants": op_search_invariants,
     "discover_invariants": op_discover_invariants,
     "integrate_motion": op_integrate_motion,

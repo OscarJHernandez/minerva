@@ -2198,7 +2198,7 @@ Isolates a variable in an equation and lists every solution with the conditions 
 - **Equation:** `\sin x = a`
 - **Unknown:** `x`
 - **Status:** `unsupported`
-- the unknown is inside a form this version cannot invert (only sums, products, powers, roots, exp and log around it are supported; periodic functions are not)
+- the unknown is inside a form this version cannot invert (only sums, products, powers, roots, exp and log around it are supported; periodic functions are not). A root of one variable can be found numerically in an interval the user gives (`evaluate_numeric`, action `root`)
 
 #### No closed form in general
 
@@ -2919,6 +2919,79 @@ Finite groups of order at most 720, given by name (S_n for n up to 6, A_n, D_n, 
 - **Check:** Casimir C2 = (lambda, lambda + 2 rho)/2 agrees with the one read from the weights (dim C2 = dim g T)
 - **Check:** the weights of the conjugate are the negatives of these
 - su(3): long roots have length squared 2, so C2 = (lambda, lambda + 2 rho)/2 (for su(N): tr(T^a T^b) = delta/2 in the fundamental, C2(fund) = (N^2 - 1)/(2N)) and the Dynkin index is T = dim C2 / dim g (T(fund of su(N)) = 1/2)
+
+#### Four sites, each a spin 1/2 or one of two spin-0 states: the 256 states split into total-spin multiplets, counted two ways
+
+- **spin_multiplets:** `sites=[{'spins': [{'spin': '1/2'}, {'spin': '0', 'multiplicity': 2}], 'copies': 4}]` (plain text)
+- **Status:** `ok`
+- **Result:** Total-spin multiplets, counted exactly
+- **Multiplets:** n_{2} = 1, n_{3/2} = 8, n_{1} = 27, n_{1/2} = 48, n_{0} = 42 (n_J multiplets of total spin J)
+- **J = 2:** n_{2} = N(2) - N(3) = 1 - 0 = 1
+- **J = 3/2:** n_{3/2} = N(3/2) - N(5/2) = 8 - 0 = 8
+- **Check:** sum of (2J+1) n_J equals the number of states
+- **Check:** trace of J_z^2 from the multiplets equals the sum of m^2 N(m)
+- **Check:** repeated Clebsch-Gordan coupling gives the same n_J
+- **Check:** number of states equals the product of the site dimensions
+- **Check:** sum of m^2 equals the value from the single sites
+- The sites are distinguishable (full tensor product); no exchange symmetry is imposed.
+
+### Exact finite probability
+
+*Available in:* chat.
+
+Bayes tables from the user's priors, the distribution of mixed and same-type pairs in a uniformly random pairing, fixed points of a random permutation, and enumeration of independent draws with an arithmetic event and condition. Exact fractions, recomputed by a second route. Priors are never normalised silently.
+
+#### 100 people, 20 of them women, paired at random, with no two women together
+
+- **finite_probability:** `action=random_pairing; people=100; type_a=20; label_a=woman; label_b=man` (plain text)
+- **Status:** `ok`
+- **Result:** Uniform random pairing, exact
+- **Probability that no pair is woman with woman:** P(\text{no woman-woman pair}) = \frac{155189248}{1683150111} \approx 0.09220166816
+- **0 mixed, 10 woman-woman, 40 man-man:** P(\text{mixed pairs} = 0) = \frac{1}{52177653441} \approx 1.916529269e-11
+- **2 mixed, 9 woman-woman, 39 man-man:** P(\text{mixed pairs} = 2) = \frac{800}{52177653441} \approx 1.533223415e-08
+- **Check:** pair-by-pair recursion gives the same distribution
+- **Check:** probabilities sum to 1
+- **Check:** mean number of AA pairs equals n times P(a pair is AA)
+- **Check:** variance of AA pairs from pair indicators agrees
+- All pairings of the 100 people into 50 unordered pairs are equally likely (20 woman, 80 man).
+
+#### Two dice summing to 7, given that the first shows more than 3
+
+- **finite_probability:** `action=enumerate; draws=[{'names': ['a', 'b'], 'low': 1, 'high': 6, 'replacement': True}]; event=['a + b = 7']; given=['a > 3']` (plain text)
+- **Status:** `ok`
+- **Result:** Exact enumeration of the sample space
+- **Probability:** P(a + b = 7 \mid a > 3) = \frac{1}{6} \approx 0.1666666667
+- **Favourable and possible outcomes:** 3 \text{ of } 18 \text{ outcomes} (of 36 outcomes in the sample space)
+- **Check:** a second enumeration counts the same outcomes
+- **Check:** the second enumeration gives the same exact probability
+- a, b: independent draws, equally likely
+
+### Simultaneous conditions
+
+*Available in:* chat.
+
+Several linear or small polynomial equations solved for up to five unknowns at once, with parameters and inequality side conditions. Every solution is substituted back; the answer says whether the list is complete, and an inconsistent linear system comes with a certificate.
+
+#### x^2 + y^2 = 5 and x y = 2 with x > 0, the other two solutions rejected
+
+- **solve_conditions:** `equations=['x^2 + y^2 = 5', 'x y = 2']; unknowns=['x', 'y']; side_conditions=['x > 0']` (plain text)
+- **Status:** `ok`
+- **Result:** 2 solutions (2 rejected)
+- **Solution 1:** x = 1, \quad y = 2 (exact substitution gives zero)
+- **Solution 2:** x = 2, \quad y = 1 (exact substitution gives zero)
+- **Rejected solution:** x = -2, \quad y = -1 (fails x > 0)
+- **Check:** every listed solution satisfies every equation when substituted back (60 digits)
+- Equations as read: $x^{2} + y^{2} = 5$; $x y = 2$
+- All 4 distinct complex solutions are listed (dimension of the quotient by the radical ideal).
+
+#### An inconsistent pair of equations, with the combination that proves it
+
+- **solve_conditions:** `equations=['x + y = 1', '2x + 2y = 3']; unknowns=['x', 'y']` (plain text)
+- **Status:** `ok`
+- **Result:** The equations are inconsistent: the combination below of them is a nonzero constant.
+- **Certificate of inconsistency:** \left(-2\right) E_{1} + \left(1\right) E_{2} = -1 \neq 0 (E_i is left side minus right side of equation i (denominators cleared))
+- **Check:** the certificate combination has no unknown and is a nonzero constant
+- Equations as read: $x + y = 1$; $2 x + 2 y = 3$
 
 ### Limits
 
@@ -3973,19 +4046,138 @@ Boost a four-vector with an arbitrary 3-velocity, compose two non-collinear boos
 - **Check:** energy conservation solved by mpmath.findroot (bracketing, 40 digits) gives the same p
 - Natural units c = 1. Equal and opposite momenta: the parent is at rest.
 
+### Perturbation theory in classical mechanics, order by order
+
+*Available in:* chat, HTTP API.
+
+The expansion x(t) = x_0(t) + lambda x_1(t) + ... of one to three equations of motion, or of a Lagrangian, in a small parameter the user names. It writes the equation of each order without solving it, solves the orders one after another, or checks the user's own x_0, x_1, ... and names the first order that fails without giving the right term. Terms that grow with time are marked secular, and the Lindstedt method expands the frequency as well, with the condition that removes the secular term at each order, which also finds a limit cycle and its amplitude. The equations are compared with the coefficients of the original equation taken numerically around a circle in lambda. A solution is shown only if each term leaves a zero residual, the initial conditions hold at each order, and the residual of the sum in the original equation falls at the claimed rate.
+
+**Limits**
+
+- The small parameter, the order and the initial conditions are the user's. Without conditions the constants stay general.
+- The orders are solved only when the zeroth order is linear with constant coefficients. Otherwise the equations are listed and nothing is solved.
+- Lindstedt is for one autonomous second order oscillator, started from rest at a turning point or without conditions. Several limit cycles are refused.
+- Multiple scales, averaging, boundary layers (lambda on the highest derivative) and terms without a power series, such as |v| v or sqrt(lambda), are refused.
+- Three coupled equations with nonlinear terms, or many symbolic constants, can reach the time limit. The equations of each order are still returned.
+- The checks are numerical. The series is formal, and nothing is claimed about its convergence or about long times.
+
+#### The equation of each order for the Duffing oscillator, unsolved
+
+- **Tool arguments:** `{"action": "equations", "equations": ["\\ddot{x} + x + \\lambda x^3 = 0"], "order": 2, "small_parameter": "lambda"}`
+- **Status:** `ok`
+- **Expansion:** $x(t) = x_{0} + \lambda x_{1} + \lambda^{2} x_{2} + O(\lambda^{3})$
+- **Order 0 equation:** $x_{0} + \ddot{x}_{0} = 0$
+- **Order 1 equation:** $x_{1} + \ddot{x}_{1} = - x_{0}^{3}$
+- **Order 2 equation:** $x_{2} + \ddot{x}_{2} = - 3 x_{0}^{2} x_{1}$
+- **Check:** each order's equation against the original equations (coefficients read off a circle of complex values of the small parameter at random terms)
+
+#### The first order from rest, with its secular term
+
+- **Tool arguments:** `{"action": "solve", "conditions": ["x(0) = A", "\\dot{x}(0) = 0"], "equations": ["\\ddot{x} + x + \\lambda x^3 = 0"], "order": 1, "small_parameter": "lambda"}`
+- **Status:** `ok`
+- **Expansion:** $x(t) = x_{0} + \lambda x_{1} + O(\lambda^{2})$
+- **Order 0 equation:** $x_{0} + \ddot{x}_{0} = 0$
+- **Order 0 conditions:** $x_{0}(0) = A,\quad \dot{x}_{0}(0) = 0$
+- **Order 0 solution:** $x_{0}(t) = A \cos{\left(t \right)}$
+- **Order 1 equation:** $x_{1} + \ddot{x}_{1} = - x_{0}^{3}$
+- **Order 1 equation, lower orders put in:** $x_{1} + \ddot{x}_{1} = - \frac{3 A^{3} \cos{\left(t \right)}}{4} - \frac{A^{3} \cos{\left(3 t \right)}}{4}$
+- **Order 1 conditions:** $x_{1}(0) = 0,\quad \dot{x}_{1}(0) = 0$
+- **Order 1 solution:** $x_{1}(t) = - \frac{3 A^{3} t \sin{\left(t \right)}}{8} - \frac{A^{3} \cos{\left(t \right)}}{32} + \frac{A^{3} \cos{\left(3 t \right)}}{32}$
+- **Assembled solution:** $x(t) = A \cos{\left(t \right)} + \lambda \left(- \frac{3 A^{3} t \sin{\left(t \right)}}{8} - \frac{A^{3} \cos{\left(t \right)}}{32} + \frac{A^{3} \cos{\left(3 t \right)}}{32}\right) + O(\lambda^{2})$
+- **Check:** each order's equation against the original equations (coefficients read off a circle of complex values of the small parameter at random terms)
+- **Check:** the truncated expansion in the original equations: what is left falls as power 2 of the small parameter (checked numerically)
+- **Check:** the initial conditions, order by order
+- The truncated series is useful only while $\lambda\,t$ is small.
+
+#### The amplitude of the van der Pol limit cycle from the solvability condition
+
+- **Tool arguments:** `{"action": "solve", "equations": ["\\ddot{x} - \\lambda (1 - x^2) \\dot{x} + x = 0"], "method": "lindstedt", "order": 1, "small_parameter": "lambda"}`
+- **Status:** `ok`
+- **Expansion:** $x(\tau) = x_{0} + \lambda x_{1} + O(\lambda^{2})$
+- **Strained time:** $\tau = \omega t,\quad \omega = \omega_{0} + \lambda \omega_{1} + \cdots$
+- **Order 0 equation:** $\omega_{0}^{2} x_{0}'' + x_{0} = 0$
+- **Order 0 frequency:** $\omega_{0} = 1$
+- **Order 0 solution:** $x_{0}(\tau) = 2 \cos{\left(\tau \right)}$
+- **Order 1 equation:** $\omega_{0}^{2} x_{1}'' + x_{1} = - 2 \omega_{0} \omega_{1} x_{0}'' - \omega_{0} x_{0}^{2} x_{0}' + \omega_{0} x_{0}'$
+- **Order 1 solvability, no resonant sin:** $\frac{a_{0} \left(a_{0} - 2\right) \left(a_{0} + 2\right)}{4} = 0\;\Rightarrow\; a_{0} = 2$
+- **Order 1 solvability, no resonant cos:** $4 \omega_{1} = 0\;\Rightarrow\; \omega_{1} = 0$
+- **Order 1 solution:** $x_{1}(\tau) = \frac{3 \sin{\left(\tau \right)}}{4} - \frac{\sin{\left(3 \tau \right)}}{4}$
+- **Order 2 solvability, no resonant sin (Only used to fix the last amplitude above.):** $2 a_{1} = 0\;\Rightarrow\; a_{1} = 0$
+- **Frequency:** $\omega = 1 + O(\lambda^{2})$
+- **Assembled solution:** $x(\tau) = 2 \cos{\left(\tau \right)} + \lambda \left(\frac{3 \sin{\left(\tau \right)}}{4} - \frac{\sin{\left(3 \tau \right)}}{4}\right) + O(\lambda^{2}),\quad \tau = \omega t$
+- **Check:** each order's equation against the original equations (coefficients read off a circle of complex values of the small parameter at random terms)
+- **Check:** each solvability condition against a numerical projection of the original equation on cos and sin of the strained time
+- **Check:** the truncated expansion in the original equations: what is left falls as power 2 of the small parameter (checked numerically)
+- A prime is a derivative with respect to the strained time.
+
+### Trying your own path in a Lagrangian or a Hamiltonian
+
+*Available in:* chat, HTTP API.
+
+Put a path you propose, q(t) or q(t) and p(t), into a Lagrangian or a Hamiltonian. The result shows what is left of each equation of motion along the path, the condition on the constants under which it vanishes when one is found, and whether the energy stays constant. With a start and an end time it gives the action, and it compares the actions of up to six of your paths. On request it finds one true motion between the same ends numerically and measures how far your path is from it. Every remainder is checked against central differences of the original Lagrangian or Hamiltonian, and every action by two quadratures.
+
+**Limits**
+
+- The system, the momenta, the paths, the times and the numbers are the user's. No path is ever proposed.
+- At most four coordinates and six paths. A path with pieces or corners needs both times and a number for every constant.
+- A motion makes the action stationary among paths with the same ends. The result never calls it a minimum.
+- The motion found numerically is one motion between those ends. There may be others.
+
+#### A trial cosine in the oscillator, and the frequency it needs
+
+- **Tool arguments:** `{"coordinates": ["x"], "lagrangian": "\\frac{1}{2} m \\dot{x}^2 - \\frac{1}{2} k x^2", "paths": [{"q": {"x": "A \\cos(w t)"}}]}`
+- **Status:** `ok`
+- **The path, as read:** $x(t) = A \cos{\left(t w \right)}$
+- **The path: the Euler-Lagrange equation of x (not satisfied):** $\frac{d}{dt}\frac{\partial L}{\partial \dot{x}} - \frac{\partial L}{\partial x} = A \left(k - m w^{2}\right) \cos{\left(t w \right)}$
+- **The path: the Euler-Lagrange equation of x would hold if:** $- k + m w^{2} = 0$
+- **The path: energy along it (changes with t):** $E = \frac{A^{2} \left(k \cos^{2}{\left(t w \right)} + m w^{2} \sin^{2}{\left(t w \right)}\right)}{2}$
+- **Check:** The path: equations and energy agree with central differences of L along the path
+
+#### Position and momentum put into Hamilton's equations
+
+- **Tool arguments:** `{"coordinates": ["z"], "hamiltonian": "p^2/(2*m) + m*g*z", "momenta": ["p"], "paths": [{"p": {"p": "m*v - m*g*t"}, "q": {"z": "v*t - g*t^2/2"}}]}`
+- **Status:** `ok`
+- **The path, as read:** $z(t) = - \frac{g t^{2}}{2} + t v,\quad p(t) = - g m t + m v$
+- **The path: z' = dH/dp (satisfied: exactly zero):** $\dot{z} - \frac{\partial H}{\partial p} = 0$
+- **The path: p' = -dH/dz (satisfied: exactly zero):** $\dot{p} + \frac{\partial H}{\partial z} = 0$
+- **The path: H along it (constant):** $H = \frac{m v^{2}}{2}$
+- **Check:** The path: equations and energy agree with central differences of H along the path
+
+#### The actions of a straight and a bent path with the same ends
+
+- **Tool arguments:** `{"coordinates": ["x"], "lagrangian": "x_dot^2/2 - x^2/2", "lower": "0", "paths": [{"label": "line", "q": {"x": "t"}}, {"label": "bent", "q": {"x": "t^2"}}], "upper": "1"}`
+- **Status:** `ok`
+- **line, as read:** $x(t) = t$
+- **line: the Euler-Lagrange equation of x (not satisfied):** $\frac{d}{dt}\frac{\partial L}{\partial \dot{x}} - \frac{\partial L}{\partial x} = t$
+- **line: energy along it (changes with t):** $E = \frac{t^{2} + 1}{2}$
+- **line: ends:** $x(0) = 0,\quad x(1) = 1$
+- **line: action (agrees with quadrature):** $S = \int_{0}^{1} L\,dt = \frac{1}{3}$
+- **bent, as read:** $x(t) = t^{2}$
+- **bent: the Euler-Lagrange equation of x (not satisfied):** $\frac{d}{dt}\frac{\partial L}{\partial \dot{x}} - \frac{\partial L}{\partial x} = t^{2} + 2$
+- **bent: energy along it (changes with t):** $E = \frac{t^{2} \left(t^{2} + 4\right)}{2}$
+- **bent: ends:** $x(0) = 0,\quad x(1) = 1$
+- **bent: action (agrees with quadrature):** $S = \int_{0}^{1} L\,dt = \frac{17}{30}$
+- **Comparison: line (does not solve them):** $S \approx 0.333333333333333$
+- **Comparison: bent (does not solve them):** $S \approx 0.566666666666667$
+- **Check:** line: equations and energy agree with central differences of L along the path
+- **Check:** bent: equations and energy agree with central differences of L along the path
+- None of the paths solves the equations, so no action difference is shown.
+- A path that solves the equations of motion makes the action stationary among paths with the same ends. That need not be its smallest value: another path can have a smaller action, for example over a long time.
+
 ### Perturbation theory for energies, degenerate levels and transitions
 
 *Available in:* chat, HTTP API.
 
-Rayleigh-Schrodinger energies and normalized states through second order or, with order 3, third order for a nondegenerate level, the first order splitting of a degenerate level with its good basis, and the first order transition amplitude and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to 12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at small lambda with the residual falling at the next order, exact split slopes, or numerical integration of the Schrodinger equation with the error falling as the coupling squared.
+Rayleigh-Schrodinger energies and states of a nondegenerate level through second order or, when asked, up to fourth, the splitting of a degenerate level with its good basis at first order or up to fourth, one order laid out term by term, a check of your own coefficients that does not reveal the right ones, and the first order transition amplitude and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to 12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each result is accepted only if an independent numerical route agrees: exact eigenpairs of H0 + lambda V at tiny lambda in about 130 digits, or numerical integration of the Schrodinger equation with the error falling as the coupling squared.
 
 **Limits**
 
 - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
 - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
-- The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
-- For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and third order energy use a 150-state projection.
+- The degenerate action takes a matrix or the two-dimensional isotropic oscillator (V a polynomial in x and y), with a degenerate subspace of at most 4 states.
+- For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and the third and fourth order energies use a 150-state projection.
 - A single Dirac delta inside the 1D infinite square well uses delta_position and delta_strength instead of potential. The position must be a rational fraction of the width with denominator at most 1000. A separate derivative-jump solution checks the full-basis coefficients.
+- Orders stop at the fourth. States have unit norm unless you ask for intermediate normalization.
 - The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
 - Results are formal series in the coupling. They say nothing about convergence.
 
@@ -4019,17 +4211,53 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 7.99e-05, 0.00016, 0.00032 (residuals are at round-off, so no scaling exponent can be inferred)
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: order 1 Schroedinger equation, unit norm and real overlap
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: exact eigenpair at 4 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 2
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: exact eigenpair at 4 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 2, zeros included
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: state 4: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0.61749309 within 3.28e-05 and second-order coefficient -1.5398562 within 0.0435
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 4.65e-05, 9.31e-05, 0.000186 (residuals are at round-off, so no scaling exponent can be inferred)
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: order 1 Schroedinger equation, unit norm and real overlap
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenpair at 4 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 2
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenpair at 4 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 2, zeros included
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: state 4: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
-- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- States have unit norm and a real positive overlap with the unperturbed state.
 - The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### First excited level of the two-dimensional oscillator under xy, through second order
+
+- **Tool arguments:** `{"action": "degenerate", "basis": "oscillator", "level": 1, "mass": "m", "omega": "omega", "order": 2, "potential": "x*y", "scalars": ["m", "omega"]}`
+- **Status:** `ok`
+- **E_D^{(0)} (the degenerate level of the states 1, 2):** $2 \hbar \omega$
+- **W = \langle i|V|j\rangle (V restricted to the degenerate subspace (states 1, 2)):** $\left[\begin{matrix}0 & \frac{\hbar}{2 m \omega}\\\frac{\hbar}{2 m \omega} & 0\end{matrix}\right]$
+- **E^{(1)}_{1} (branch 1, coefficient of varepsilon):** $- \frac{\hbar}{2 m \omega}$
+- **E^{(2)}_{1} (branch 1, coefficient of varepsilon^2):** $- \frac{\hbar}{4 m^{2} \omega^{3}}$
+- **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of branch 1, fixed at order 1):** $ - \frac{\sqrt{2}}{2}\,\left|1,0\right\rangle + \frac{\sqrt{2}}{2}\,\left|0,1\right\rangle$
+- **\left|\psi_{1}^{(1)}\right\rangle (coefficient of varepsilon):** $\frac{1}{4 m \omega^{2}}\,\left|2,1\right\rangle - \frac{1}{4 m \omega^{2}}\,\left|1,2\right\rangle$
+- **E^{(1)}_{2} (branch 2, coefficient of varepsilon):** $\frac{\hbar}{2 m \omega}$
+- **E^{(2)}_{2} (branch 2, coefficient of varepsilon^2):** $- \frac{\hbar}{4 m^{2} \omega^{3}}$
+- **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of branch 2, fixed at order 1):** $\frac{\sqrt{2}}{2}\,\left|1,0\right\rangle + \frac{\sqrt{2}}{2}\,\left|0,1\right\rangle$
+- **\left|\psi_{2}^{(1)}\right\rangle (coefficient of varepsilon):** $ - \frac{1}{4 m \omega^{2}}\,\left|2,1\right\rangle - \frac{1}{4 m \omega^{2}}\,\left|1,2\right\rangle$
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.8036  0.8036] per unit lambda against [-0.8036  0.8036]
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.01; it must be at least 1.6)
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: every determined zeroth-order state is the limit of an exact eigenvector
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: every determined state coefficient, zeros included, against the exact eigenvectors
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.204  0.204] per unit lambda against [-0.204  0.204]
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.01; it must be at least 1.6)
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: every determined zeroth-order state is the limit of an exact eigenvector
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: every determined state coefficient, zeros included, against the exact eigenvectors
+- Two-dimensional isotropic oscillator, H0 = hbar omega (n_x + n_y + 1). Basis states |n_x,n_y>: 1 = |1,0>, 2 = |0,1>, 3 = |2,1>, 4 = |1,2>. They include every state this order needs, so nothing is truncated.
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- The branches are numbered by increasing energy at small positive coupling at the stated or first sampled values.
+- States have unit norm and a real positive overlap with their zeroth-order state.
+- The denominators are the gaps to the other levels, and between branches already separated at a lower order. For symbolic parameters, exclude values where one vanishes.
 
 #### Interior Dirac delta, energy and normalized sine coefficients through third order
 
@@ -4043,11 +4271,11 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **c_{1}^{(1)} (component along the reference state):** $0$
 - **c_{j}^{(1)} (every positive integer j except 1):** $\frac{4 \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{2} \left(1 - j^{2}\right)}$
 - **E_{1}^{(2)}:** $- \frac{2}{\pi^{2} \hbar^{2}}$
-- **c_{1}^{(2)} (component along the reference state):** $\frac{2 \left(- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}\right)}{\pi \hbar^{4}}$
+- **c_{1}^{(2)} (component along the reference state):** $\frac{4 \left(- \frac{1}{24 \pi^{2}} + \frac{3}{8 \pi^{4}}\right)}{\hbar^{4}}$
 - **c_{j}^{(2)} (every positive integer j except 1):** $\frac{8 \left(- \frac{1}{2 \pi^{2}} - \frac{2}{\pi^{2} \left(1 - j^{2}\right)}\right) \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{4} \left(1 - j^{2}\right)}$
-- **E_{1}^{(3)}:** $\frac{4 \left(\frac{2 \left(- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}\right)}{\pi} + \frac{1}{2 \pi^{4}}\right)}{\hbar^{4}}$
-- **c_{1}^{(3)} (component along the reference state):** $\frac{8 \left(\frac{- \frac{7}{8 \pi^{4}} - \frac{- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}}{2 \pi} + \frac{1}{12 \pi^{2}}}{\pi^{2}} - \frac{- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}}{2 \pi^{3}}\right)}{\hbar^{6}}$
-- **c_{j}^{(3)} (every positive integer j except 1):** $\frac{16 \left(\frac{3 \left(- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}\right)}{2 \pi} + \frac{1}{4 \pi^{4}} + \frac{2}{\pi^{4} \left(1 - j^{2}\right)} + \frac{4}{\pi^{4} \left(1 - j^{2}\right)^{2}}\right) \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{6} \left(1 - j^{2}\right)}$
+- **E_{1}^{(3)}:** $\frac{4 \left(- \frac{1}{6 \pi^{2}} + \frac{2}{\pi^{4}}\right)}{\hbar^{4}}$
+- **c_{1}^{(3)} (component along the reference state):** $\frac{8 \left(- \frac{5}{4 \pi^{6}} - \frac{- \frac{1}{24 \pi^{2}} + \frac{3}{8 \pi^{4}}}{\pi^{2}} + \frac{1}{8 \pi^{4}}\right)}{\hbar^{6}}$
+- **c_{j}^{(3)} (every positive integer j except 1):** $\frac{16 \left(- \frac{1}{8 \pi^{2}} + \frac{11}{8 \pi^{4}} + \frac{2}{\pi^{4} \left(1 - j^{2}\right)} + \frac{4}{\pi^{4} \left(1 - j^{2}\right)^{2}}\right) \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{6} \left(1 - j^{2}\right)}$
 - **V_{2,1}:** $0$
 - **E_{1,2}^{(2)} (individual contribution using the signed energy gap):** $0$
 - **V_{3,1}:** $-2$
@@ -4068,7 +4296,8 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **E_{1}^{(0)} (the unperturbed energy):** $0$
 - **E_{1}^{(1)} (coefficient of varepsilon: <n|V|n>):** $0$
 - **E_{1}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $-1$
-- **E_{1} (through second order):** $0 + \varepsilon\left(0\right) + \varepsilon^{2}\left(-1\right) + O(\varepsilon^{3})$
+- **E_{1}^{(3)} (coefficient of varepsilon^3 (action terms with order=3 lays out the sum)):** $2$
+- **E_{1} (through third order):** $0 + \varepsilon\left(0\right) + \varepsilon^{2}\left(-1\right) + \varepsilon^{3}\left(2\right) + O(\varepsilon^{4})$
 - **\left|1^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (unit norm, real positive reference overlap)):** $ - \mathrm{i}\,\left|2\right\rangle$
 - **V_{2,1} (matrix element <m|V|n>):** $\mathrm{i}$
 - **E_{1}^{(0)}-E_{2}^{(0)} (signed energy denominator):** $-1$
@@ -4076,7 +4305,6 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **c_{2\leftarrow 2\leftarrow 1}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $2 \mathrm{i}$
 - **c_{1}^{(2)} (component along the reference ket fixed by unit normalization):** $- \frac{1}{2}$
 - **\left|1^{(2)}\right\rangle (order 2 wavefunction coefficient in the unperturbed eigenbasis):** $ - \frac{1}{2}\,\left|1\right\rangle + 2 \mathrm{i}\,\left|2\right\rangle$
-- **E_{1}^{(3)} (Projection of (V - E^(1)) |n^(2)> onto n):** $2$
 - **c_{1}^{(3)} (component along the reference ket fixed by unit normalization):** $2$
 - **\left|1^{(3)}\right\rangle (order 3 wavefunction coefficient in the unperturbed eigenbasis):** $2\,\left|1\right\rangle - \frac{5 \mathrm{i}}{2}\,\left|2\right\rangle$
 - **Check:** at the stated values: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0 within 2.42e-07 and second-order coefficient -1 within 1.06e-05
@@ -4084,9 +4312,13 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **Check:** at the stated values: order 1 Schroedinger equation, unit norm and real overlap
 - **Check:** at the stated values: order 2 Schroedinger equation, unit norm and real overlap
 - **Check:** at the stated values: order 3 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: exact eigenpair at 5 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 3
+- **Check:** at the stated values: exact eigenpair at 5 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 3, zeros included
+- **Check:** at the stated values: 2n+1 theorem, the Rayleigh quotient of the state through order 1 gives the energy through order 3
 - **Check:** at the stated values: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
-- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- States have unit norm and a real positive overlap with the unperturbed state.
 - The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
 
 #### Two nonzero intermediate-state contributions cancel at second order
@@ -4110,10 +4342,13 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **Check:** at the stated values: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.00707, 0.0141, 0.0283 (residuals are at round-off, so no scaling exponent can be inferred)
 - **Check:** at the stated values: order 1 Schroedinger equation, unit norm and real overlap
 - **Check:** at the stated values: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: exact eigenpair at 4 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 2
+- **Check:** at the stated values: exact eigenpair at 4 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 2, zeros included
 - **Check:** at the stated values: state 1: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - **Check:** at the stated values: state 3: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
-- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- States have unit norm and a real positive overlap with the unperturbed state.
 - The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
 
 #### Selected intermediate states and the truncated square-well energy sum
@@ -4133,38 +4368,38 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **V_{4,1} (exact integral <m|V|n>):** $- \frac{32}{225 \pi^{2}}$
 - **E_{1}^{(0)}-E_{4}^{(0)} (signed energy denominator):** $- \frac{15 \pi^{2} \hbar^{2}}{2}$
 - **E_{1,4}^{(2)} (individual contribution included in the truncated sum):** $- \frac{2048}{759375 \pi^{6} \hbar^{2}}$
-- **Selected state coefficients, order 1 (Selected nearby sine states in the normalized finite projection.):** $c_{1}^{(1)}=0, c_{2}^{(1)}=0.01216709, c_{3}^{(1)}=-0, c_{4}^{(1)}=0.00019467344$
-- **Selected state coefficients, order 2 (Selected nearby sine states in the normalized finite projection.):** $c_{1}^{(2)}=-7.4038269e-05, c_{2}^{(2)}=-0, c_{3}^{(2)}=6.0946961e-05, c_{4}^{(2)}=-0$
-- **c^{(1)}_{1:10} (Numerical normalized state coefficient index: value, order 1, sine states 1 through 10 in the 150-state projection.):** $\left\{1: 0,\; 2: 0.01216709008,\; 3: -0,\; 4: 0.0001946734413,\; 5: -0,\; 6: 2.298622266e-05,\; 7: -0,\; 8: 5.255194938e-06,\; 9: -0,\; 10: 1.692836085e-06\right\}$
-- **c^{(1)}_{11:20} (Numerical normalized state coefficient index: value, order 1, sine states 11 through 20 in the 150-state projection.):** $\left\{11: -0,\; 12: 6.740523475e-07,\; 13: -0,\; 14: 3.101306529e-07,\; 15: -0,\; 16: 1.584965938e-07,\; 17: -0,\; 18: 8.773753527e-08,\; 19: -0,\; 20: 5.171681853e-08\right\}$
-- **c^{(1)}_{21:30} (Numerical normalized state coefficient index: value, order 1, sine states 21 through 30 in the 150-state projection.):** $\left\{21: -0,\; 22: 3.207020828e-08,\; 23: -0,\; 24: 2.073615352e-08,\; 25: -0,\; 26: 1.388617139e-08,\; 27: -0,\; 28: 9.580611664e-09,\; 29: -0,\; 30: 6.7820763e-09\right\}$
-- **c^{(1)}_{31:40} (Numerical normalized state coefficient index: value, order 1, sine states 31 through 40 in the 150-state projection.):** $\left\{31: -0,\; 32: 4.909571272e-09,\; 33: -0,\; 34: 3.624544668e-09,\; 35: -0,\; 36: 2.722787119e-09,\; 37: -0,\; 38: 2.077328097e-09,\; 39: -0,\; 40: 1.607071103e-09\right\}$
-- **c^{(1)}_{41:50} (Numerical normalized state coefficient index: value, order 1, sine states 41 through 50 in the 150-state projection.):** $\left\{41: -0,\; 42: 1.258962648e-09,\; 43: -0,\; 44: 9.975398644e-10,\; 45: -0,\; 46: 7.986329207e-10,\; 47: -0,\; 48: 6.45475727e-10,\; 49: -0,\; 50: 5.262495383e-10\right\}$
-- **c^{(1)}_{51:60} (Numerical normalized state coefficient index: value, order 1, sine states 51 through 60 in the 150-state projection.):** $\left\{51: -0,\; 52: 4.324995883e-10,\; 53: -0,\; 54: 3.580952616e-10,\; 55: -0,\; 56: 2.985354321e-10,\; 57: -0,\; 58: 2.504770176e-10,\; 59: -0,\; 60: 2.114103291e-10\right\}$
-- **c^{(1)}_{61:70} (Numerical normalized state coefficient index: value, order 1, sine states 61 through 70 in the 150-state projection.):** $\left\{61: -0,\; 62: 1.794324669e-10,\; 63: -0,\; 64: 1.530871534e-10,\; 65: -0,\; 66: 1.312501926e-10,\; 67: -0,\; 68: 1.130466571e-10,\; 69: -0,\; 70: 9.779039797e-11\right\}$
-- **c^{(1)}_{71:80} (Numerical normalized state coefficient index: value, order 1, sine states 71 through 80 in the 150-state projection.):** $\left\{71: -0,\; 72: 8.493943382e-11,\; 73: -0,\; 74: 7.406275126e-11,\; 75: -0,\; 76: 6.4815387e-11,\; 77: -0,\; 78: 5.691957454e-11,\; 79: -0,\; 80: 5.015037079e-11\right\}$
-- **c^{(1)}_{81:90} (Numerical normalized state coefficient index: value, order 1, sine states 81 through 90 in the 150-state projection.):** $\left\{81: -0,\; 82: 4.432461892e-11,\; 83: -0,\; 84: 3.929241512e-11,\; 85: -0,\; 86: 3.49304683e-11,\; 87: -0,\; 88: 3.113690103e-11,\; 89: -0,\; 90: 2.782715483e-11\right\}$
-- **c^{(1)}_{91:100} (Numerical normalized state coefficient index: value, order 1, sine states 91 through 100 in the 150-state projection.):** $\left\{91: -0,\; 92: 2.493074729e-11,\; 93: -0,\; 94: 2.238869005e-11,\; 95: -0,\; 96: 2.015142239e-11,\; 97: -0,\; 98: 1.817714958e-11,\; 99: -0,\; 100: 1.643050026e-11\right\}$
-- **c^{(1)}_{101:110} (Numerical normalized state coefficient index: value, order 1, sine states 101 through 110 in the 150-state projection.):** $\left\{101: -0,\; 102: 1.488143693e-11,\; 103: -0,\; 104: 1.350436787e-11,\; 105: -0,\; 106: 1.227742039e-11,\; 107: -0,\; 108: 1.118184378e-11,\; 109: -0,\; 110: 1.020151675e-11\right\}$
-- **c^{(1)}_{111:120} (Numerical normalized state coefficient index: value, order 1, sine states 111 through 120 in the 150-state projection.):** $\left\{111: -0,\; 112: 9.322539834e-12,\; 113: -0,\; 114: 8.532896772e-12,\; 115: -0,\; 116: 7.822172243e-12,\; 117: -0,\; 118: 7.181315873e-12,\; 119: -0,\; 120: 6.60244425e-12\right\}$
-- **c^{(1)}_{121:130} (Numerical normalized state coefficient index: value, order 1, sine states 121 through 130 in the 150-state projection.):** $\left\{121: -0,\; 122: 6.078674344e-12,\; 123: -0,\; 124: 5.60398293e-12,\; 125: -0,\; 126: 5.173087628e-12,\; 127: -0,\; 128: 4.781345949e-12,\; 129: -0,\; 130: 4.424669394e-12\right\}$
-- **c^{(1)}_{131:140} (Numerical normalized state coefficient index: value, order 1, sine states 131 through 140 in the 150-state projection.):** $\left\{131: -0,\; 132: 4.099450183e-12,\; 133: -0,\; 134: 3.802498592e-12,\; 135: -0,\; 136: 3.530989233e-12,\; 137: -0,\; 138: 3.282414905e-12,\; 139: -0,\; 140: 3.054546837e-12\right\}$
-- **c^{(1)}_{141:150} (Numerical normalized state coefficient index: value, order 1, sine states 141 through 150 in the 150-state projection.):** $\left\{141: -0,\; 142: 2.845400385e-12,\; 143: -0,\; 144: 2.653205353e-12,\; 145: -0,\; 146: 2.476380279e-12,\; 147: -0,\; 148: 2.313510089e-12,\; 149: -0,\; 150: 2.163326667e-12\right\}$
-- **c^{(2)}_{1:10} (Numerical normalized state coefficient index: value, order 2, sine states 1 through 10 in the 150-state projection.):** $\left\{1: -7.40382691e-05,\; 2: -0,\; 3: 6.094696133e-05,\; 4: -0,\; 5: 2.257294864e-06,\; 6: -0,\; 7: 3.291888343e-07,\; 8: -0,\; 9: 8.410680663e-08,\; 10: -0\right\}$
-- **c^{(2)}_{11:20} (Numerical normalized state coefficient index: value, order 2, sine states 11 through 20 in the 150-state projection.):** $\left\{11: 2.913415238e-08,\; 12: -0,\; 13: 1.222192138e-08,\; 14: -0,\; 15: 5.850216573e-09,\; 16: -0,\; 17: 3.084331009e-09,\; 18: -0,\; 19: 1.750843358e-09,\; 20: -0\right\}$
-- **c^{(2)}_{21:30} (Numerical normalized state coefficient index: value, order 2, sine states 21 through 30 in the 150-state projection.):** $\left\{21: 1.053677676e-09,\; 22: -0,\; 23: 6.648851923e-10,\; 24: -0,\; 25: 4.363344675e-10,\; 26: -0,\; 27: 2.959584347e-10,\; 28: -0,\; 29: 2.064815271e-10,\; 30: -0\right\}$
-- **c^{(2)}_{31:40} (Numerical normalized state coefficient index: value, order 2, sine states 31 through 40 in the 150-state projection.):** $\left\{31: 1.476059219e-10,\; 32: -0,\; 33: 1.0778338e-10,\; 34: -0,\; 35: 8.01902558e-11,\; 36: -0,\; 37: 6.065926949e-11,\; 38: -0,\; 39: 4.657037933e-11,\; 40: -0\right\}$
-- **c^{(2)}_{41:50} (Numerical normalized state coefficient index: value, order 2, sine states 41 through 50 in the 150-state projection.):** $\left\{41: 3.623329612e-11,\; 42: -0,\; 43: 2.85321361e-11,\; 44: -0,\; 45: 2.271480482e-11,\; 46: -0,\; 47: 1.826481639e-11,\; 48: -0,\; 49: 1.482139805e-11,\; 50: -0\right\}$
-- **c^{(2)}_{51:60} (Numerical normalized state coefficient index: value, order 2, sine states 51 through 60 in the 150-state projection.):** $\left\{51: 1.212860105e-11,\; 52: -0,\; 53: 1.000224108e-11,\; 54: -0,\; 55: 8.308030138e-12,\; 56: -0,\; 57: 6.946869286e-12,\; 58: -0,\; 59: 5.844804972e-12,\; 60: -0\right\}$
-- **c^{(2)}_{61:70} (Numerical normalized state coefficient index: value, order 2, sine states 61 through 70 in the 150-state projection.):** $\left\{61: 4.946072337e-12,\; 62: -0,\; 63: 4.208213065e-12,\; 64: -0,\; 65: 3.598607016e-12,\; 66: -0,\; 67: 3.091979996e-12,\; 68: -0,\; 69: 2.668593761e-12,\; 70: -0\right\}$
-- **c^{(2)}_{71:80} (Numerical normalized state coefficient index: value, order 2, sine states 71 through 80 in the 150-state projection.):** $\left\{71: 2.312918319e-12,\; 72: -0,\; 73: 2.012648819e-12,\; 74: -0,\; 75: 1.757971174e-12,\; 76: -0,\; 77: 1.541008872e-12,\; 78: -0,\; 79: 1.355403023e-12,\; 80: -0\right\}$
-- **c^{(2)}_{81:90} (Numerical normalized state coefficient index: value, order 2, sine states 81 through 90 in the 150-state projection.):** $\left\{81: 1.195991142e-12,\; 82: -0,\; 83: 1.058559747e-12,\; 84: -0,\; 85: 9.396525126e-13,\; 86: -0,\; 87: 8.36420576e-13,\; 88: -0,\; 89: 7.465050113e-13,\; 90: -0\right\}$
-- **c^{(2)}_{91:100} (Numerical normalized state coefficient index: value, order 2, sine states 91 through 100 in the 150-state projection.):** $\left\{91: 6.679440392e-13,\; 92: -0,\; 93: 5.990993586e-13,\; 94: -0,\; 95: 5.385973553e-13,\; 96: -0,\; 97: 4.852819466e-13,\; 98: -0,\; 99: 4.3817658e-13,\; 100: -0\right\}$
-- **c^{(2)}_{101:110} (Numerical normalized state coefficient index: value, order 2, sine states 101 through 110 in the 150-state projection.):** $\left\{101: 3.964534664e-13,\; 102: -0,\; 103: 3.594085629e-13,\; 104: -0,\; 105: 3.264411439e-13,\; 106: -0,\; 107: 2.970370517e-13,\; 108: -0,\; 109: 2.707549114e-13,\; 110: -0\right\}$
-- **c^{(2)}_{111:120} (Numerical normalized state coefficient index: value, order 2, sine states 111 through 120 in the 150-state projection.):** $\left\{111: 2.472147415e-13,\; 112: -0,\; 113: 2.260885113e-13,\; 114: -0,\; 115: 2.070922852e-13,\; 116: -0,\; 117: 1.899796643e-13,\; 118: -0,\; 119: 1.745362949e-13,\; 120: -0\right\}$
-- **c^{(2)}_{121:130} (Numerical normalized state coefficient index: value, order 2, sine states 121 through 130 in the 150-state projection.):** $\left\{121: 1.605752546e-13,\; 122: -0,\; 123: 1.479331657e-13,\; 124: -0,\; 125: 1.364669106e-13,\; 126: -0,\; 127: 1.260508481e-13,\; 128: -0,\; 129: 1.165744491e-13,\; 130: -0\right\}$
-- **c^{(2)}_{131:140} (Numerical normalized state coefficient index: value, order 2, sine states 131 through 140 in the 150-state projection.):** $\left\{131: 1.079402818e-13,\; 132: -0,\; 133: 1.000622911e-13,\; 134: -0,\; 135: 9.286432577e-14,\; 136: -0,\; 137: 8.627887393e-14,\; 138: -0,\; 139: 8.024597558e-14,\; 140: -0\right\}$
-- **c^{(2)}_{141:150} (Numerical normalized state coefficient index: value, order 2, sine states 141 through 150 in the 150-state projection.):** $\left\{141: 7.471228452e-14,\; 142: -0,\; 143: 6.963025678e-14,\; 144: -0,\; 145: 6.49574446e-14,\; 146: -0,\; 147: 6.065586928e-14,\; 148: -0,\; 149: 5.669137619e-14,\; 150: -0\right\}$
+- **Selected state coefficients, order 1 (Selected nearby sine states in the normalized finite projection.):** $c_{1}^{(1)}=0, c_{2}^{(1)}=0.01216709, c_{3}^{(1)}=0, c_{4}^{(1)}=0.00019467344$
+- **Selected state coefficients, order 2 (Selected nearby sine states in the normalized finite projection.):** $c_{1}^{(2)}=-7.4038269e-05, c_{2}^{(2)}=0, c_{3}^{(2)}=6.0946961e-05, c_{4}^{(2)}=0$
+- **c^{(1)}_{1:10} (Numerical normalized state coefficient index: value, order 1, sine states 1 through 10 in the 150-state projection.):** $\left\{1: 0,\; 2: 0.01216709008,\; 3: 0,\; 4: 0.0001946734413,\; 5: 0,\; 6: 2.298622266e-05,\; 7: 0,\; 8: 5.255194938e-06,\; 9: 0,\; 10: 1.692836085e-06\right\}$
+- **c^{(1)}_{11:20} (Numerical normalized state coefficient index: value, order 1, sine states 11 through 20 in the 150-state projection.):** $\left\{11: 0,\; 12: 6.740523475e-07,\; 13: 0,\; 14: 3.101306529e-07,\; 15: 0,\; 16: 1.584965938e-07,\; 17: 0,\; 18: 8.773753527e-08,\; 19: 0,\; 20: 5.171681853e-08\right\}$
+- **c^{(1)}_{21:30} (Numerical normalized state coefficient index: value, order 1, sine states 21 through 30 in the 150-state projection.):** $\left\{21: 0,\; 22: 3.207020828e-08,\; 23: 0,\; 24: 2.073615352e-08,\; 25: 0,\; 26: 1.388617139e-08,\; 27: 0,\; 28: 9.580611664e-09,\; 29: 0,\; 30: 6.7820763e-09\right\}$
+- **c^{(1)}_{31:40} (Numerical normalized state coefficient index: value, order 1, sine states 31 through 40 in the 150-state projection.):** $\left\{31: 0,\; 32: 4.909571272e-09,\; 33: 0,\; 34: 3.624544668e-09,\; 35: 0,\; 36: 2.722787119e-09,\; 37: 0,\; 38: 2.077328097e-09,\; 39: 0,\; 40: 1.607071103e-09\right\}$
+- **c^{(1)}_{41:50} (Numerical normalized state coefficient index: value, order 1, sine states 41 through 50 in the 150-state projection.):** $\left\{41: 0,\; 42: 1.258962648e-09,\; 43: 0,\; 44: 9.975398644e-10,\; 45: 0,\; 46: 7.986329207e-10,\; 47: 0,\; 48: 6.45475727e-10,\; 49: 0,\; 50: 5.262495383e-10\right\}$
+- **c^{(1)}_{51:60} (Numerical normalized state coefficient index: value, order 1, sine states 51 through 60 in the 150-state projection.):** $\left\{51: 0,\; 52: 4.324995883e-10,\; 53: 0,\; 54: 3.580952616e-10,\; 55: 0,\; 56: 2.985354321e-10,\; 57: 0,\; 58: 2.504770176e-10,\; 59: 0,\; 60: 2.114103291e-10\right\}$
+- **c^{(1)}_{61:70} (Numerical normalized state coefficient index: value, order 1, sine states 61 through 70 in the 150-state projection.):** $\left\{61: 0,\; 62: 1.794324669e-10,\; 63: 0,\; 64: 1.530871534e-10,\; 65: 0,\; 66: 1.312501926e-10,\; 67: 0,\; 68: 1.130466571e-10,\; 69: 0,\; 70: 9.779039797e-11\right\}$
+- **c^{(1)}_{71:80} (Numerical normalized state coefficient index: value, order 1, sine states 71 through 80 in the 150-state projection.):** $\left\{71: 0,\; 72: 8.493943382e-11,\; 73: 0,\; 74: 7.406275126e-11,\; 75: 0,\; 76: 6.4815387e-11,\; 77: 0,\; 78: 5.691957454e-11,\; 79: 0,\; 80: 5.015037079e-11\right\}$
+- **c^{(1)}_{81:90} (Numerical normalized state coefficient index: value, order 1, sine states 81 through 90 in the 150-state projection.):** $\left\{81: 0,\; 82: 4.432461892e-11,\; 83: 0,\; 84: 3.929241512e-11,\; 85: 0,\; 86: 3.49304683e-11,\; 87: 0,\; 88: 3.113690103e-11,\; 89: 0,\; 90: 2.782715483e-11\right\}$
+- **c^{(1)}_{91:100} (Numerical normalized state coefficient index: value, order 1, sine states 91 through 100 in the 150-state projection.):** $\left\{91: 0,\; 92: 2.493074729e-11,\; 93: 0,\; 94: 2.238869005e-11,\; 95: 0,\; 96: 2.015142239e-11,\; 97: 0,\; 98: 1.817714958e-11,\; 99: 0,\; 100: 1.643050026e-11\right\}$
+- **c^{(1)}_{101:110} (Numerical normalized state coefficient index: value, order 1, sine states 101 through 110 in the 150-state projection.):** $\left\{101: 0,\; 102: 1.488143693e-11,\; 103: 0,\; 104: 1.350436787e-11,\; 105: 0,\; 106: 1.227742039e-11,\; 107: 0,\; 108: 1.118184378e-11,\; 109: 0,\; 110: 1.020151675e-11\right\}$
+- **c^{(1)}_{111:120} (Numerical normalized state coefficient index: value, order 1, sine states 111 through 120 in the 150-state projection.):** $\left\{111: 0,\; 112: 9.322539834e-12,\; 113: 0,\; 114: 8.532896772e-12,\; 115: 0,\; 116: 7.822172243e-12,\; 117: 0,\; 118: 7.181315873e-12,\; 119: 0,\; 120: 6.60244425e-12\right\}$
+- **c^{(1)}_{121:130} (Numerical normalized state coefficient index: value, order 1, sine states 121 through 130 in the 150-state projection.):** $\left\{121: 0,\; 122: 6.078674344e-12,\; 123: 0,\; 124: 5.60398293e-12,\; 125: 0,\; 126: 5.173087628e-12,\; 127: 0,\; 128: 4.781345949e-12,\; 129: 0,\; 130: 4.424669394e-12\right\}$
+- **c^{(1)}_{131:140} (Numerical normalized state coefficient index: value, order 1, sine states 131 through 140 in the 150-state projection.):** $\left\{131: 0,\; 132: 4.099450183e-12,\; 133: 0,\; 134: 3.802498592e-12,\; 135: 0,\; 136: 3.530989233e-12,\; 137: 0,\; 138: 3.282414905e-12,\; 139: 0,\; 140: 3.054546837e-12\right\}$
+- **c^{(1)}_{141:150} (Numerical normalized state coefficient index: value, order 1, sine states 141 through 150 in the 150-state projection.):** $\left\{141: 0,\; 142: 2.845400385e-12,\; 143: 0,\; 144: 2.653205353e-12,\; 145: 0,\; 146: 2.476380279e-12,\; 147: 0,\; 148: 2.313510089e-12,\; 149: 0,\; 150: 2.163326667e-12\right\}$
+- **c^{(2)}_{1:10} (Numerical normalized state coefficient index: value, order 2, sine states 1 through 10 in the 150-state projection.):** $\left\{1: -7.40382691e-05,\; 2: 0,\; 3: 6.094696133e-05,\; 4: 0,\; 5: 2.257294864e-06,\; 6: 0,\; 7: 3.291888343e-07,\; 8: 0,\; 9: 8.410680663e-08,\; 10: 0\right\}$
+- **c^{(2)}_{11:20} (Numerical normalized state coefficient index: value, order 2, sine states 11 through 20 in the 150-state projection.):** $\left\{11: 2.913415238e-08,\; 12: 0,\; 13: 1.222192138e-08,\; 14: 0,\; 15: 5.850216573e-09,\; 16: 0,\; 17: 3.084331009e-09,\; 18: 0,\; 19: 1.750843358e-09,\; 20: 0\right\}$
+- **c^{(2)}_{21:30} (Numerical normalized state coefficient index: value, order 2, sine states 21 through 30 in the 150-state projection.):** $\left\{21: 1.053677676e-09,\; 22: 0,\; 23: 6.648851923e-10,\; 24: 0,\; 25: 4.363344675e-10,\; 26: 0,\; 27: 2.959584347e-10,\; 28: 0,\; 29: 2.064815271e-10,\; 30: 0\right\}$
+- **c^{(2)}_{31:40} (Numerical normalized state coefficient index: value, order 2, sine states 31 through 40 in the 150-state projection.):** $\left\{31: 1.476059219e-10,\; 32: 0,\; 33: 1.0778338e-10,\; 34: 0,\; 35: 8.01902558e-11,\; 36: 0,\; 37: 6.065926949e-11,\; 38: 0,\; 39: 4.657037933e-11,\; 40: 0\right\}$
+- **c^{(2)}_{41:50} (Numerical normalized state coefficient index: value, order 2, sine states 41 through 50 in the 150-state projection.):** $\left\{41: 3.623329612e-11,\; 42: 0,\; 43: 2.85321361e-11,\; 44: 0,\; 45: 2.271480482e-11,\; 46: 0,\; 47: 1.826481639e-11,\; 48: 0,\; 49: 1.482139805e-11,\; 50: 0\right\}$
+- **c^{(2)}_{51:60} (Numerical normalized state coefficient index: value, order 2, sine states 51 through 60 in the 150-state projection.):** $\left\{51: 1.212860105e-11,\; 52: 0,\; 53: 1.000224108e-11,\; 54: 0,\; 55: 8.308030138e-12,\; 56: 0,\; 57: 6.946869286e-12,\; 58: 0,\; 59: 5.844804972e-12,\; 60: 0\right\}$
+- **c^{(2)}_{61:70} (Numerical normalized state coefficient index: value, order 2, sine states 61 through 70 in the 150-state projection.):** $\left\{61: 4.946072337e-12,\; 62: 0,\; 63: 4.208213065e-12,\; 64: 0,\; 65: 3.598607016e-12,\; 66: 0,\; 67: 3.091979996e-12,\; 68: 0,\; 69: 2.668593761e-12,\; 70: 0\right\}$
+- **c^{(2)}_{71:80} (Numerical normalized state coefficient index: value, order 2, sine states 71 through 80 in the 150-state projection.):** $\left\{71: 2.312918319e-12,\; 72: 0,\; 73: 2.012648819e-12,\; 74: 0,\; 75: 1.757971174e-12,\; 76: 0,\; 77: 1.541008872e-12,\; 78: 0,\; 79: 1.355403023e-12,\; 80: 0\right\}$
+- **c^{(2)}_{81:90} (Numerical normalized state coefficient index: value, order 2, sine states 81 through 90 in the 150-state projection.):** $\left\{81: 1.195991142e-12,\; 82: 0,\; 83: 1.058559747e-12,\; 84: 0,\; 85: 9.396525126e-13,\; 86: 0,\; 87: 8.36420576e-13,\; 88: 0,\; 89: 7.465050113e-13,\; 90: 0\right\}$
+- **c^{(2)}_{91:100} (Numerical normalized state coefficient index: value, order 2, sine states 91 through 100 in the 150-state projection.):** $\left\{91: 6.679440392e-13,\; 92: 0,\; 93: 5.990993586e-13,\; 94: 0,\; 95: 5.385973553e-13,\; 96: 0,\; 97: 4.852819466e-13,\; 98: 0,\; 99: 4.3817658e-13,\; 100: 0\right\}$
+- **c^{(2)}_{101:110} (Numerical normalized state coefficient index: value, order 2, sine states 101 through 110 in the 150-state projection.):** $\left\{101: 3.964534664e-13,\; 102: 0,\; 103: 3.594085629e-13,\; 104: 0,\; 105: 3.264411439e-13,\; 106: 0,\; 107: 2.970370517e-13,\; 108: 0,\; 109: 2.707549114e-13,\; 110: 0\right\}$
+- **c^{(2)}_{111:120} (Numerical normalized state coefficient index: value, order 2, sine states 111 through 120 in the 150-state projection.):** $\left\{111: 2.472147415e-13,\; 112: 0,\; 113: 2.260885113e-13,\; 114: 0,\; 115: 2.070922852e-13,\; 116: 0,\; 117: 1.899796643e-13,\; 118: 0,\; 119: 1.745362949e-13,\; 120: 0\right\}$
+- **c^{(2)}_{121:130} (Numerical normalized state coefficient index: value, order 2, sine states 121 through 130 in the 150-state projection.):** $\left\{121: 1.605752546e-13,\; 122: 0,\; 123: 1.479331657e-13,\; 124: 0,\; 125: 1.364669106e-13,\; 126: 0,\; 127: 1.260508481e-13,\; 128: 0,\; 129: 1.165744491e-13,\; 130: 0\right\}$
+- **c^{(2)}_{131:140} (Numerical normalized state coefficient index: value, order 2, sine states 131 through 140 in the 150-state projection.):** $\left\{131: 1.079402818e-13,\; 132: 0,\; 133: 1.000622911e-13,\; 134: 0,\; 135: 9.286432577e-14,\; 136: 0,\; 137: 8.627887393e-14,\; 138: 0,\; 139: 8.024597558e-14,\; 140: 0\right\}$
+- **c^{(2)}_{141:150} (Numerical normalized state coefficient index: value, order 2, sine states 141 through 150 in the 150-state projection.):** $\left\{141: 7.471228452e-14,\; 142: 0,\; 143: 6.963025678e-14,\; 144: 0,\; 145: 6.49574446e-14,\; 146: 0,\; 147: 6.065586928e-14,\; 148: 0,\; 149: 5.669137619e-14,\; 150: 0\right\}$
 - **Check:** state 2: exact integral, signed gap and contribution checked against oscillatory quadrature
 - **Check:** state 3: exact integral, signed gap and contribution checked against oscillatory quadrature
 - **Check:** state 4: exact integral, signed gap and contribution checked against oscillatory quadrature
@@ -4172,13 +4407,14 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **Check:** First-order projected Schrodinger residual
 - **Check:** Second-order projected Schrodinger residual
 - **Check:** Normalization through second order in the projected basis
+- **Check:** Exact eigenpair of the quadrature-built matrix at 4 couplings of relative size 1e-12: energies and every state coefficient of orders 1 to 2
 - **Check:** partial sums of the second-order series at 500, 1000, 2000, 4000 terms: -0.002194522924, -0.002194522924, -0.002194522924, -0.002194522924; successive differences below 1e-10, below 1e-10, below 1e-10 must fall
 - **Check:** in the sine basis truncated at 150 states, matrix elements by Gauss-Legendre quadrature: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0.5 within 5.79e-06 and second-order coefficient -0.0021945229 within 4.42e-06
 - **Check:** in the sine basis truncated at 150 states, matrix elements by Gauss-Legendre quadrature: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.159, 0.318, 0.636 (residuals are at round-off, so no scaling exponent can be inferred)
 - The displayed intermediate levels are examples. The total uses all levels through 4000 and omits the remaining infinite tail. The last doubling is a convergence indicator, not a bound.
 - Wavefunctions are normalized through order 2 in the 150-state sine projection, with positive overlap with the unperturbed state. Higher-order energy coefficients from this projection refer to the finite projection. The second-order energy estimate above uses 4000 terms. Coefficients multiply the corresponding powers of the bookkeeping parameter.
 - H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
-- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
 - The infinite sum is evaluated numerically; no closed form is claimed.
 - The second-order term of a potential with a discontinuity or an infinite wall inside the well is not read here (V must be a polynomial in x).
 
@@ -4192,15 +4428,137 @@ Rayleigh-Schrodinger energies and normalized states through second order or, wit
 - **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $ - \frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
 - **E^{(1)}_{2} (first-order correction (coefficient of varepsilon)):** $g$
 - **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
-- **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.50000085  1.49999914] per unit lambda against [-1.5  1.5]
+- **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.5  1.5] per unit lambda against [-1.5  1.5]
 - **Check:** at the sample point g=1.500: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
+- **Check:** at the sample point g=1.500: exact eigenvalues of H0 + lambda V at 3 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 1
+- **Check:** at the sample point g=1.500: every determined zeroth-order state is the limit of an exact eigenvector
 - **Check:** at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
-- **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.37500073  1.37499928] per unit lambda against [-1.375  1.375]
+- **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.375  1.375] per unit lambda against [-1.375  1.375]
 - **Check:** at the sample point g=1.375: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
+- **Check:** at the sample point g=1.375: exact eigenvalues of H0 + lambda V at 3 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 1
+- **Check:** at the sample point g=1.375: every determined zeroth-order state is the limit of an exact eigenvector
 - **Check:** at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
 - H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
-- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
 - Degenerate perturbation theory: the zeroth-order states are the eigenvectors of V in the degenerate subspace; the first-order energies are its eigenvalues.
+
+#### Two coupled levels, energy and state to fourth order
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "matrix", "h0": [["0", "0"], ["0", "D"]], "level": 1, "order": 4, "scalars": ["g", "D"], "v": [["0", "g"], ["g", "0"]]}`
+- **Status:** `ok`
+- **E_{1}^{(0)} (the unperturbed energy):** $0$
+- **E_{1}^{(1)} (coefficient of varepsilon: <n|V|n>):** $0$
+- **E_{1}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $- \frac{g^{2}}{D}$
+- **E_{1}^{(3)} (coefficient of varepsilon^3 (action terms with order=3 lays out the sum)):** $0$
+- **E_{1}^{(4)} (coefficient of varepsilon^4 (action terms with order=4 lays out the sum)):** $\frac{g^{4}}{D^{3}}$
+- **E_{1} (through fourth order):** $0 + \varepsilon\left(0\right) + \varepsilon^{2}\left(- \frac{g^{2}}{D}\right) + \varepsilon^{3}\left(0\right) + \varepsilon^{4}\left(\frac{g^{4}}{D^{3}}\right) + O(\varepsilon^{5})$
+- **\left|1^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (unit norm, real positive reference overlap)):** $ - \frac{g}{D}\,\left|2\right\rangle$
+- **V_{2,1} (matrix element <m|V|n>):** $g$
+- **E_{1}^{(0)}-E_{2}^{(0)} (signed energy denominator):** $- D$
+- **E_{1,2}^{(2)} (individual second-order contribution |V_mn|^2 / (E_n - E_m)):** $- \frac{g^{2}}{D}$
+- **c_{1}^{(2)} (component along the reference ket fixed by unit normalization):** $- \frac{g^{2}}{2 D^{2}}$
+- **\left|1^{(2)}\right\rangle (order 2 wavefunction coefficient in the unperturbed eigenbasis):** $ - \frac{g^{2}}{2 D^{2}}\,\left|1\right\rangle$
+- **c_{1}^{(3)} (component along the reference ket fixed by unit normalization):** $0$
+- **\left|1^{(3)}\right\rangle (order 3 wavefunction coefficient in the unperturbed eigenbasis):** $\frac{3 g^{3}}{2 D^{3}}\,\left|2\right\rangle$
+- **c_{1}^{(4)} (component along the reference ket fixed by unit normalization):** $\frac{11 g^{4}}{8 D^{4}}$
+- **\left|1^{(4)}\right\rangle (order 4 wavefunction coefficient in the unperturbed eigenbasis):** $\frac{11 g^{4}}{8 D^{4}}\,\left|1\right\rangle$
+- **Check:** at the sample point D=1.500, g=1.400: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0 within 1.4e-07 and second-order coefficient -1.3066667 within 1.32e-05
+- **Check:** at the sample point D=1.500, g=1.400: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.0107, 0.0214, 0.0429 (log-log residual slope 4.00 (minimum 2.6))
+- **Check:** at the sample point D=1.500, g=1.400: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.500, g=1.400: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.500, g=1.400: order 3 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.500, g=1.400: order 4 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.500, g=1.400: exact eigenpair at 6 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 4
+- **Check:** at the sample point D=1.500, g=1.400: exact eigenpair at 6 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 4, zeros included
+- **Check:** at the sample point D=1.500, g=1.400: 2n+1 theorem, the Rayleigh quotient of the state through order 1 gives the energy through order 3
+- **Check:** at the sample point D=1.500, g=1.400: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the sample point D=1.375, g=1.444: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0 within 1.45e-07 and second-order coefficient -1.5173962 within 1.53e-05
+- **Check:** at the sample point D=1.375, g=1.444: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.00952, 0.019, 0.0381 (log-log residual slope 4.00 (minimum 2.6))
+- **Check:** at the sample point D=1.375, g=1.444: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.375, g=1.444: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.375, g=1.444: order 3 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.375, g=1.444: order 4 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point D=1.375, g=1.444: exact eigenpair at 6 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 4
+- **Check:** at the sample point D=1.375, g=1.444: exact eigenpair at 6 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 4, zeros included
+- **Check:** at the sample point D=1.375, g=1.444: 2n+1 theorem, the Rayleigh quotient of the state through order 1 gives the energy through order 3
+- **Check:** at the sample point D=1.375, g=1.444: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- States have unit norm and a real positive overlap with the unperturbed state.
+- The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### The fourth order energy of the quartic oscillator, path by path
+
+- **Tool arguments:** `{"action": "terms", "basis": "oscillator", "level": 0, "mass": "1", "omega": "1", "order": 4, "potential": "x^4", "values": {"hbar": "1"}}`
+- **Status:** `ok`
+- **\text{path }0 \to 2 \to 2 \to 2 \to 0 (V_{0,2} V'_{2,2} V'_{2,2} V_{2,0} / (D_{2} D_{2} D_{2})):** $\frac{\frac{729 \hbar^{8}}{2}}{- 8 \hbar^{3}} = - \frac{729 \hbar^{5}}{16}$
+- **\text{path }0 \to 2 \to 2 \to 4 \to 0 (V_{0,4} V'_{4,2} V'_{2,2} V_{2,0} / (D_{4} D_{2} D_{2})):** $\frac{\frac{567 \hbar^{8}}{2}}{- 16 \hbar^{3}} = - \frac{567 \hbar^{5}}{32}$
+- **\text{path }0 \to 2 \to 4 \to 2 \to 0 (V_{0,2} V'_{2,4} V'_{4,2} V_{2,0} / (D_{2} D_{4} D_{2})):** $\frac{\frac{1323 \hbar^{8}}{2}}{- 16 \hbar^{3}} = - \frac{1323 \hbar^{5}}{32}$
+- **\text{path }0 \to 2 \to 4 \to 4 \to 0 (V_{0,4} V'_{4,4} V'_{4,2} V_{2,0} / (D_{4} D_{4} D_{2})):** $\frac{945 \hbar^{8}}{- 32 \hbar^{3}} = - \frac{945 \hbar^{5}}{32}$
+- **\text{path }0 \to 2 \to 6 \to 2 \to 0 (V_{0,2} V'_{2,6} V'_{6,2} V_{2,0} / (D_{2} D_{6} D_{2})):** $\frac{\frac{405 \hbar^{8}}{4}}{- 24 \hbar^{3}} = - \frac{135 \hbar^{5}}{32}$
+- **\text{path }0 \to 2 \to 6 \to 4 \to 0 (V_{0,4} V'_{4,6} V'_{6,2} V_{2,0} / (D_{4} D_{6} D_{2})):** $\frac{\frac{1485 \hbar^{8}}{4}}{- 48 \hbar^{3}} = - \frac{495 \hbar^{5}}{64}$
+- **\text{path }0 \to 4 \to 2 \to 2 \to 0 (V_{0,2} V'_{2,2} V'_{2,4} V_{4,0} / (D_{2} D_{2} D_{4})):** $\frac{\frac{567 \hbar^{8}}{2}}{- 16 \hbar^{3}} = - \frac{567 \hbar^{5}}{32}$
+- **\text{path }0 \to 4 \to 2 \to 4 \to 0 (V_{0,4} V'_{4,2} V'_{2,4} V_{4,0} / (D_{4} D_{2} D_{4})):** $\frac{\frac{441 \hbar^{8}}{2}}{- 32 \hbar^{3}} = - \frac{441 \hbar^{5}}{64}$
+- **\text{path }0 \to 4 \to 4 \to 2 \to 0 (V_{0,2} V'_{2,4} V'_{4,4} V_{4,0} / (D_{2} D_{4} D_{4})):** $\frac{945 \hbar^{8}}{- 32 \hbar^{3}} = - \frac{945 \hbar^{5}}{32}$
+- **\text{path }0 \to 4 \to 4 \to 4 \to 0 (V_{0,4} V'_{4,4} V'_{4,4} V_{4,0} / (D_{4} D_{4} D_{4})):** $\frac{1350 \hbar^{8}}{- 64 \hbar^{3}} = - \frac{675 \hbar^{5}}{32}$
+- **\text{path }0 \to 4 \to 6 \to 2 \to 0 (V_{0,2} V'_{2,6} V'_{6,4} V_{4,0} / (D_{2} D_{6} D_{4})):** $\frac{\frac{1485 \hbar^{8}}{4}}{- 48 \hbar^{3}} = - \frac{495 \hbar^{5}}{64}$
+- **\text{path }0 \to 4 \to 6 \to 4 \to 0 (V_{0,4} V'_{4,6} V'_{6,4} V_{4,0} / (D_{4} D_{6} D_{4})):** $\frac{\frac{5445 \hbar^{8}}{4}}{- 96 \hbar^{3}} = - \frac{1815 \hbar^{5}}{128}$
+- **\text{path }0 \to 4 \to 8 \to 4 \to 0 (V_{0,4} V'_{4,8} V'_{8,4} V_{4,0} / (D_{4} D_{8} D_{4})):** $\frac{\frac{315 \hbar^{8}}{2}}{- 128 \hbar^{3}} = - \frac{315 \hbar^{5}}{256}$
+- **-E_{0}^{(2)}\,|V_{2,0}|^2/D_{2}^2 (normalization term: |V_{2,0}|^2/D_{2}^2 = \frac{9 \hbar^{2}}{8}):** $\frac{189 \hbar^{5}}{64}$
+- **-E_{0}^{(2)}\,|V_{4,0}|^2/D_{4}^2 (normalization term: |V_{4,0}|^2/D_{4}^2 = \frac{3 \hbar^{2}}{32}):** $\frac{63 \hbar^{5}}{256}$
+- **E_{0}^{(4)} (the sum of the terms above):** $- \frac{30885 \hbar^{5}}{128}$
+- **Check:** at the stated values in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0.75 within 3.98e-05 and second-order coefficient -2.625 within 0.0742
+- **Check:** at the stated values in a truncated basis of 72 states: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 3.32e-05, 6.63e-05, 0.000133 (residuals are at round-off, so no scaling exponent can be inferred)
+- **Check:** at the stated values in a truncated basis of 72 states: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values in a truncated basis of 72 states: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values in a truncated basis of 72 states: order 3 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values in a truncated basis of 72 states: order 4 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values in a truncated basis of 72 states: exact eigenpair at 6 couplings of relative size 1e-12, solved to 130 digits: energy coefficients of orders 1 to 4
+- **Check:** at the stated values in a truncated basis of 72 states: exact eigenpair at 6 couplings of relative size 1e-12, solved to 130 digits: every normalized state coefficient of orders 1 to 4, zeros included
+- **Check:** at the stated values in a truncated basis of 72 states: 2n+1 theorem, the Rayleigh quotient of the state through order 1 gives the energy through order 3
+- **Check:** at the stated values in a truncated basis of 72 states: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the stated values in a truncated basis of 72 states: state 4: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the stated values: numerator and denominator of each of the 13 paths agree with the numerical matrices
+- **Check:** the terms add up to the E^(4) that agrees with the exact eigenproblem
+- E^(4) = sum over k, l, m of V_nk V'_kl V'_lm V_mn / (D_k D_l D_m), minus E^(2) times the sum of |V_kn|^2 / D_k^2. D_k = E_n - E_k is the signed gap, V' = V - E^(1) (it differs from V only on the diagonal), and no intermediate state is n.
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- States have unit norm and a real positive overlap with the unperturbed state.
+- The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### Rotor in a cosine potential, a level split at second order
+
+- **Tool arguments:** `{"action": "degenerate", "basis": "matrix", "h0": [["1", "0", "0", "0", "0"], ["0", "1", "0", "0", "0"], ["0", "0", "0", "0", "0"], ["0", "0", "0", "4", "0"], ["0", "0", "0", "0", "4"]], "level": 1, "order": 2, "v": [["0", "0", "1/2", "1/2", "0"], ["0", "0", "1/2", "0", "1/2"], ["1/2", "1/2", "0", "0", "0"], ["1/2", "0", "0", "0", "0"], ["0", "1/2", "0", "0", "0"]]}`
+- **Status:** `ok`
+- **E_D^{(0)} (the degenerate level of the states 1, 2):** $1$
+- **W = \langle i|V|j\rangle (V restricted to the degenerate subspace (states 1, 2)):** $\left[\begin{matrix}0 & 0\\0 & 0\end{matrix}\right]$
+- **W^{(2)} (effective matrix of order 2 on the states still degenerate at order 1: \left|1\right\rangle; \left|2\right\rangle):** $\left[\begin{matrix}\frac{1}{6} & \frac{1}{4}\\\frac{1}{4} & \frac{1}{6}\end{matrix}\right]$
+- **E^{(1)}_{1} (branch 1, coefficient of varepsilon):** $0$
+- **E^{(2)}_{1} (branch 1, coefficient of varepsilon^2):** $- \frac{1}{12}$
+- **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of branch 1, fixed at order 2):** $ - \frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
+- **E^{(1)}_{2} (branch 2, coefficient of varepsilon):** $0$
+- **E^{(2)}_{2} (branch 2, coefficient of varepsilon^2):** $\frac{5}{12}$
+- **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of branch 2, fixed at order 2):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
+- **Check:** at the stated values: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [0. 0.] per unit lambda against [0. 0.]
+- **Check:** at the stated values: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.00; it must be at least 1.6)
+- **Check:** at the stated values: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
+- **Check:** at the stated values: every determined zeroth-order state is the limit of an exact eigenvector
+- A branch separated at order m from the rest of the level has state corrections through order N - m only (N is the requested order).
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- The branches are numbered by increasing energy at small positive coupling at the stated or first sampled values.
+- States have unit norm and a real positive overlap with their zeroth-order state.
+- The denominators are the gaps to the other levels, and between branches already separated at a lower order. For symbolic parameters, exclude values where one vanishes.
+
+#### Your own coefficients checked, one with the wrong sign
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "oscillator", "claims": {"E2": "21/8", "E3": "333/16"}, "level": 0, "mass": "1", "omega": "1", "potential": "x^4", "values": {"hbar": "1"}}`
+- **Status:** `ok`
+- **Your E_{0}^{(2)} (differs: it does not match the checked coefficient (which is not shown)):** $\frac{21}{8}$
+- **Your E_{0}^{(3)} (agrees: checked numerically):** $\frac{333}{16}$
+- **Check:** The series used for the comparison passed its 10 checks against the exact eigenproblem
+- H = H0 + varepsilon V: E^(k) and c^(k) are the coefficients of varepsilon^k.
+- State coefficients refer to unit norm with a real positive overlap with the unperturbed state.
 
 #### Transition probability of a two-level system under a constant coupling
 
@@ -5276,7 +5634,8 @@ A point mass released from rest on a frictionless curve the user proposes, in a 
 
 - The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).
 - Times are "checked numerically" and are facts about the proposed curve, never about other curves; "fastest of these candidates" is a ranking of the curves given. "Consistent with isochrony" is evidence on the sampled starts, not a proof.
-- Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates.
+- Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge, a curve that jumps or has a gap, a time or length that is infinite. At most 3 coordinates.
+- A curve may have corners or pieces (|u|, min, max, cases) whose conditions compare the parameter with numbers. The mass is taken to keep its speed through a corner, and the result says so.
 
 #### Descent time of a straight incline in uniform gravity, two independent legs
 
@@ -5284,6 +5643,21 @@ A point mass released from rest on a frictionless curve the user proposes, in a 
 - **Curve: x:** `u` (plain text)
 - **Curve: y:** `-u` (plain text)
 - **Potential V:** `g*y` (plain text)
+- **Status:** `ok`
+- **T from 0:** $T \approx 2.0$
+- **Check:** forms against original input: passed
+- **Check:** energy admissible: passed
+- **Check:** quadrature of formulation: passed
+- **Check:** equation of motion: passed
+- Descent time from rest, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion).
+
+#### The same incline with the potential energy m g y and its mass
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `u` (plain text)
+- **Curve: y:** `-u` (plain text)
+- **Potential V:** `m*g*y` (plain text)
+- **Mass:** `m` (plain text)
 - **Status:** `ok`
 - **T from 0:** $T \approx 2.0$
 - **Check:** forms against original input: passed
@@ -5308,6 +5682,48 @@ A point mass released from rest on a frictionless curve the user proposes, in a 
 - The times differ: relative spread 1.380e-01, from 1.598142002 to 1.854074677. This curve is not isochronous for these starts and this end.
 - verdict: not_isochronous
 
+#### Down and then along, a curve with a corner timed piece by piece
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `Max(0, s - 1)` (plain text)
+- **Curve: y:** `-Min(s, 1)` (plain text)
+- **Potential V:** `g*y` (plain text)
+- **Status:** `ok`
+- **T from 0:** $T \approx 2.1213203435$
+- **Check:** forms against original input: passed
+- **Check:** energy admissible: passed
+- **Check:** quadrature of formulation: passed
+- **Check:** equation of motion: passed
+- Descent time from rest, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion).
+
+#### A whole cycloid arch, from cusp to cusp
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `t - sin(t)` (plain text)
+- **Curve: y:** `cos(t)` (plain text)
+- **Potential V:** `g*y` (plain text)
+- **Status:** `ok`
+- **T from 0:** $T \approx 6.2831853071$
+- **Check:** forms against original input: passed
+- **Check:** energy admissible: passed
+- **Check:** quadrature of formulation: passed
+- **Check:** equation of motion: passed
+- Descent time from rest, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion).
+
+#### The same incline with a starting speed
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `u` (plain text)
+- **Curve: y:** `-u` (plain text)
+- **Potential V:** `g*y` (plain text)
+- **Status:** `ok`
+- **T from 0:** $T \approx 1.0352761804$
+- **Check:** forms against original input: passed
+- **Check:** energy admissible: passed
+- **Check:** quadrature of formulation: passed
+- **Check:** equation of motion: passed
+- Travel time with the given starting speed, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion).
+
 #### A curve that climbs first cannot be followed from rest
 
 - **Coordinates:** `x, y` (plain text)
@@ -5315,7 +5731,7 @@ A point mass released from rest on a frictionless curve the user proposes, in a 
 - **Curve: y:** `u` (plain text)
 - **Potential V:** `y` (plain text)
 - **Status:** `conditions_not_satisfied`
-- released from rest at the start the mass cannot reach every point of the interval: V(q(p)) is not below V(q(start)) there
+- released from rest at the start the mass does not move towards the end: V increases along the curve there. V is above its starting value everywhere on the curve, as when the sign of V does not fit the axis: with y measured downwards gravity is V = -g y
 - reason: energy_not_sufficient
 
 ### Units of a quantity
@@ -5668,12 +6084,12 @@ Give the metric, the cyclic coordinates whose momenta are held (the time of a st
 
 *Available in:* workbench, chat, HTTP API.
 
-Give an action functional of one or several functions, with derivatives of any order up to four and fixed bounds, and Minerva derives its first variation with every integration by parts listed, the Euler–Lagrange equations (the sum over k of (−1)^k d^k/dt^k of ∂L/∂x^(k)), the complete boundary form, which boundary terms the conditions you declared remove, and the natural boundary conditions. Fixing a value never fixes its derivative, and a condition you did not declare is not assumed. The result is shown only if finite differences of the action itself agree with it. With numbers you supply, it evaluates the action on a trial path or family, verifies the variation along your own path, finds a stationary path by two independent methods, and computes the second variation with honest local diagnostics.
+Give an action functional of one or several functions, with derivatives of any order up to four and fixed bounds, and Minerva derives its first variation with every integration by parts listed, the Euler–Lagrange equations (the sum over k of (−1)^k d^k/dt^k of ∂L/∂x^(k)), the complete boundary form, which boundary terms the conditions you declared remove, and the natural boundary conditions. Fixing a value never fixes its derivative, and a condition you did not declare is not assumed. The result is shown only if finite differences of the action itself agree with it. With numbers you supply, it evaluates the action on a trial path or family (with corners, pieces or a singular end too), verifies the variation along your own path, finds a stationary path by two independent methods, and computes the second variation with honest local diagnostics.
 
 **Limits**
 
 - Numerical agreement with finite differences is evidence, not a proof, and the result says so.
-- Bounds are fixed (no moving endpoints), and the integrand must be smooth (no absolute value, sign or piecewise definitions). Field functionals and partial differential equations are not covered.
+- Bounds are fixed (no moving endpoints), and the integrand must be smooth (no absolute value, sign or piecewise definitions). The paths whose action is evaluated may have corners or pieces, but not a jump, nor a jump of a derivative that the integrand differentiates again. No principal value is taken. Field functionals and partial differential equations are not covered.
 - A stationary path may be a minimum, a maximum or a saddle, and none is claimed to be unique. A negative direction proves the path is not a minimum; the absence of one among the directions tried proves nothing, and the sufficient conditions (no conjugate points) are not checked.
 - Stationary paths are found for derivatives up to order two with at most four orders in total, and no unknown may appear without a derivative.
 
@@ -5724,6 +6140,34 @@ Give an action functional of one or several functions, with derivatives of any o
 - The Euler-Lagrange expressions vanish identically: the integrand is a total derivative and the first variation consists of boundary terms only.
 - 2 boundary term(s) are kept because no condition was declared for that derivative at that end; nothing is assumed about it.
 
+#### The oscillator action along a path with a corner, beside a straight one
+
+- **Integrand:** `x_dot^2/2 - x^2/2` (plain text), read as $S[x]=\int_{0}^{1}\left(- \frac{x^{2}}{2} + \frac{\dot{x}^{2}}{2}\right)\mathrm{d}t$
+- **Unknown functions:** x
+- **Path 1: x(t):** `abs(t - 1/3)` (plain text)
+- **Path 2: x(t):** `(1 + t)/3` (plain text)
+- **Status:** `ok`
+- **Action of path 1:** 0.444444444444444
+- **Action of path 2:** -0.0740740740740741
+- These values are for the paths given only. The smallest of them is not claimed to be a minimum of the functional, and a stationary path is not implied.
+
+#### The fall time along y = -sqrt(x), whose integrand is infinite at the start
+
+- **Integrand:** `sqrt((1 + y_dot^2)/(-2*g*y))` (plain text), read as $S[y]=\int_{0}^{1}\left(\frac{\sqrt{2} \sqrt{- \frac{1}{g y}} \sqrt{\dot{y}^{2} + 1}}{2}\right)\mathrm{d}x$
+- **Unknown functions:** y
+- **Path 1: y(x):** `-sqrt(x)` (plain text)
+- **Status:** `ok`
+- **Action of path 1:** 1.82944728479
+- These values are for the paths given only. The smallest of them is not claimed to be a minimum of the functional, and a stationary path is not implied.
+
+#### A path of infinite action has no value
+
+- **Integrand:** `x_dot^2/2` (plain text), read as $S[x]=\int_{0}^{1}\left(\frac{\dot{x}^{2}}{2}\right)\mathrm{d}t$
+- **Unknown functions:** x
+- **Path 1: x(t):** `sqrt(t)` (plain text)
+- **Status:** `not_verified`
+- The action is infinite along this path: near t = 0 the integrand grows at least like 1/distance, and the integral over each decade closer to t = 0 does not shrink (measured numerically).
+
 #### A stationary path of the harmonic action, found by two methods
 
 - **Integrand:** `\frac12\dot{x}^2-\frac12 x^2` (LaTeX)
@@ -5744,6 +6188,21 @@ Give an action functional of one or several functions, with derivatives of any o
 - absence of conjugate points (Jacobi condition)
 - A stationary path found from this starting guess. A stationary path may be a minimum, a maximum or a saddle; it is not claimed to be unique, nor to minimise the action.
 
+#### Whether a path of your own satisfies the Euler-Lagrange equations
+
+- **Integrand:** `\frac12\dot{x}^2-\frac12 x^2` (LaTeX)
+- **Unknown functions:** x
+- **Path 1: x(t):** `\sin t` (LaTeX)
+- **Path 2: x(t):** `t` (LaTeX)
+- **Status:** `ok`
+- **First integral:** $H = \frac{x^{2}}{2} + \frac{\dot{x}^{2}}{2}$
+- **sine:** stationary
+- **line:** not stationary
+- Searched: the energy integral (integrand free of the variable) and the momentum of each function absent from the integrand. Endpoint terms do not change either.
+- sine: stationary: every Euler-Lagrange equation holds along it; the equation for x holds (also an exact symbolic zero); H is constant, 0.5 (also an exact symbolic zero).
+- line: not stationary; the equation for x leaves 0.48 of the size of its terms; H is not constant, it runs from 0.5014079 to 0.92920208.
+- Paths tested numerically at sampled points. Stationary means that the Euler-Lagrange equations hold along the path given, for variations that vanish at its ends; it does not say minimum, maximum or unique.
+
 #### V(x) must be declared, never read as a product
 
 - **Integrand:** `\frac12\dot{x}^2-V(x)` (LaTeX)
@@ -5762,6 +6221,7 @@ Give an action functional of one or several functions, with derivatives of any o
 
 - **Integrand:** `\frac{m}{2}\dot{x}^2` (LaTeX)
 - **Unknown functions:** x
+- **Path 1: x(t):** `t` (LaTeX)
 - **Status:** `conditions_not_satisfied`
 - Numerical values are needed for: m
 

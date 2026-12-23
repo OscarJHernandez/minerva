@@ -37,6 +37,7 @@ from typing import Any
 import mpmath as mp
 import sympy as sp
 
+from ..clock import REPEAT
 from ..models import Status
 from ..textparse import parse_text
 from .context import Context, Refused, tidy
@@ -82,7 +83,7 @@ def _alarm(seconds: float) -> Iterator[None]:
         raise TimeoutError
 
     previous = signal.signal(signal.SIGALRM, handler)
-    signal.setitimer(signal.ITIMER_REAL, seconds)
+    signal.setitimer(signal.ITIMER_REAL, seconds, REPEAT)
     try:
         yield
     finally:

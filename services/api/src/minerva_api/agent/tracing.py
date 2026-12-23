@@ -107,6 +107,8 @@ class RetryReason(StrEnum):
     DISCLOSURE_GUARD = "disclosure_guard"
     # An unusable tool call: asked once for just its arguments, the reply constrained to the tool's schema.
     CONSTRAINED_ARGUMENTS = "constrained_arguments"
+    # A finished draft: read once more with the server's findings before it is shown (`second_look.py`).
+    SECOND_LOOK = "second_look"
 
 
 FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout", "thinking_cut"]
