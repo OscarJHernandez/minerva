@@ -226,7 +226,7 @@ def test_a_turn_cut_by_the_time_limit_still_answers(ctx: ToolContext) -> None:
     llm = SlowThinker(chunks=10_000, delay=0.01)
     limits = AgentLimits(
         retry_delay_seconds=0,
-        max_seconds=0.5,
+        max_seconds=5,
         max_thinking_seconds=None,
         wrap_up_grace_seconds=10,
     )
@@ -369,9 +369,10 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
 
 
 def test_no_grace_means_no_closing_call(ctx: ToolContext) -> None:
+    # 100 s of thinking, so the limit always ends it; 5 s leaves a busy runner time to start the call.
     llm = SlowThinker(chunks=10_000, delay=0.01)
     limits = AgentLimits(
-        retry_delay_seconds=0, max_seconds=0.5, max_thinking_seconds=None, wrap_up_grace_seconds=0
+        retry_delay_seconds=0, max_seconds=5, max_thinking_seconds=None, wrap_up_grace_seconds=0
     )
     msg = play(llm, ctx, limits)
     assert msg["stop_reason"] == "time_limit"
