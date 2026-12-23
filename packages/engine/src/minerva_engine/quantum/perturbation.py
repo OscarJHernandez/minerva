@@ -825,6 +825,9 @@ def check_degenerate(
         slope is not None and slope >= 1.6
     )
     s = "all residuals at round-off" if slope is None else f"slope {slope:.2f}"
+    # Digits below the tolerance are extrapolation error and differ between machines: a passing check leaves them out.
+    places = max(0, int(-np.log10(np.max(tol)))) if ok1 and np.max(tol) > 0 else 8
+    est, want = np.round(est, places) + 0.0, np.round(want, places) + 0.0
     return [
         FieldToolCheck(
             name=(

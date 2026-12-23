@@ -4242,12 +4242,12 @@ Rayleigh-Schrodinger energies and states of a nondegenerate level through second
 - **E^{(2)}_{2} (branch 2, coefficient of varepsilon^2):** $- \frac{\hbar}{4 m^{2} \omega^{3}}$
 - **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of branch 2, fixed at order 1):** $\frac{\sqrt{2}}{2}\,\left|1,0\right\rangle + \frac{\sqrt{2}}{2}\,\left|0,1\right\rangle$
 - **\left|\psi_{2}^{(1)}\right\rangle (coefficient of varepsilon):** $ - \frac{1}{4 m \omega^{2}}\,\left|2,1\right\rangle - \frac{1}{4 m \omega^{2}}\,\left|1,2\right\rangle$
-- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.8035709   0.80357185] per unit lambda against [-0.80357143  0.80357143]
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.8036  0.8036] per unit lambda against [-0.8036  0.8036]
 - **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.01; it must be at least 1.6)
 - **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
 - **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: every determined zeroth-order state is the limit of an exact eigenvector
 - **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: every determined state coefficient, zeros included, against the exact eigenvectors
-- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.20398338  0.20398362] per unit lambda against [-0.20398352  0.20398352]
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.204  0.204] per unit lambda against [-0.204  0.204]
 - **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.01; it must be at least 1.6)
 - **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
 - **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: every determined zeroth-order state is the limit of an exact eigenvector
@@ -4428,12 +4428,12 @@ Rayleigh-Schrodinger energies and states of a nondegenerate level through second
 - **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $ - \frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
 - **E^{(1)}_{2} (first-order correction (coefficient of varepsilon)):** $g$
 - **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
-- **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.50000085  1.49999914] per unit lambda against [-1.5  1.5]
+- **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.5  1.5] per unit lambda against [-1.5  1.5]
 - **Check:** at the sample point g=1.500: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
 - **Check:** at the sample point g=1.500: exact eigenvalues of H0 + lambda V at 3 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 1
 - **Check:** at the sample point g=1.500: every determined zeroth-order state is the limit of an exact eigenvector
 - **Check:** at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
-- **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.37500073  1.37499928] per unit lambda against [-1.375  1.375]
+- **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.375  1.375] per unit lambda against [-1.375  1.375]
 - **Check:** at the sample point g=1.375: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
 - **Check:** at the sample point g=1.375: exact eigenvalues of H0 + lambda V at 3 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 1
 - **Check:** at the sample point g=1.375: every determined zeroth-order state is the limit of an exact eigenvector
@@ -4539,7 +4539,7 @@ Rayleigh-Schrodinger energies and states of a nondegenerate level through second
 - **E^{(1)}_{2} (branch 2, coefficient of varepsilon):** $0$
 - **E^{(2)}_{2} (branch 2, coefficient of varepsilon^2):** $\frac{5}{12}$
 - **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of branch 2, fixed at order 2):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
-- **Check:** at the stated values: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-2.69702171e-06  2.85036993e-08] per unit lambda against [0. 0.]
+- **Check:** at the stated values: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [0. 0.] per unit lambda against [0. 0.]
 - **Check:** at the stated values: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.00; it must be at least 1.6)
 - **Check:** at the stated values: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
 - **Check:** at the stated values: every determined zeroth-order state is the limit of an exact eigenvector
