@@ -13,10 +13,20 @@ import threading
 import time
 from collections.abc import Iterator
 
+from sympy.integrals import meijerint
+
 # Python discards an exception raised while a finaliser or a garbage-collection callback runs. A timer that fires
 # once can be lost that way, and the block then runs on without a limit, so every timer fires again until its block
 # has ended.
 REPEAT = 0.5  # seconds
+
+# SymPy fills its table of Meijer G-functions in place on first use. A timer that fires meanwhile leaves a partial
+# table behind for good, and every later integral of the process that needs a missing row reports "no closed form".
+# Every module with a timer imports this one, so the table is whole before the first of them can fire (0.1 s).
+if not meijerint._lookup_table:
+    _table: dict[object, object] = {}
+    meijerint._create_lookup_table(_table)
+    meijerint._lookup_table = _table
 
 
 class TimeUp(Exception):

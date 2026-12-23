@@ -1,6 +1,8 @@
 """Python discards an exception raised inside a finaliser, so a time limit must survive losing one signal."""
 
 import contextlib
+import subprocess
+import sys
 import time
 from types import SimpleNamespace
 
@@ -51,3 +53,28 @@ def test_no_signal_arrives_after_the_block() -> None:
     with contextlib.suppress(clock.TimeUp), clock.stop_at(time.monotonic() + 0.02):
         time.sleep(5)
     time.sleep(1.2 * clock.REPEAT)
+
+
+INTERRUPTED = """
+import sympy as sp
+from minerva_engine import clock
+from sympy.integrals import meijerint
+
+def interrupted(table):  # what a timer does when it fires while SymPy fills the table
+    table[None] = []
+    raise clock.TimeUp
+
+meijerint._create_lookup_table = interrupted
+x, k = sp.symbols("x k", real=True)
+try:
+    sp.integrate(sp.exp(-(x**2) / 4) * sp.exp(sp.I * k * x), (x, -sp.oo, sp.oo))
+except clock.TimeUp:
+    pass
+print(sp.integrate(sp.exp(-(x**2) / 4) * sp.exp(sp.I * k * x), (x, -sp.oo, sp.oo)).has(sp.Integral))
+"""
+
+
+def test_an_interrupted_integral_does_not_spoil_the_later_ones() -> None:
+    """A fresh process: SymPy keeps its table of G-functions for the life of the process."""
+    ran = subprocess.run([sys.executable, "-c", INTERRUPTED], capture_output=True, text=True)  # noqa: S603
+    assert ran.returncode == 0 and ran.stdout.strip() == "False", ran.stderr

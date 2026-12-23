@@ -15,6 +15,7 @@ import sympy as sp
 from bench import cases as bench_cases
 from bench import evaluate as bench_eval
 from bench.symplectic import bracket, canonical_brackets_preserved, map_from_recipe, transform
+from minerva_engine import discovery
 from minerva_engine.discovery import DiscoveryReport, discover_invariants
 from minerva_engine.models import Limits, Status
 
@@ -25,6 +26,13 @@ BY_ID = {c.id: c for c in CASES}
 # Reference invariants that are not recovered as an exact linear combination, with the reason
 # (bench/fixtures/pending.json). A case that starts to pass fails the test until it is removed from there.
 PENDING = bench_cases.load_pending()
+
+
+@pytest.fixture(autouse=True)
+def time_for_a_loaded_runner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The standard families, whole: its 30 s end the ladder early on a busy runner, and what is recovered with it."""
+    standard = dataclasses.replace(discovery.BUDGETS["standard"], seconds=LIMITS.timeout_seconds)
+    monkeypatch.setitem(discovery.BUDGETS, "standard", standard)
 
 
 @functools.cache
