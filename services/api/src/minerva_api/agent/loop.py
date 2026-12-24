@@ -15,7 +15,8 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Collection, Mapping, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Collection, Mapping, Sequence
+from contextlib import aclosing
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Any
@@ -152,6 +153,7 @@ from .tracing import (
     outcome_kind,
     tool_status,
 )
+from .two_replies import COMPARE_SECONDS, answer_twice
 from .vector_summary import (
     bounded_cross_check,
     electric_divergence_result,
@@ -220,6 +222,15 @@ class AgentLimits:
     # The second look also asks for a conditional answer when a draft only asks the user back after a tool
     # refused for a missing premise (`second_look.asks_back`).
     answer_conditionally: bool = False
+    # The turn runs twice and one more model call picks the better reply (`two_replies.py`). Each attempt has the
+    # limits above to itself, so a turn takes two to three times as long.
+    answer_twice: bool = False
+
+    @property
+    def longest_seconds(self) -> float:
+        """The longest a whole turn may take, closing calls included."""
+        one = self.max_seconds + self.wrap_up_grace_seconds
+        return 2 * one + COMPARE_SECONDS if self.answer_twice else one
 
 
 @dataclass
@@ -844,7 +855,7 @@ async def _model_step(
     max_thinking: float | None = None,
     *,
     hold: bool = False,
-) -> AsyncIterator[dict[str, Any]]:
+) -> AsyncGenerator[dict[str, Any]]:
     """Stream one model call: yields text events, then a final `_step` record (not for the client).
 
     With `max_thinking`, a call that has only reasoned (no visible text, no tool call) for longer than that
@@ -988,7 +999,7 @@ async def run_agent(
     vector_kind_names: Collection[str] = (),
     prior_vectors: Sequence[str] = (),
     scalar_names: Collection[str] = (),
-) -> AsyncIterator[dict[str, Any]]:
+) -> AsyncGenerator[dict[str, Any]]:
     """Yield events: {"event": "text"|"tool_call"|"card"|"message"|"error", "data": {...}}.
 
     A failed turn yields `error` and then still a `message` holding what was done before the failure,
@@ -996,6 +1007,34 @@ async def run_agent(
     """
     limits = limits or AgentLimits()
     info = info or TurnInfo()
+    if limits.answer_twice:
+        both = answer_twice(
+            llm,
+            history,
+            ctx,
+            limits,
+            info=info,
+            equations=equations,
+            prior_known=prior_known,
+            prior_quoted=prior_quoted,
+            prior_relations=prior_relations,
+            prior_assumptions=prior_assumptions,
+            prior_matrices=prior_matrices,
+            prior_results=prior_results,
+            prior_restrictions=prior_restrictions,
+            prior_groups=prior_groups,
+            params=params,
+            prior_unverified=prior_unverified,
+            declared_for_tools=declared_for_tools,
+            prior_evidence=prior_evidence,
+            vector_kind_names=vector_kind_names,
+            prior_vectors=prior_vectors,
+            scalar_names=scalar_names,
+        )
+        async with aclosing(both) as events:
+            async for event in events:
+                yield event
+        return
     tracer = Tracer(info.trace_id or uuid.uuid4().hex, info.sink)
     activate(tracer, ctx.engine)
     try:

@@ -111,6 +111,11 @@ async def observe(
                 obs.cards[data["id"]] = data
             elif kind == "message":
                 obs.final = data
+                if data["debug"]["second_reply"] == "took_second":
+                    # The events so far were the first attempt's; what is scored is the reply that is shown.
+                    obs.calls = [(t["name"], t["arguments"]) for t in data["trace"]]
+                    obs.call_ids = [t["id"] for t in data["trace"]]
+                    obs.cards = {b["card"]["id"]: b["card"] for b in data["blocks"] if b["card"]}
             elif kind == "error":
                 obs.error = str(data.get("message", ""))
                 obs.partial_trace = list(data.get("trace") or [])
@@ -121,7 +126,7 @@ async def observe(
     try:
         # A timed-out model step can still emit a closing reply within the loop's wrap-up
         # budget. The watchdog allows that work and a separate margin for checks/cleanup.
-        timeout = limits.max_seconds + limits.wrap_up_grace_seconds + grace_seconds
+        timeout = limits.longest_seconds + grace_seconds
         await asyncio.wait_for(drive(), timeout=timeout)
     except TimeoutError:
         obs.error = "the evaluation guard timeout fired"

@@ -146,6 +146,8 @@ describe("progress while a reply arrives", () => {
 
   it("says the formulas are being checked once the server says so", () => {
     expect(statusText(pending({ phase: "checking" }), 5)).toContain("Checking the formulas");
+    expect(statusText(pending({ phase: "second_reply" }), 5)).toContain("a second time");
+    expect(statusText(pending({ phase: "comparing" }), 5)).toContain("Comparing");
   });
 
   it("explains a long silence at the start: the model may be loading", () => {

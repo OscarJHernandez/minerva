@@ -2250,7 +2250,7 @@ export type StreamEvent =
   | { event: "text"; data: { delta: string } }
   | { event: "tool_call"; data: ToolRun }
   | { event: "card"; data: Card }
-  | { event: "phase"; data: { phase: "checking" } }
+  | { event: "phase"; data: { phase: "checking" | "second_reply" | "comparing" } }
   | { event: "user"; data: { equations?: UserEquation[]; references?: EquationReference[] } }
   | { event: "message"; data: AssistantContent }
   | {

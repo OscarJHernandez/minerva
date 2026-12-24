@@ -139,6 +139,9 @@ class Settings(BaseSettings):
     agent_keep_reasoning: bool = False
     agent_setup_check: bool = False
     agent_answer_conditionally: bool = False
+    # Under test, off until measured: answer twice and keep the reply the model judges better (`two_replies.py`).
+    # Only with thinking on the operator's model host; a turn takes two to three times as long.
+    agent_answer_twice: bool = False
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content
     # (expressions, tool arguments or results, model text); see docs/observability.md.
