@@ -8,7 +8,7 @@ Examples (every address and key comes from the environment or the command line, 
         --apollo-repo ~/Projects/apollo-lyceum --per-subject 3
 
     # Two models side by side in process, on the same problems as an earlier run
-    uv run python scripts/tutor_qa.py run --ollama-url http://<host>:11434 --models gemma4:26b,qwen3.5:35b \\
+    uv run python scripts/tutor_qa.py run --ollama-url http://<host>:11434 --models gemma4:26b,qwen4:35b-a3b \\
         --problems-file qa-runs/<run>/problems.jsonl
 
     # No network at all (scripted student, judge and model): a smoke test of the pipeline

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sets up a dedicated Ollama server for Minerva on a host you can ssh to (no sudo needed).
-#   setup-ollama-instance.sh --ssh user@host --models qwen3.5:35b,gemma4:26b [--port 11440] [--yes]
+#   setup-ollama-instance.sh --ssh user@host --models qwen4:35b-a3b,gemma4:26b [--port 11440] [--yes]
 # What it does, all inside the remote user's home:
 #   1. links the listed models from the system Ollama's store into ~/.local/share/minerva/ollama-models
 #      (symlinks to its blobs plus a copy of each small manifest: no extra disk, nothing is modified there);

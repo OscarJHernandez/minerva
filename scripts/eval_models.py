@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evaluate language models on Minerva's agent benchmark. See `minerva_api.agent.evaluation.cli`.
 
-    uv run python scripts/eval_models.py --base-url http://HOST:11434 --models qwen3.5:35b,gemma4:26b \
+    uv run python scripts/eval_models.py --base-url http://HOST:11434 --models qwen4:35b-a3b,gemma4:26b \
         --repeat 3 --seed 7 --label baseline --json-out docs/benchmarks/baseline.json \
         --out docs/benchmarks/baseline.md
     uv run python scripts/eval_models.py --compare-only OLD.json NEW.json

@@ -152,12 +152,12 @@ docker compose up -d --build
 
 Create an account in the [local workspace](http://localhost:3000). The workbench and handbook are ready to use.
 
-**2. Enable local chat.** Start [Ollama](https://ollama.com/download) on the same computer. Use a tool-calling model from `ollama list`, or download one that fits your hardware (for example, `ollama pull qwen3.5:35b`). Set these values in `.env`, using your installed model’s exact name.
+**2. Enable local chat.** Start [Ollama](https://ollama.com/download) on the same computer. Use a tool-calling model from `ollama list`, or download one that fits your hardware (for example, `ollama pull qwen4:35b-a3b`). Set these values in `.env`, using your installed model’s exact name.
 
 ```dotenv
 MINERVA_LLM_MODE=ollama
 MINERVA_LLM_BASE_URL=http://host.docker.internal:11434
-MINERVA_LLM_MODEL=qwen3.5:35b
+MINERVA_LLM_MODEL=qwen4:35b-a3b
 ```
 
 On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and ask Minerva to simplify $\frac{x^2-1}{x-1}$. The result card should show $x+1$ with the restriction $x\ne 1$.
