@@ -111,7 +111,7 @@ async def observe(
                 obs.cards[data["id"]] = data
             elif kind == "message":
                 obs.final = data
-                if data["debug"]["second_reply"] == "took_second":
+                if data.get("debug", {}).get("second_reply") == "took_second":
                     # The events so far were the first attempt's; what is scored is the reply that is shown.
                     obs.calls = [(t["name"], t["arguments"]) for t in data["trace"]]
                     obs.call_ids = [t["id"] for t in data["trace"]]
