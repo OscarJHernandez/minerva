@@ -30,6 +30,9 @@ MAX_FINDINGS = 4
 # The independent reading of the question may take this long and is cut at this many characters.
 SETUP_SECONDS = 90.0
 MAX_SETUP = 1_500
+# A look cut while reasoning is asked for its conclusion when this much of the turn is left.
+CONCLUDE_SECONDS = 60.0
+ENDING = 400  # characters at the end of a draft where a question back to the user stands
 CLAIM_SECONDS = 20.0  # for the claim check of the draft
 # A reply with less than this share of the draft's length cannot be the complete corrected reply.
 FRAGMENT_SHARE = 1 / 3
@@ -96,12 +99,36 @@ CONDITIONAL_REQUEST = (
 )
 
 
+# A question about what the user meant, and not an offer or a rhetorical question.
+_ASKS_MEANING = re.compile(
+    r"\bdid you mean\b|\bdo you mean\b|\bwhich (?:one )?(?:did|do) you (?:mean|intend)\b"
+    r"|\bwhich (?:reading|interpretation|meaning|convention|version)\b"
+    r"|\b(?:could|can|would) you (?:please )?(?:clarify|confirm|specify)\b|\bplease (?:clarify|confirm|specify)\b"
+    r"|\bshould I (?:take|assume|read|treat)\b|\bbefore I (?:start|compute|calculate|go on|continue|proceed)\b",
+    re.IGNORECASE,
+)
+
+
+def conclude_request(reasoning: str) -> str:
+    """The end of a second look that was stopped while it reasoned, with the request to say what it found."""
+    return (
+        "[Minerva] Your check of the draft was stopped before you wrote anything. This is the end of your own reasoning; "
+        f"nothing in it was checked by a tool:\n<reasoning>\n{reasoning.strip()}\n</reasoning>\n"
+        "Do not go on reasoning. If it established that the draft is wrong, write the complete corrected reply for the user "
+        "now, and say which step no tool checked. If it found no definite error, or did not settle the question, answer with "
+        f"the single word {KEEP}."
+    )
+
+
 def asks_back(draft: str, trace: Sequence[TraceStep]) -> bool:
-    """The draft asks the user something, no tool result of the turn was accepted, and a tool refused for want of a
-    premise. A choice only the user may make (`needs_user_choice`) stays a question."""
+    """The draft asks the user something and no tool result of the turn was accepted, and either a tool refused for
+    want of a premise or no tool ran and the draft ends by asking what the user meant. A choice only the user may
+    make (`needs_user_choice`) stays a question."""
     ran = [t for t in trace if not t.repeated]
     if "?" not in draft or _accepted(ran) or any(t.status == "needs_user_choice" for t in ran):
         return False
+    if not ran:
+        return bool(_ASKS_MEANING.search(draft[-ENDING:]))
     return any(
         t.status in _PREMISE_STATUSES and _PREMISE_CODES.search(f"{t.status} {t.for_model}")
         for t in ran

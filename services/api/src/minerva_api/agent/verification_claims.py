@@ -837,6 +837,14 @@ def count_wrong_verdicts(text: str) -> int:
     return count
 
 
+# "at $q = 2$", "for example, $q = 2$": a value chosen to look at a special case, not a replacement of the user's formula.
+_CHOSEN_VALUE = re.compile(
+    r"\b(?:at|for|when|where|if|with|take|taking|set|setting|put|try|case|say|example|e\.g\.)[\s,:(]*\Z",
+    re.IGNORECASE,
+)
+_PLAIN_NUMBER = re.compile(r"-?\d+(?:\.\d+)?[.,;]?\Z")
+
+
 def unchecked_replacements(user_text: str, blocks: Iterable[Any]) -> list[str]:
     """Formulas the reply puts in place of one the user stated (the same left side, another right side) that no tool
     checked, in a reply that tells the user they are wrong. QA 2026-12-22 (b09): a correct variance was called wrong
@@ -852,10 +860,14 @@ def unchecked_replacements(user_text: str, blocks: Iterable[Any]) -> list[str]:
     ):
         return []
     found = []
+    before = ""
     for segment in segments:
+        said, before = before, segment.value if segment.type == "text" else ""
         if segment.type == "text" or segment.status not in _NOT_ESTABLISHED:
             continue
         match = _ASSIGNMENT.match(segment.value)
+        if match and _PLAIN_NUMBER.match(match.group(2).strip()) and _CHOSEN_VALUE.search(said):
+            continue
         rights = stated.get(_compact(match.group(1))) if match else None
         if match and rights and _compact(match.group(2)) not in rights:
             found.append(segment.value.strip().rstrip(".,;"))

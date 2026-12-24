@@ -1159,6 +1159,7 @@ async def _run_turn(
     constrained_used = 0
     held = info.snapshot  # `held.draft`: the reply the model is taking a second look at
     looked = False  # one second look per turn
+    look_finished = False  # a second look cut while reasoning was asked once for its conclusion
     asked_conditionally = False  # one request per turn to answer under a stated assumption
     look_now = False  # the next model call is the second look
     max_steps = limits.max_steps
@@ -1533,6 +1534,32 @@ async def _run_turn(
                         text = ev["data"]
                     else:
                         yield ev
+            conclude = getattr(llm, "without_thinking", None)
+            if (
+                held.draft is not None
+                and not calls
+                and not text.strip()
+                and limits.keep_reasoning
+                and not look_finished
+                and callable(conclude)
+                and (result.thinking_cut or _finish(result) == "length")
+                and result.thinking_tail.strip()
+                and remaining() > second_look.CONCLUDE_SECONDS
+            ):
+                # Its reasoning may already hold the correction: ask once for the conclusion, without more reasoning.
+                look_finished = True
+                once = conclude()
+                look_now = True
+                max_steps += 1
+                debug.thinking_exhausted += 1
+                tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": second_look.conclude_request(result.thinking_tail),
+                    }
+                )
+                continue
             if held.draft is not None and not calls:
                 # The second look ended: the draft stands, is replaced or gets a correction (`settle`).
                 revised = (

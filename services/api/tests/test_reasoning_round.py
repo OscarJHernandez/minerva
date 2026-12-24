@@ -171,3 +171,51 @@ def test_a_premise_refused_during_the_second_look_still_gets_an_answer(
     assert shown == answer
     assert len(llm.requests) == 4  # asked once, never again
     assert llm.requests[3][-1]["content"] == second_look.CONDITIONAL_REQUEST
+
+
+class Switching(Recorder):
+    """A recorder whose thinking can be switched off; reasons without end in the call with index `cut_at`."""
+
+    def __init__(self, *turns: Any, cut_at: int) -> None:
+        super().__init__(*turns)
+        self.cut_at = cut_at
+        self.unthinking = 0
+
+    def without_thinking(self) -> Any:
+        self.unthinking += 1
+        return self
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+        self.cuts = int(len(self.requests) == self.cut_at)
+        async for chunk in super().chat(messages, tools):
+            yield chunk
+
+
+@pytest.mark.parametrize(
+    ("keep", "end", "shown_is"),
+    [
+        (True, "The derivative is $f'(x) = 3x^2$.", "end"),
+        (True, "KEEP", "draft"),
+        (False, "unused", "draft"),
+    ],
+)
+def test_a_second_look_cut_while_reasoning_says_what_it_found(
+    ctx: ToolContext, monkeypatch: pytest.MonkeyPatch, keep: bool, end: str, shown_is: str
+) -> None:
+    monkeypatch.setattr(second_look, "MAX_THINKING_SECONDS", 0.2)
+    draft = "The derivative is $f'(x) = 3x$."
+    llm = Switching(draft, end, cut_at=1)
+    message, shown = play(ctx, llm, "Differentiate $x^3$.", second_look=True, keep_reasoning=keep)
+    assert shown == (draft if shown_is == "draft" else end)
+    assert llm.unthinking == int(keep) and len(llm.requests) == 2 + int(keep)
+    if keep:
+        assert "idea" in llm.requests[2][-1]["content"]
+        assert message["debug"]["second_look"] == ("kept" if end == "KEEP" else "revised")
+
+
+def test_asking_what_the_user_meant_without_any_work_is_recognised() -> None:
+    assert second_look.asks_back("One ambiguity: did you mean $a$, or was it $b$?", [])
+    assert second_look.asks_back("Which convention do you use? Please confirm.", [])
+    assert not second_look.asks_back("The slope is $3$. Would you like the next step?", [])
+    explained = "Did you mean $a$? I read it as $a$. " + "Then the slope follows. " * 30
+    assert not second_look.asks_back(explained + "Does that help?", [])
