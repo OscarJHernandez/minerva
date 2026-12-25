@@ -108,6 +108,7 @@ Settings (see `.env.example`):
 | `MINERVA_AGENT_MAX_SECONDS` | 180 | wall clock per answer |
 | `MINERVA_AGENT_MAX_SECONDS_THINKING` | 420 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
 | `MINERVA_AGENT_MAX_TOOL_CALLS` | 12 | tool calls per answer |
+| `MINERVA_AGENT_ANSWER_TWICE` | `false` | answer a thinking turn twice and keep the reply the model judges better; each attempt has the limits above to itself. `debug.second_reply` says `kept_first`, `took_second`, `no_pick` or `failed` |
 
 The stored trace and its events are kept at every setting; the setting only controls the server log.
 

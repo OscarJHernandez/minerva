@@ -112,7 +112,7 @@ $$
 \frac{x^2-1}{x-1}=\frac{(x-1)(x+1)}{x-1}=x+1,\quad x\ne 1.
 $$
 
-The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*. With a thinking model on your own Ollama host, the draft goes back to the model once with what the checks found before you see it.
+The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*. With a thinking model on your own Ollama host, the draft goes back to the model once with what the checks found before you see it. An optional setting [answers twice and keeps the better reply](docs/agent-reliability.md#answer-twice-and-keep-the-better-reply): slower, and off by default.
 
 ### Which search methods are enabled?
 

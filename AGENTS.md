@@ -370,6 +370,14 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exception is still logged) and Stop stores it; a server summary that closes the turn replaces it. It is one extra step per turn,
   `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
   The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
+- Answer twice (`agent/two_replies.py`, `MINERVA_AGENT_ANSWER_TWICE`, default off; thinking turns on the operator's Ollama host
+  only, two to three times as long): the turn runs twice from the same conversation, each attempt with its own copies of
+  everything the loop changes and its own limits, and one call without tools compares the two finished replies. The first is
+  streamed; the second runs unseen and replaces it only if picked. No usable pick keeps the first, unless a limit cut it and
+  the second is complete. **A pick is never evidence**: both replies went through their own tool checks and claim check, and
+  the comparison changes neither. `AgentLimits.longest_seconds` is the whole turn's bound. Three smaller switches, also off:
+  `MINERVA_AGENT_KEEP_REASONING`, `MINERVA_AGENT_SETUP_CHECK`, `MINERVA_AGENT_ANSWER_CONDITIONALLY`. What was measured, with
+  which settings: `docs/agent-reliability.md`, "Answer twice".
 - Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
