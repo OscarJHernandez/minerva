@@ -14,7 +14,7 @@
     upper: "theta"
     result: "4*a*sin(theta/2)"
     params: {a: {min: 0.5, max: 3.0}, theta: {min: 0.2, max: 3.0}}
-  reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§2.2 (the brachistochrone example)"}
+  reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§2.2 (the brachistochrone cycloid; not the arc length)"}
   keywords: [cycloid, cycloid arc length, cycloid parametrisation, brachistochrone curve, tautochrone curve, isochrone, rolling circle, arc length, intrinsic equation]
   notes: "s² = 8ay follows by squaring and using y = 2a sin²(θ/2)."
 - id: mech.descent_time_functional
@@ -23,7 +23,7 @@
   chapter: physics.mechanics
   section: variational
   verification: numeric
-  validity: "Frictionless bead on a curve y(x), with y measured downward from the release height, y > 0 for x > 0, y′ finite, and uniform gravity g > 0."
+  validity: "Frictionless bead on a curve y(x), with y measured downward from the release height, y > 0 and y′ finite for 0 < x ≤ X, and uniform gravity g > 0. At x = 0, y′ may be infinite, as on the cycloid, if the integral converges."
   statement_latex: 'T[y] = \int_0^{X}\frac{\sqrt{1+y^{\prime 2}}}{\sqrt{2g\,y}}\,\mathrm{d}x'
   check:
     kind: integral
@@ -56,7 +56,7 @@
   verification: stated
   validity: "0 ≤ k < 1, where k is the modulus and m = k² the parameter. K diverges logarithmically as k → 1."
   statement_latex: 'K(k) = \int_0^{\pi/2}\frac{\mathrm{d}\varphi}{\sqrt{1-k^{2}\sin^{2}\varphi}} = \frac{\pi}{2}\left(1 + \frac{k^{2}}{4} + \frac{9k^{4}}{64} + \cdots\right)'
-  reference: {source: DLMF, locator: "§19.2", url: "https://dlmf.nist.gov/19.2"}
+  reference: {source: DLMF, locator: "§19.2, Eq. 19.2.8 (definition); §19.5, Eq. 19.5.1 (series)", url: "https://dlmf.nist.gov/19.2"}
   keywords: [elliptic integral, complete elliptic integral, first kind, K(k), elliptic K, modulus, legendre form, arithmetic geometric mean]
   notes: "Conventions differ: some texts use the modulus k, others the parameter m = k². This entry uses the modulus."
 - id: mech.pendulum_period_exact
@@ -79,7 +79,7 @@
   validity: "h > 0."
   statement_latex: '\int_0^{h}\frac{\mathrm{d}y}{\sqrt{y}\,\sqrt{h-y}} = \pi'
   check: {kind: integral, integrand: "1/(sqrt(y)*sqrt(h - y))", variable: y, lower: "0", upper: "h", result: "pi", params: {h: {min: 0.5, max: 4.0}}}
-  reference: {source: "DLMF", locator: "§5.12(i) (Euler's beta integral)", url: "https://dlmf.nist.gov/5.12"}
+  reference: {source: "DLMF", locator: "§5.12, Eq. 5.12.1 (Euler's beta integral)", url: "https://dlmf.nist.gov/5.12"}
   keywords: [abel, abel kernel, beta function, inversion, integrable singularity, B(1/2, 1/2), arcsine, order one-half endpoint singularity]
   notes: "Both ends are integrable singularities of order 1/2. The value is B(1/2, 1/2) = π, independent of h."
 - id: method.integral.abel_equation
@@ -89,7 +89,7 @@
   chapter: math.integrals
   section: definite
   verification: stated
-  validity: "f(0) = 0 and f continuously differentiable. Smoothness conditions on φ suffice for the classical inversion."
+  validity: "f is continuously differentiable on [0, b], and 0 < t ≤ b. If f(0) ≠ 0, φ has the integrable singularity f(0)/(π√t) at 0. A solution bounded at 0 requires f(0) = 0."
   statement_latex: 'f(x) = \int_0^{x}\frac{\varphi(t)}{\sqrt{x-t}}\,\mathrm{d}t\ \Longrightarrow\ \varphi(t) = \frac{1}{\pi}\frac{\mathrm{d}}{\mathrm{d}t}\int_0^{t}\frac{f(x)}{\sqrt{t-x}}\,\mathrm{d}x = \frac{1}{\pi}\left[\frac{f(0)}{\sqrt{t}} + \int_0^{t}\frac{f''(x)}{\sqrt{t-x}}\,\mathrm{d}x\right]'
   keywords: [abel integral equation, abel equation, abel inversion, abel transform, fractional integral, half order integral, integral equation first kind, inversion formula]
   notes: "Applying the half-order integral twice gives the convolution of t^{−1/2} with itself, which is the constant π (see int.abel_kernel)."

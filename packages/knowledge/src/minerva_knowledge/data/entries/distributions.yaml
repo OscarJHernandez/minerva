@@ -19,7 +19,7 @@
     input: "DiracDelta(a*x + b)"
     expected: "DiracDelta(x + b/a)/Abs(a)"
     assumptions: {a: [real, nonzero], b: [real]}
-  reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: "Manogue and Dray, The Geometry of Mathematical Methods", locator: "§17.8 (Properties of the Dirac Delta Function)", url: "https://books.physics.oregonstate.edu/GMM/deltaproperties.html"}
   keywords: [dirac delta, scaling, translation, delta of a linear argument, delta of ax]
 - id: distributions.delta_composite_simple_roots
   title: Delta of a polynomial with simple real roots
@@ -36,7 +36,7 @@
     input: "DiracDelta(x**2 - a**2)"
     expected: "DiracDelta(x - a)/(2*a) + DiracDelta(x + a)/(2*a)"
     assumptions: {a: [positive]}
-  reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: "Manogue and Dray, The Geometry of Mathematical Methods", locator: "§17.8 (Properties of the Dirac Delta Function)", url: "https://books.physics.oregonstate.edu/GMM/deltaproperties.html"}
   keywords: [dirac delta, composite argument, delta of a function, simple roots, delta of x squared minus a squared]
   notes: "Example: g(x) = x^2 - a^2 with a > 0 has simple roots at ±a, so the delta splits into two terms with weight 1/(2a)."
 - id: distributions.delta_composite_smooth
@@ -48,7 +48,7 @@
   applies_to: ["f:diracdelta"]
   validity: "g is continuously differentiable with isolated simple zeros x_i (g'(x_i) ≠ 0)."
   statement_latex: '\operatorname{DiracDelta}\left(g(x)\right) = \sum_i \frac{1}{|g^{\prime}(x_i)|}\operatorname{DiracDelta}(x - x_i)'
-  reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: "Manogue and Dray, The Geometry of Mathematical Methods", locator: "§17.8 (Properties of the Dirac Delta Function)", url: "https://books.physics.oregonstate.edu/GMM/deltaproperties.html"}
   keywords: [dirac delta, composite argument, smooth function, simple zeros]
   notes: "This is the general form of distributions.delta_composite_simple_roots, which covers polynomial arguments."
 - id: distributions.delta_times_function
@@ -66,7 +66,7 @@
     input: "exp(x)*DiracDelta(x - a)"
     expected: "exp(a)*DiracDelta(x - a)"
     assumptions: {a: [real]}
-  reference: {source: DLMF, locator: "§1.16(ii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: DLMF, locator: "§1.16(i), Eq. 1.16.6 (smooth factor), with §1.16(iii), Eq. 1.16.11", url: "https://dlmf.nist.gov/1.16"}
   keywords: [dirac delta, product with a function, multiplication, x delta of x is zero]
 - id: distributions.delta_times_x
   title: x times the delta at zero vanishes
@@ -82,7 +82,7 @@
     action: simplify
     input: "x*DiracDelta(x)"
     expected: "0"
-  reference: {source: DLMF, locator: "§1.16(ii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: DLMF, locator: "§1.16(i), Eq. 1.16.6, with §1.16(iii), Eq. 1.16.10", url: "https://dlmf.nist.gov/1.16"}
   keywords: [dirac delta, x delta, annihilator, zero distribution]
 - id: distributions.delta_sifting
   title: Integration against a delta (sifting)
@@ -118,7 +118,7 @@
     input: "DiracDelta(b - x)"
     expected: "DiracDelta(x - b)"
     assumptions: {b: [real]}
-  reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: "Manogue and Dray, The Geometry of Mathematical Methods", locator: "§17.8 (Properties of the Dirac Delta Function)", url: "https://books.physics.oregonstate.edu/GMM/deltaproperties.html"}
   keywords: [dirac delta, even, symmetric, reflection]
 - id: distributions.heaviside_derivative
   title: Derivative of the Heaviside function
@@ -169,7 +169,7 @@
     input: "exp(x)*Heaviside(x - a)"
     expected: "exp(x)*Heaviside(x - a) + exp(a)*DiracDelta(x - a)"
     assumptions: {a: [real]}
-  reference: {source: DLMF, locator: "§1.16(ii)", url: "https://dlmf.nist.gov/1.16"}
+  reference: {source: DLMF, locator: "§1.16(i), (ii), (iv) (follows from Eqs. 1.16.6, 1.16.8 and 1.16.15)", url: "https://dlmf.nist.gov/1.16"}
   keywords: [heaviside, product rule, jump, causal function, green function jump]
 
 # ---------------------------------------------------------------------------- point sources in R^3
@@ -193,7 +193,7 @@
     target: '4\pi\delta^{(3)}(\mathbf r)'
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (the three-dimensional delta function)"}
   keywords: [divergence, coulomb field, point source, dirac delta, three dimensions, flux, 4 pi, singular field]
-  notes: "Derivation: remove a ball of radius ε about the source and apply the divergence theorem outside it. The inward flux density is C/ε^2, so the boundary term tends to 4π C φ(a) for a test function φ. This covers the Coulomb kernel only, not general multidimensional distributions."
+  notes: "Derivation: remove a ball of radius ε about the source and apply the divergence theorem outside it. The outward radial component of the field on the sphere is C/ε^2, so the boundary term tends to 4π C φ(a) for a test function φ. This covers the Coulomb kernel only, not general multidimensional distributions."
 
 - id: distributions.newtonian_laplacian
   title: Distributional Laplacian of the Newtonian potential
@@ -229,7 +229,7 @@
     assumptions: {k: [positive]}
     expression: '\nabla^{2}\frac{\exp(-k r)}{r}'
     target: '\frac{k^2\exp(-k r)}{r}-4\pi\delta^{(3)}(\mathbf r)'
-  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists", locator: "Green's functions for the Helmholtz equation, imaginary wave number"}
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "§10.2, Table 10.1 (modified Helmholtz Green's function)"}
   keywords: [screened Coulomb, Yukawa potential, radial Laplacian, modified Helmholtz Green function, point charge, Dirac delta]
   notes: "The flux through a small sphere fixes the sign of the delta term. For the electric field E = -grad φ, the divergence has the opposite sign to the Laplacian of the potential φ."
 

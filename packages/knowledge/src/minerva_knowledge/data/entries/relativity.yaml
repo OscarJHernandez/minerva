@@ -59,6 +59,7 @@
   section: special
   verification: stated
   statement_latex: 'G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}\,T_{\mu\nu}'
+  validity: "Signature (−,+,+,+), with the curvature sign convention of geometry.riemann. With signature (+,−,−,−) and the same convention the cosmological term is −Λg_μν."
   notes: "G_μν is the Einstein tensor, g_μν the metric, T_μν the stress-energy tensor, Λ the cosmological constant, G Newton's constant and c the speed of light."
   reference: {source: "Carroll, Spacetime and Geometry (Addison-Wesley, 2004)", locator: "Chapter 4 (gravitation; Einstein's equation with a cosmological constant)"}
   keywords: [einstein, field equations, general relativity, curvature, stress-energy]

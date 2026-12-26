@@ -115,7 +115,7 @@
   statement_latex: \operatorname{softmax}(z)_j=\frac{\mathrm{e}^{z_j}}{\sum_l \mathrm{e}^{z_l}},\quad \sum_j\operatorname{softmax}(z)_j=1,\quad \operatorname{softmax}(z+c\mathbf 1)=\operatorname{softmax}(z),\quad \operatorname{softmax}(z/T)\xrightarrow{T\to0^+}\text{uniform on the argmax set}
   reference:
     source: I. Goodfellow, Y. Bengio, A. Courville, Deep Learning, MIT Press, 2016
-    locator: "Sec. 4.1 (Overflow and underflow: softmax)"
+    locator: "Sec. 4.1 (softmax and shift invariance, not the temperature limit)"
   tags:
   - transformers
   - softmax
@@ -365,7 +365,7 @@
   - gradient at initialisation
   - normalisation placement
   notes: |-
-    Post-LN normalises after the residual addition, as in the original paper. Pre-LN normalises inside the residual branch, so the path from output to input is untouched by any normalisation.
+    Post-LN normalises after the residual addition, as in the original paper. Pre-LN normalises inside the residual branch, so the residual path through the stack of blocks is untouched by normalisation. Pre-LN models add one final normalisation after the last block.
     Xiong et al. analyse gradients at initialisation. They report large gradients near the output for post-LN, which is why it needs a learning-rate warm-up, and good behaviour without one for pre-LN.
     This is their report, not a proof for every network.
 - id: tf.rmsnorm
@@ -446,6 +446,7 @@
     - Each normalisation adds d parameters (RMSNorm) or 2d (LayerNorm with shift); there are two per layer plus a final one.
     - An untied output matrix adds V d; learned positions add n_ctx d.
     The count is a sum of tensor sizes and is exact for a given architecture.
+    N here includes the embedding. The N in the FLOP and scaling-law formulas (such as C = 6ND) is the non-embedding count: N - V d, also without position embeddings or an untied output matrix.
 - id: tf.flops_per_token
   title: Forward FLOPs per token
   kind: identity
@@ -469,8 +470,9 @@
   - attention FLOPs
   - context length cost
   notes: |-
-    N counts the non-embedding parameters. Each takes part in one multiply and one add per token. The second term is attention over the context.
-    The estimate ignores the logit matrix multiplication, normalisations and activations. It is most accurate when d_model is much larger than n_ctx / 12.
+    N counts the non-embedding parameters. Each takes part in one multiply and one add per token. The second term is attention, averaged over the positions of a causally masked sequence of length n_ctx.
+    Generating one token after n_ctx cached tokens costs about 2N + 4 n_layer n_ctx d_attn.
+    The estimate ignores the logit matrix multiplication, normalisations and activations. With d_attn = d_model = d_ff / 4, the attention term is a small fraction of 2N when d_model is much larger than n_ctx / 12.
 - id: tf.training_compute_6nd
   title: Training compute C = 6 N D
   kind: identity
@@ -526,7 +528,7 @@
   chapter: math.transformers
   section: architecture
   verification: stated
-  validity: n_kv divides n_heads.
+  validity: n_kv divides n_heads. Heads are numbered h = 0, ..., n_heads - 1 and groups 0, ..., n_kv - 1.
   statement_latex: \text{group}(h)=\left\lfloor \frac{h\,n_{\mathrm{kv}}}{n_{\mathrm{heads}}}\right\rfloor,\qquad \text{head }h\text{ uses }K_{\text{group}(h)},V_{\text{group}(h)};\quad n_{\mathrm{kv}}=1\ (\text{MQA}),\ n_{\mathrm{kv}}=n_{\mathrm{heads}}\ (\text{MHA})
   reference:
     source: 'J. Ainslie, J. Lee-Thorp, M. de Jong, Y. Zemlyanskiy, F. Lebron, S. Sanghai, GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)'
@@ -570,7 +572,8 @@
   - loss versus parameters
   - loss versus compute
   notes: |-
-    These are power-law fits of test loss to the number of non-embedding parameters N, the dataset size D and the compute C, each when the other factors are not limiting.
+    These are power-law fits of test loss to the number of non-embedding parameters N, the dataset size D and the compute C_min, each when the other factors are not limiting.
+    C_min is the estimated minimum training compute that reaches a given loss: batch size well below the critical one, and model size chosen optimally for the compute.
     The constants and exponents are measured for that setup. They are not derived and need not hold elsewhere.
 - id: tf.chinchilla_compute_optimal
   title: Compute-optimal scaling (Chinchilla)
@@ -717,7 +720,7 @@
   - policy gradient
   notes: |-
     The ratio r_t compares the new and old policy on the sampled action.
-    The minimum removes the incentive to push the ratio outside [1 - eps, 1 + eps] in the direction that would raise the objective. For A_t >= 0 the term is A_t min(r_t, 1 + eps); for A_t < 0 it is A_t max(r_t, 1 - eps). Where the clip is active, the gradient with respect to the ratio is zero.
+    The minimum removes the incentive to push the ratio outside [1 - eps, 1 + eps] in the direction that would raise the objective. For A_t >= 0 the term is A_t min(r_t, 1 + eps); for A_t < 0 it is A_t max(r_t, 1 - eps). The gradient with respect to the ratio is zero only where the minimum picks the clipped term: A_t > 0 with r_t > 1 + eps, or A_t < 0 with r_t < 1 - eps. Elsewhere it is A_t, also beyond the other end of the interval.
     Language-model training often adds a penalty on divergence from a reference policy. Its estimator is a separate choice.
 - id: tf.kl_regularised_optimum
   title: Optimum of the KL-regularised reward objective
@@ -725,7 +728,7 @@
   chapter: math.transformers
   section: training
   verification: stated
-  validity: beta > 0, and pi_ref(y | x) > 0 wherever the optimum has mass.
+  validity: beta > 0, and pi_ref(y | x) > 0 wherever the optimum has mass. Z(x) and the expected reward under the optimum are finite (automatic for a finite set of answers).
   statement_latex: \max_\pi\ \mathbb E_{y\sim\pi}[r(x,y)]-\beta\,\mathrm{KL}\big(\pi\,\Vert\,\pi_{\mathrm{ref}}\big)\ \Longrightarrow\ \pi^{*}(y\mid x)=\frac{\pi_{\mathrm{ref}}(y\mid x)\,\mathrm{e}^{r(x,y)/\beta}}{Z(x)},\quad Z(x)=\sum_y\pi_{\mathrm{ref}}(y\mid x)\,\mathrm{e}^{r(x,y)/\beta}
   reference:
     source: R. Rafailov, A. Sharma, E. Mitchell, S. Ermon, C. D. Manning, C. Finn, Direct Preference Optimization (2023)

@@ -90,12 +90,12 @@
 - id: em.waves.group_velocity_plasma
   title: "Group velocity of an electromagnetic wave in a cold plasma"
   kind: method
-  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§7.5 (dispersion in plasmas)"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§7.5 (dispersion in plasmas) and §7.8 (group velocity)"}
   chapter: physics.electromagnetism
   section: waves
   verification: symbolic
   statement_latex: '\omega(k) = \sqrt{\omega_p^{2} + c^{2}k^{2}}\quad\Longrightarrow\quad v_g = \frac{\mathrm{d}\omega}{\mathrm{d}k} = \frac{c^{2}k}{\omega} = \frac{c^{2}}{v_p},\qquad v_p = \frac{\omega}{k}'
-  validity: "Cold, collisionless plasma with plasma frequency ω_p, for ω above ω_p. Weakly dispersive medium."
+  validity: "Transverse wave in a cold, collisionless, unmagnetised plasma with plasma frequency ω_p, for ω above ω_p. The wave packet has a narrow spread of k."
   check: {kind: derivative, function: "sqrt(wp**2 + c**2*k**2)", variable: k, result: "c**2*k/sqrt(wp**2 + c**2*k**2)"}
   keywords: [group velocity, phase velocity, dispersion relation, wave packet, plasma dispersion, dispersive medium, omega of k]
   notes: "v_g = dω/dk is the speed of the envelope of a narrow wave packet; v_p = ω/k is the phase speed. Then v_g < c < v_p and v_g v_p = c². Neither speed carries a signal faster than c."

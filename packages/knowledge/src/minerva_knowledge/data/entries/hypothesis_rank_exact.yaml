@@ -58,7 +58,7 @@
   validity: "Two-by-two table of independent observations, exact integer cells, positive row and column margins. Null is odds ratio one with inference conditional on the observed margins."
   notes: "Fix the first row total r1 and first column total c1. Under no association all ways of choosing the c1 indices in the first column are equally likely with those margins. Getting a of them in the first row requires choosing a of r1 and c1-a of the other N-r1. Divide the product of those two counts by the total number of choices.\n\nThe two-sided probability-ordered convention sums tables of no greater conditional mass, including equal-mass tables; it is not generally twice a one-sided tail."
   keywords: [fisher exact, fisher exact test, hypergeometric probability, fixed margins, two by two contingency table, probability ordering]
-  reference: {source: "Fisher, On the interpretation of chi-squared from contingency tables, and the calculation of P, Journal of the Royal Statistical Society 85 (1922)", locator: "pp. 87-94", url: "https://doi.org/10.2307/2340521"}
+  reference: {source: "Yates, Contingency tables involving small numbers and the chi-squared test, Supplement to the Journal of the Royal Statistical Society 1(2) (1934)", locator: "pp. 217-235", url: "https://doi.org/10.2307/2983604"}
 - id: test.mcnemar
   title: Exact McNemar test from discordant matched pairs
   kind: equation

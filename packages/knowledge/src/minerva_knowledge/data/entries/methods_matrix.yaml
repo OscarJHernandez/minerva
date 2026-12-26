@@ -73,7 +73,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:frechet", "matrix:differentiate"]
-  validity: "A differentiable square matrix function X(t). No commutation is assumed. The integral equals X' exp(X) exactly when X and X' commute, and in general it does not."
+  validity: "A differentiable square matrix function X(t). No commutation is assumed. The integral equals X' exp(X) when X and X' commute, and in general it does not."
   statement_latex: '\frac{d}{dt}\mathrm{e}^{X(t)}=\int_0^1\mathrm{e}^{(1-s)X}\,X^{\prime}\,\mathrm{e}^{sX}\,ds=\Big[\exp\begin{pmatrix}X&X^{\prime}\\0&X\end{pmatrix}\Big]_{12}'
   reference: {source: "N. J. Higham, Functions of Matrices (SIAM, 2008)", locator: "Ch. 10"}
   keywords: [frechet derivative, matrix exponential, derivative, noncommuting, time dependent, duhamel]
@@ -107,7 +107,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:evolution"]
-  validity: "A(t1) A(t2) = A(t2) A(t1) for all times in the interval (it implies A A' = A' A). Without it U(t) is a time-ordered exponential, which has no closed form of this kind."
+  validity: "A continuous, and A(t1) A(t2) = A(t2) A(t1) for all times in the interval (for differentiable A it implies A A' = A' A). This is sufficient, not necessary. Without it the formula fails in general, and U(t) is a time-ordered exponential."
   statement_latex: '\frac{dU}{dt}=A(t)U,\;U(t_0)=I,\;[A(t_1),A(t_2)]=0\;\Longrightarrow\;U(t)=\exp\Big(\int_{t_0}^{t}A(\tau)\,d\tau\Big)'
   keywords: [evolution operator, time ordered exponential, commuting generator, magnus, dyson]
 - id: method.matrix.liouville

@@ -16,7 +16,7 @@
   section: canonical
   verification: stated
   statement_latex: 'Z(\beta) = \int \rho(E)\,\mathrm{e}^{-\beta E}\,\mathrm{d}E'
-  validity: "ρ(E) is the density of states. The integral must converge for the β considered, and the energy must be bounded below so that derivatives can pass under the integral."
+  validity: "ρ(E) is the density of states (states per unit energy). The integral must converge for the β considered. If it converges for every β in an open interval, derivatives with respect to β can be taken under the integral there. An energy bounded below, with ρ growing slower than every exponential, is enough for all β > 0."
   reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.4"}
   keywords: [partition function, density of states, laplace transform]
 - id: statmech.classical_partition_function
@@ -26,10 +26,10 @@
   section: canonical
   verification: stated
   statement_latex: 'Z = \frac{1}{c\,N!}\int \mathrm{e}^{-\beta H(\mathbf{p},\mathbf{q})}\,\mathrm{d}\Gamma'
-  validity: "The phase-space cell c (for example h^(3N)) and the factor N! for indistinguishable particles are conventions, not consequences. State which is used."
+  validity: "Classical canonical ensemble. Within classical mechanics the phase-space cell c and the factor N! are choices, so state which is used. The classical limit of quantum statistics gives c = h^(3N) for N particles in three dimensions, and N! for identical particles (replace N! by 1 for distinguishable ones)."
   reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.5"}
   keywords: [classical, phase space, indistinguishable, gibbs factor, cell]
-  notes: "N! is the classical-limit counting, not Bose or Fermi statistics. Γ is phase space and H the Hamiltonian."
+  notes: "c and N! do not affect U or the pressure, but they change the entropy and the chemical potential. N! is the classical-limit counting, not Bose or Fermi statistics. Γ is phase space and H the Hamiltonian."
 - id: statmech.canonical_probability
   title: Canonical probability of a microstate
   kind: method
@@ -139,16 +139,16 @@
   keywords: [susceptibility, response, fluctuation, cumulant, coupling]
   notes: "h is a field coupled to the observable A. For operators, the second derivative picks up a correction unless A commutes with H."
 - id: statmech.equipartition
-  title: Equipartition for quadratic terms
+  title: Equipartition theorem
   kind: theorem
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
   statement_latex: '\left\langle x\,\frac{\partial H}{\partial x}\right\rangle = k_B T'
-  validity: "Classical canonical ensemble."
+  validity: "Classical canonical ensemble. x is one coordinate or momentum, and x e^{−βH} must vanish at both ends of its range, for example because H → ∞ as |x| → ∞. As written it can fail for a coordinate cut off by walls (unless the wall potential is kept in H) and for an angle, such as that of a pendulum."
   reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.7"}
   keywords: [equipartition, quadratic, classical, mean energy]
-  notes: "A variable that enters H only as a quadratic term contributes k_B T/2 to the mean energy."
+  notes: "A variable that ranges over the whole real line and enters H only through a quadratic term a x² with a > 0 contributes k_B T/2 to the mean energy."
 - id: statmech.quantum_oscillator_partition
   title: Quantum harmonic oscillator partition function
   kind: series
@@ -179,7 +179,7 @@
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: eps, meaning: single-particle energy, unit: "kg*m**2/s**2"}
     - {name: mu, meaning: chemical potential, unit: "kg*m**2/s**2"}
-  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§54 (the Bose distribution)"}
+  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Pergamon, 1980)", locator: "§54 (the Bose distribution)"}
   keywords: [bose einstein, bosons, occupation number, grand canonical]
   notes: "⟨n⟩ is the mean occupation of a state of energy ε, μ the chemical potential and β = 1/(k_B T)."
 - id: statmech.fermi_dirac_occupation
@@ -200,7 +200,7 @@
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: eps, meaning: single-particle energy, unit: "kg*m**2/s**2"}
     - {name: mu, meaning: chemical potential, unit: "kg*m**2/s**2"}
-  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§53 (the Fermi distribution)"}
+  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Pergamon, 1980)", locator: "§53 (the Fermi distribution)"}
   keywords: [fermi dirac, fermions, occupation number, grand canonical]
   notes: "⟨n⟩ is the mean occupation of a state of energy ε, μ the chemical potential and β = 1/(k_B T)."
 - id: statmech.stirling_log_factorial

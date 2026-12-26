@@ -45,3 +45,9 @@ def test_reference_urls_must_be_http(url: str) -> None:
 def test_reference_accepts_https_and_none() -> None:
     assert Reference(source="s", url="https://dlmf.nist.gov/4.21").url
     assert Reference(source="s").url is None
+
+
+def test_reference_rejects_the_stray_key_of_an_unquoted_comma() -> None:
+    # `reference: {source: Author, Title, locator: "§1"}` parses as source "Author" plus a key "Title".
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        Reference.model_validate({"source": "Author", "Title": None, "locator": "§1"})

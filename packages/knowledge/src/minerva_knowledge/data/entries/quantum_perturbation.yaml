@@ -18,10 +18,10 @@
   section: perturbation
   verification: stated
   statement_latex: 'E_n^{(2)} = \sum_{m\neq n}\frac{|\langle m|V|n\rangle|^{2}}{E_n^{(0)} - E_m^{(0)}}'
-  validity: "Level n is nondegenerate. The sum runs over all other levels."
+  validity: "H = H₀ + λV with H₀|m⟩ = E_m⁽⁰⁾|m⟩, the |m⟩ orthonormal. Level n is nondegenerate. The sum runs over all other states m, so a degenerate level contributes one term for each of its states."
   reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.1 (nondegenerate perturbation theory)"}
   keywords: [perturbation theory, second order energy, second-order correction, level repulsion, sum over states, anharmonic, stark]
-  notes: "The ground state therefore always moves down at second order. The result is a formal series in λ."
+  notes: "Every term is negative or zero for the ground state, so its second-order shift is never upward. The result is a formal series in λ."
 - id: qm.pert.degenerate
   title: Degenerate perturbation theory, first order splitting
   kind: theorem
@@ -29,10 +29,10 @@
   section: perturbation
   verification: stated
   statement_latex: '\det\bigl(\langle i|V|j\rangle - E^{(1)}\delta_{ij}\bigr)_{i,j\in D} = 0'
-  validity: "D is a degenerate subspace of H₀."
+  validity: "H = H₀ + λV. D is the whole eigenspace of the degenerate level of H₀, with orthonormal basis states |i⟩."
   reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.2 (the degenerate case)"}
   keywords: [degenerate perturbation theory, splitting, good basis, secular equation, stark effect, zeeman effect, degenerate level]
-  notes: "The first-order shifts are the eigenvalues of V restricted to D, and the good states are its eigenvectors. This is needed whenever V connects degenerate states, as in the linear Stark and Zeeman effects."
+  notes: "The first-order shifts are the eigenvalues of V restricted to D, and the good states are its eigenvectors. This is needed whenever V connects degenerate states, as in the linear Stark and Zeeman effects. If some shifts coincide, the good states among them are not fixed at first order."
 - id: qm.pert.time_dependent_amplitude
   title: First order amplitude of time-dependent perturbation theory
   kind: theorem
@@ -50,7 +50,7 @@
   section: perturbation
   verification: stated
   statement_latex: '\Gamma_{i\to f} = \frac{2\pi}{\hbar}\,|\langle f|V|i\rangle|^{2}\,\rho(E_f)'
-  validity: "Constant perturbation, or a harmonic one with the final energy equal to the initial energy plus or minus the photon energy. Coupling to a continuum with density of final states ρ. Long times, so that the transition probability grows linearly in t."
+  validity: "Constant perturbation V with E_f = E_i, or a harmonic one V(t) = V e^{−iωt} + V† e^{iωt}, with E_f = E_i + ħω for absorption (matrix element of V) and E_f = E_i − ħω for emission (matrix element of V†). Coupling to a continuum with density of final states ρ. Times long enough that the transition probability grows linearly in t, and short enough that it stays small."
   reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.7 (time-dependent perturbation theory)"}
   keywords: [fermi golden rule, transition rate, density of states, decay rate, continuum, time-dependent perturbation theory]
-  notes: "Γ is the transition rate."
+  notes: "Γ is the transition rate. For V(t) = V₀ cos ωt insert V = V₀/2, which gives a quarter of the rate obtained with V₀."

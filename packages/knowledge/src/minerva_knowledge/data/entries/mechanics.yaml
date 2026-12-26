@@ -37,7 +37,7 @@
   section: dynamics
   verification: dimensional
   statement_latex: 'F = \frac{G\,m_1 m_2}{r^2}'
-  validity: "Point masses or spherically symmetric bodies. Weak fields."
+  validity: "Point masses, or spherically symmetric bodies that do not overlap. Weak fields."
   check:
     kind: equation
     lhs: "F"
@@ -48,10 +48,10 @@
     - {name: G, meaning: gravitational constant, unit: "m**3/(kg*s**2)"}
     - {name: m1, meaning: first mass, unit: kg}
     - {name: m2, meaning: second mass, unit: kg}
-    - {name: r, meaning: separation, unit: m}
+    - {name: r, meaning: distance between centres, unit: m}
   reference: {source: "Newton, Philosophiae Naturalis Principia Mathematica (1687)", locator: "Book III, Proposition VII"}
   keywords: [gravity, newton, inverse square]
-  notes: "F is the attractive force between masses m₁ and m₂ a distance r apart, and G is the gravitational constant."
+  notes: "F is the attractive force between masses m₁ and m₂ whose centres are a distance r apart, and G is the gravitational constant."
 - id: mech.pendulum_period
   title: Small-angle pendulum period
   kind: equation

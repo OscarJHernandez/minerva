@@ -20,7 +20,7 @@
   validity: "Finite graph G = (V, E), uniform coupling J, integer q ≥ 2 states per vertex, no external field."
   reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   keywords: [potts model, q-state potts model, potts hamiltonian, kronecker delta, graph partition function, clock model]
-  notes: "The sum for Z has q^|V| terms. This is a definition; q = 2 reproduces the Ising model."
+  notes: "The sum for Z has q^|V| terms. This is a definition; q = 2 is the Ising model with coupling J/2, up to a constant shift of the energy."
 - id: statmech.lattice.ising_as_potts_q2
   title: Ising model as the two-state Potts model
   kind: identity
@@ -40,7 +40,7 @@
   verification: stated
   statement_latex: 'Z = 2^{|V|}\cosh(\beta J)^{|E|}\sum_{\substack{A\subseteq E\\ A\text{ even}}}\tanh(\beta J)^{|A|}'
   validity: "Any finite graph, uniform coupling J, zero field."
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "§6.2 (duality relation for the square-lattice Ising model)"}
   keywords: [high temperature expansion, loop expansion, even subgraphs, tanh expansion, ising model, closed polygons, van der waerden]
   notes: "The sum runs over even subgraphs A: edge sets in which every vertex has even degree, including the empty set. It follows from e^{βJ s s′} = cosh(βJ)(1 + s s′ tanh βJ). Summing over all edge subsets instead is wrong."
 - id: statmech.lattice.potts_random_cluster
@@ -68,29 +68,29 @@
 - id: statmech.lattice.ising_tree_partition_function
   title: Ising model on a tree or open chain, partition function
   kind: identity
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapter 2 (one-dimensional Ising model) and Chapter 4 (Bethe lattice)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
   statement_latex: 'Z = 2^{|V|}\cosh(\beta J)^{|E|} = 2\,\bigl(2\cosh\beta J\bigr)^{|E|},\quad |E| = |V|-1'
   validity: "Tree, including an open chain. Uniform coupling J, zero field."
   keywords: [ising model, open ising chain, ising tree, bethe lattice, partition function, free boundary, high temperature expansion]
-  notes: "This is the loop expansion with no cycles, so only the empty even subgraph survives. It fails for the periodic chain and for any graph with a cycle."
+  notes: "Adding a leaf multiplies Z by 2 cosh βJ. This is the loop expansion with no cycles, so only the empty even subgraph survives. It fails for the periodic chain and for any graph with a cycle."
 - id: statmech.lattice.ising_tree_correlation
   title: Ising spin correlation on a tree or open chain
   kind: identity
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapter 2 (one-dimensional Ising model) and Chapter 4 (Bethe lattice)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
   statement_latex: '\langle s_i s_j\rangle = \tanh(\beta J)^{d(i,j)}'
   validity: "Tree with uniform coupling J and zero field."
   keywords: [ising model, spin correlation, correlation function, correlation length, tree, open chain, tanh]
-  notes: "d(i, j) is the number of edges on the unique path between vertices i and j. Correlations decay exponentially with path length. On a graph with cycles several paths contribute and the formula is false."
+  notes: "d(i, j) is the number of edges on the unique path between vertices i and j. Each edge on the path contributes a factor tanh βJ, so correlations decay exponentially with path length. On a graph with cycles several paths contribute and the formula is false."
 - id: statmech.lattice.curie_weiss_mean_field
   title: Mean-field (Curie-Weiss) self-consistency for the Ising model
   kind: equation
-  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "Chapters 11 and 12 (mean-field theory of the Ising model)"}
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§12.5 (the Ising model in the zeroth approximation)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated

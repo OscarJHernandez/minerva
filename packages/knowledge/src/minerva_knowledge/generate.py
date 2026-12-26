@@ -74,6 +74,7 @@ class Seed:
     keywords: tuple[str, ...] = ()
     validity: str = ""
     dlmf: str | None = None  # DLMF subsection that contains the formula, e.g. "4.21(iii)"
+    dlmf_note: str = ""  # how the formula follows when DLMF does not state it as written
     book: tuple[str, str] | None = None  # (source, locator) of a book when DLMF does not cover it
 
 
@@ -229,6 +230,7 @@ SEEDS: tuple[Seed, ...] = (
         rhs="3*sin(a)/4 - sin(3*a)/4",
         validity=ALL_A,
         dlmf="4.21",
+        dlmf_note="rearranged from Eq. 4.21.30",
         keywords=("sine", "power reduction", "cube", "linearise"),
     ),
     Seed(
@@ -240,6 +242,7 @@ SEEDS: tuple[Seed, ...] = (
         rhs="3*cos(a)/4 + cos(3*a)/4",
         validity=ALL_A,
         dlmf="4.21",
+        dlmf_note="rearranged from Eq. 4.21.31",
         keywords=("cosine", "power reduction", "cube", "linearise"),
     ),
     Seed(
@@ -251,6 +254,7 @@ SEEDS: tuple[Seed, ...] = (
         rhs="(3 - 4*cos(2*a) + cos(4*a))/8",
         validity=ALL_A,
         dlmf="4.21",
+        dlmf_note="from Eq. 4.21.28 applied twice",
         keywords=("sine", "power reduction", "fourth power", "linearise"),
     ),
     Seed(
@@ -262,6 +266,7 @@ SEEDS: tuple[Seed, ...] = (
         rhs="(3 + 4*cos(2*a) + cos(4*a))/8",
         validity=ALL_A,
         dlmf="4.21",
+        dlmf_note="from Eq. 4.21.28 applied twice",
         keywords=("cosine", "power reduction", "fourth power", "linearise"),
     ),
     # --- hyperbolic functions ------------------------------------------------------------------
@@ -470,7 +475,7 @@ def _entry_data(
     if seed.dlmf:
         data["reference"] = {
             "source": "DLMF",
-            "locator": f"§{seed.dlmf}",
+            "locator": f"§{seed.dlmf}" + (f" ({seed.dlmf_note})" if seed.dlmf_note else ""),
             "url": f"https://dlmf.nist.gov/{seed.dlmf.split('(')[0]}",
         }
     elif seed.book:

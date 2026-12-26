@@ -78,7 +78,7 @@
   validity: "Levi-Civita connection."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature; the Bianchi identity and its contraction)"}
   keywords: [bianchi, einstein tensor, divergence, conservation]
-  notes: "A tensor with the wrong trace term, for example G_μν without the factor 1/2, is not divergence-free. So this identity fixes the Einstein tensor."
+  notes: "G_μν = R_μν − ½ R g_μν. With another trace coefficient, for example R_μν − R g_μν, the divergence is a non-zero multiple of the gradient of R, so it vanishes only where R is constant. The identity fixes the coefficient ½, but not an overall factor or an added term Λ g_μν."
 - id: geometry.geodesic
   title: Geodesic equation
   kind: equation

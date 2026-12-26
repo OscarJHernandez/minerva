@@ -136,7 +136,7 @@
   tags: [collision, elastic, centre of mass]
   reference: {source: "Landau and Lifshitz, Mechanics, 3rd ed. (Butterworth-Heinemann, 1976)", locator: "§17 (elastic collisions)"}
   keywords: [elastic collision energy transfer, energy transferred in an elastic collision, centre of mass frame collision, fraction of kinetic energy transferred, 4 m1 m2 over (m1 plus m2) squared, head-on elastic collision, scattering angle in the CM frame, momentum transfer in the center of mass frame]
-  notes: "ΔK₂ is the energy given to the target. The maximum, at θ* = 180° (head-on), is 4m₁m₂/(m₁ + m₂)², and equals 1 only for equal masses. In the CM frame an elastic collision only rotates each momentum, so the relative speed is preserved. The target moves at V = m₁v/(m₁ + m₂) before and V rotated by θ* after, giving a lab speed 2V sin(θ*/2)."
+  notes: "ΔK₂ is the energy given to the target. The largest fraction ΔK₂/K₁, at θ* = 180° (head-on), is 4m₁m₂/(m₁ + m₂)², and equals 1 only for equal masses. In the CM frame an elastic collision only rotates each momentum, so the relative speed is preserved. The target moves at V = m₁v/(m₁ + m₂) before and V rotated by θ* after, giving a lab speed 2V sin(θ*/2)."
 - id: em.statics.parallel_cylinders_capacitance
   title: Capacitance of two parallel cylinders
   kind: equation
@@ -159,7 +159,7 @@
     - {name: a, meaning: cylinder radius, unit: m}
   tags: [capacitance, line charge, electrostatics, two-wire line]
   keywords: [capacitance of two parallel cylinders, two parallel cylinders, two-wire transmission line capacitance, parallel wires capacitance, line charges, equipotential circles, arccosh d over 2a, capacitance per unit length of a two wire line, parallel conductors]
-  notes: "C is the capacitance between the cylinders. For unequal radii a₁ and a₂, replace the argument by (d² − a₁² − a₂²)/(2a₁a₂). Two opposite line charges ±λ have circular equipotentials (geometry.apollonius_circle). A cylinder of radius a with its axis at distance d/2 from the midpoint is one of them, with potential difference V = λ arccosh(d/2a)/(πε₀). The limit d ≫ a uses hyp.arccosh_log."
+  notes: "C is the capacitance between the cylinders. For unequal radii a₁ and a₂ (cylinders outside each other), C/L = 2πε₀/arccosh((d² − a₁² − a₂²)/(2a₁a₂)), which reduces to the formula above when a₁ = a₂. Two opposite line charges ±λ have circular equipotentials (geometry.apollonius_circle). A cylinder of radius a with its axis at distance d/2 from the midpoint is one of them, with potential difference V = λ arccosh(d/2a)/(πε₀). The limit d ≫ a uses hyp.arccosh_log."
 - id: geometry.apollonius_circle
   title: Apollonius circle (locus of a fixed distance ratio)
   kind: theorem

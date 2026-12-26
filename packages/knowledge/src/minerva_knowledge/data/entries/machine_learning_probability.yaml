@@ -21,7 +21,7 @@
   chapter: math.machine_learning
   section: inequalities
   verification: stated
-  validity: "X with finite mean mu and finite variance sigma^2, k > 0."
+  validity: "X with finite mean mu and finite variance sigma^2; k > 0 and t > 0. The k-sigma form also needs sigma > 0 (if sigma = 0, X = mu almost surely and its left side is 1)."
   statement_latex: 'P\bigl(\lvert X-\mu\rvert \ge k\sigma\bigr) \le \frac{1}{k^2},\qquad P\bigl(\lvert X-\mu\rvert \ge t\bigr) \le \frac{\sigma^2}{t^2}'
   tags: [probability, concentration, inequality]
   reference: {source: "Wasserman, All of Statistics (Springer, 2004)", locator: "§4.1 (probability inequalities)"}

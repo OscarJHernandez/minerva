@@ -210,8 +210,9 @@
   verification: stated
   statement_latex: A=U\Sigma V^{\top},\ U^{\top}U=I_m,\ V^{\top}V=I_n,\ \Sigma=\operatorname{diag}(\sigma_1\ge\dots\ge\sigma_p\ge 0)
   validity: A is a real m-by-n matrix and p = min(m, n). The SVD exists for every real matrix. The singular
-    values are unique. The singular vectors are unique only up to sign, and only when the singular values
-    are distinct and nonzero.
+    values are unique. For a nonzero singular value that is not repeated, u_i and v_i are unique up to a
+    common sign. A repeated nonzero value also allows a common rotation of its u_i and v_i. The remaining columns
+    of U and V are any orthonormal bases of the null spaces of A^T and A.
   tags:
   - linear algebra
   - svd
@@ -408,7 +409,7 @@
   section: factorisations
   verification: stated
   statement_latex: A=LL^{\top},\quad L\ \text{lower triangular with positive diagonal}
-  validity: A real symmetric positive definite. The factor is unique under the positivity convention. The cost is about one third that of LU.
+  validity: A real symmetric positive definite. The factor is unique under the positivity convention. The cost is about n^3/3 flops, roughly half that of LU.
   tags:
   - linear algebra
   - cholesky

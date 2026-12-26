@@ -84,7 +84,7 @@
   section: sequential
   verification: stated
   statement_latex: '\mathbb{E}_0[N] \approx \frac{\alpha\ln A + (1-\alpha)\ln B}{\mathbb{E}_0[Z]}, \quad \mathbb{E}_1[N] \approx \frac{(1-\beta)\ln A + \beta\ln B}{\mathbb{E}_1[Z]}, \quad Z=\ln\frac{f_1(X)}{f_0(X)}'
-  validity: "The iid setting of the SPRT, with E_0[Z] < 0 < E_1[Z]. α and β are taken as the nominal error probabilities. This is an approximation for small error rates."
+  validity: "The iid setting of the SPRT, with E_0[Z] < 0 < E_1[Z]. α and β are taken as the nominal error probabilities. The approximation is accurate when one increment Z is small compared with ln A and |ln B|; otherwise it typically underestimates E[N]."
   keywords: [expected sample size, average sample number, asn, sprt, sequential testing]
   reference: {source: "A. Wald, Sequential Analysis (Wiley, 1947)", locator: "Chapter 3 (the sequential probability ratio test)"}
   notes: "Wald's identity gives E[Λ_N] = E[N] E[Z] exactly. The approximation replaces Λ_N by the boundary value it crosses and ignores the overshoot."
@@ -95,10 +95,10 @@
   section: sequential
   verification: stated
   statement_latex: '\alpha_{\mathrm{OF}}(t) = 2-2\Phi\!\left(\frac{z_{1-\alpha/2}}{\sqrt{t}}\right), \qquad \alpha_{\mathrm{P}}(t) = \alpha\ln\!\big(1+(\mathrm{e}-1)\,t\big), \qquad 0 \le t \le 1'
-  validity: "t is the information fraction, 0 ≤ t ≤ 1. Each function increases from 0 at t = 0 to α at t = 1 (two-sided level α). Φ is the standard normal cdf and z_{1-α/2} its quantile."
+  validity: "t is the information fraction, 0 ≤ t ≤ 1. Each function increases from 0 at t = 0 to α at t = 1, where α is the total level spent. Φ is the standard normal cdf and z_{1-α/2} its quantile."
   keywords: [alpha spending, spending function, lan demets, group sequential, obrien fleming, pocock, interim analysis]
   reference: {source: "K. K. G. Lan and D. L. DeMets, Discrete sequential boundaries for clinical trials, Biometrika 70 (1983)", locator: "pp. 659-663", url: "https://doi.org/10.1093/biomet/70.3.659"}
-  notes: "α(t) is the type-I error spent up to an interim look. The Pocock-type function approximates constant boundaries. The O'Brien-Fleming-type function approximates boundaries that are very strict early. The boundaries then follow from the joint normal distribution of the interim statistics."
+  notes: "α(t) is the type-I error spent up to an interim look. The Pocock-type function approximates constant boundaries. The O'Brien-Fleming-type function approximates boundaries that are very strict early. The boundaries then follow from the joint normal distribution of the interim statistics.\n\nA symmetric two-sided design usually applies the function to each side, with α replaced by the one-sided level such as 0.025. For α_OF this differs from spending a two-sided 0.05 directly: the first boundary at t = 1/2 is 2.96 rather than 2.77."
 - id: stats.testing.neyman_pearson
   title: Neyman-Pearson lemma
   kind: theorem
@@ -109,4 +109,4 @@
   validity: "Both hypotheses are simple, with densities f₀ and f₁, and the constant k gives size exactly α. When Λ(X) has atoms under H₀, reaching size α can need randomisation on the boundary Λ = k."
   keywords: [neyman-pearson lemma, most powerful test, simple hypotheses, rejection region, critical region, monotone likelihood ratio, power of a test, two-sided rejection region]
   reference: {source: "G. Casella and R. L. Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Theorem 8.3.12"}
-  notes: "No test of size at most α has greater power. The rejection region is a set of values of Λ. It becomes a one-sided region x > c only when Λ is increasing in x, so study the shape of Λ first. If Λ is large at both ends, the region has two pieces a and b with Λ(a) = Λ(b), and the size condition fixes the pair."
+  notes: "No test of size at most α has greater power. The rejection region is a set of values of Λ. If Λ is increasing in x, it is a one-sided region x > c for every k. Otherwise it need not be, so study the shape of Λ first. If Λ is large at both ends, the region has two pieces a and b with Λ(a) = Λ(b), and the size condition fixes the pair."

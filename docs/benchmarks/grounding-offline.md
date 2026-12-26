@@ -14,14 +14,14 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | --- | --- |
 | Turns that looked something up or carry a spec | 30 (30 searched) |
 | Relevant entry in the search results | 24/30 (80.0% [63, 90] Wilson 95%) |
-| Reciprocal rank of the first relevant entry (mean) | 0.709 |
+| Reciprocal rank of the first relevant entry (mean) | 0.704 |
 | Share of relevant entries retrieved (mean) | 78.3% |
 | Reply used a relevant entry, of the turns that had one in context | 20/24 (83.3%) |
 | ... by a strong rule (formula or later call) | 20 |
 | Retrieved but ignored | 4 |
 | Retrieved, used and faithful | 20/30 (66.7% [49, 81] Wilson 95%) |
 | Turns that quoted or named an entry that was not retrieved | 0 |
-| Formulas in the replies | 27: 27 sourced, 0 unchecked, 0 contradicted |
+| Formulas in the replies | 28: 28 sourced, 0 unchecked, 0 contradicted |
 | Attributed to the handbook, and not its statement | 0 of 0 |
 | Faithful turns (nothing contradicted or misattributed) | 30/30 |
 
@@ -45,14 +45,14 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | --- | --- |
 | Turns that looked something up or carry a spec | 30 (30 searched) |
 | Relevant entry in the search results | 23/30 (76.7% [59, 88] Wilson 95%) |
-| Reciprocal rank of the first relevant entry (mean) | 0.722 |
+| Reciprocal rank of the first relevant entry (mean) | 0.717 |
 | Share of relevant entries retrieved (mean) | 76.7% |
 | Reply used a relevant entry, of the turns that had one in context | 21/23 (91.3%) |
 | ... by a strong rule (formula or later call) | 21 |
 | Retrieved but ignored | 2 |
 | Retrieved, used and faithful | 21/30 (70.0% [52, 83] Wilson 95%) |
 | Turns that quoted or named an entry that was not retrieved | 0 |
-| Formulas in the replies | 27: 27 sourced, 0 unchecked, 0 contradicted |
+| Formulas in the replies | 28: 28 sourced, 0 unchecked, 0 contradicted |
 | Attributed to the handbook, and not its statement | 0 of 0 |
 | Faithful turns (nothing contradicted or misattributed) | 30/30 |
 
@@ -71,7 +71,7 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | Measure | Baseline | New | Change | Verdict |
 | --- | --- | --- | --- | --- |
 | relevant entry retrieved | 80.0% | 76.7% | -3.3 points [-10.0, +0.0] | no detectable difference |
-| reciprocal rank of the first relevant entry | 70.9% | 72.2% | +1.3 points [-3.3, +7.4] | no detectable difference |
+| reciprocal rank of the first relevant entry | 70.4% | 71.7% | +1.3 points [-3.3, +7.4] | no detectable difference |
 | share of relevant entries retrieved | 78.3% | 76.7% | -1.7 points [-10.0, +5.0] | no detectable difference |
 | reply used a relevant entry | 66.7% | 70.0% | +3.3 points [+0.0, +10.0] | no detectable difference |
 | no contradicted or misattributed formula | 100.0% | 100.0% | +0.0 points [+0.0, +0.0] | no detectable difference |

@@ -224,7 +224,7 @@ PROBLEMS: list[Problem] = [
     Problem(
         "antiderivative-arctangent",
         "calculus",
-        "DLMF §4.26 (integrals of rational functions: arctangent)",
+        "DLMF §4.23, Eq. 4.23.3 (arctangent as an integral)",
         "correct",
         _antiderivative("1/(x**2+4)", [0.3, 1.7, -2.2]),
         oracle="mpmath_diff",

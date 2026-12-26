@@ -20,7 +20,7 @@
   validity: "Functional S[x] = ∫ L(t, x, x′, …, x⁽ⁿ⁾) dt over a fixed interval. L is smooth and x is of class C^{2n}."
   statement_latex: '\sum_{k=0}^{n}(-1)^{k}\frac{\mathrm{d}^{k}}{\mathrm{d}t^{k}}\left(\frac{\partial L}{\partial x^{(k)}}\right) = 0'
   notes: "The same equation holds for every dependent function. d/dt is the total derivative: it acts on t and on every derivative of every function. ∂L/∂x⁽ᵏ⁾ is a partial derivative."
-  reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Chapter 1 (elements of the theory)"}
+  reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Chapter 2, §11 (functionals depending on higher-order derivatives)"}
   keywords: [higher derivative, euler lagrange, variational, boundary terms, ostrogradsky, beam]
 - id: method.mech.first_variation_boundary_form
   title: First variation and its boundary form
@@ -29,11 +29,11 @@
   section: variational
   verification: stated
   applies_to: ["variation"]
-  validity: "Fixed integration bounds, integrating by parts n times. The perturbation η is of class Cⁿ."
+  validity: "Fixed integration bounds, integrating by parts n times. L is smooth, x is of class C^{2n} and the perturbation η is of class Cⁿ."
   statement_latex: '\delta S = \int_a^b \mathrm{EL}\,\eta\,\mathrm{d}t + \left[\sum_{j=0}^{n-1}\Pi_j\,\eta^{(j)}\right]_a^b,\qquad \Pi_j = \sum_{k>j}(-1)^{k-j-1}\frac{\mathrm{d}^{k-j-1}}{\mathrm{d}t^{k-j-1}}\frac{\partial L}{\partial x^{(k)}}'
-  notes: "The boundary terms are not discarded. Each η⁽ʲ⁾ at an end is independent of the others, so fixing x there does not fix x′. A term is removed only by a fixed condition on that very derivative at that end."
-  reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Chapter 1 (elements of the theory)"}
-  keywords: [first variation, boundary term, integration by parts, natural boundary condition, fixed, free end]
+  notes: "Here EL = Σₖ(−1)ᵏ dᵏ/dtᵏ(∂L/∂x⁽ᵏ⁾), summed over k = 0…n. For n = 1 it is the negative of d/dt(∂L/∂ẋ) − ∂L/∂x. The boundary terms are not discarded. Each η⁽ʲ⁾ at an end is independent of the others, so fixing x there does not fix x′. A term is removed only by a fixed condition on that very derivative at that end."
+  reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Ch. 2, §11 (higher derivatives); Ch. 3, §13 (general variation)"}
+  keywords: [calculus of variations, variational, first variation, boundary term, integration by parts, natural boundary condition, fixed, free end]
 - id: method.mech.natural_boundary_conditions
   title: Natural boundary conditions
   kind: theorem
@@ -42,8 +42,8 @@
   verification: stated
   applies_to: ["variation"]
   validity: "A derivative η⁽ʲ⁾ of the perturbation is unrestricted at an end. Fixed bounds."
-  statement_latex: '\Pi_j(t_{\mathrm{end}}) + \left.\frac{\partial G}{\partial x^{(j)}}\right|_{\mathrm{end}} = 0\qquad\text{for each derivative left free at that end}'
-  notes: "With an end term G in the action, its derivative joins the boundary coefficient, with a minus sign at the lower end."
+  statement_latex: '\Pi_j(b) + \left.\frac{\partial G}{\partial x^{(j)}}\right|_{b} = 0,\qquad \Pi_j(a) - \left.\frac{\partial G}{\partial x^{(j)}}\right|_{a} = 0\qquad\text{for each derivative left free at that end}'
+  notes: "Π_j is the coefficient of η⁽ʲ⁾ in the boundary form of the first variation on [a, b] (see method.mech.first_variation_boundary_form). G is a function of the end values added to the action, and G = 0 when there is none."
   reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Chapter 1 (elements of the theory)"}
   keywords: [natural boundary condition, free end, transversality, cantilever, endpoint term]
 - id: method.mech.second_variation
@@ -55,7 +55,7 @@
   applies_to: ["variation:second"]
   validity: "A stationary path. Admissible perturbations satisfy the fixed conditions. L is smooth."
   statement_latex: '\delta^{2}S = \int_a^b \sum_{p,q}\frac{\partial^{2}L}{\partial x_p\,\partial x_q}\,\eta_p\,\eta_q\,\mathrm{d}t,\qquad \frac{\partial^{2}L}{\partial x^{(n)}\partial x^{(n)}} \succeq 0\ \text{is necessary for a minimum}'
-  notes: "A negative second variation for one admissible perturbation shows the path is not a minimum. Positivity along a few perturbations shows nothing: sufficiency needs the strengthened Legendre condition and no conjugate points."
+  notes: "Here δ²S = d²S[x + εη]/dε² at ε = 0; Gelfand and Fomin include a factor 1/2. The indices p, q run over the derivative orders 0…n (and over the functions, if there are several). A negative second variation for one admissible perturbation shows the path is not a minimum. Positivity along a few perturbations shows nothing: with fixed ends, the strengthened Legendre condition and the absence of conjugate points suffice for a weak minimum."
   reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Chapter 5 (the second variation; the Legendre condition)"}
   keywords: [second variation, legendre condition, jacobi, conjugate points, stability, minimum]
 - id: method.mech.cyclic_coordinate
@@ -81,7 +81,7 @@
   statement_latex: 'h = \sum_i\dot{q}_i\frac{\partial L}{\partial\dot{q}_i} - L,\qquad \frac{\partial L}{\partial t} = 0\ \Longrightarrow\ \frac{\mathrm{d}h}{\mathrm{d}t} = 0'
   reference: {source: "Landau and Lifshitz, Mechanics, 3rd ed. (Butterworth-Heinemann, 1976)", locator: "§6 (energy)"}
   keywords: [energy, jacobi integral, hamiltonian, time translation, conserved]
-  notes: "h equals the total energy T + V when the kinetic energy is quadratic in the velocities and V does not depend on them."
+  notes: "h equals the total energy T + V when T is a homogeneous quadratic function of the velocities (no linear or velocity-independent terms) and V does not depend on them. With moving constraints, such as a bead on a hoop rotating at a constant rate, h can be conserved and differ from T + V."
 - id: method.mech.noether
   title: Noether's theorem
   kind: theorem
@@ -90,9 +90,9 @@
   section: variational
   verification: stated
   applies_to: ["lagrangian:rotation", "lagrangian:cyclic", "lagrangian:time-independent", "lagrangian:no-symmetry-found"]
-  validity: "Continuous transformation q_i → q_i + εξ_i(q, t) with δL = dF/dt."
-  statement_latex: '\delta L = \frac{\mathrm{d}F}{\mathrm{d}t}\ \Longrightarrow\ Q = \sum_i p_i\,\xi_i - F\ \text{is conserved}'
-  notes: "Each continuous symmetry that changes L only by a total time derivative gives one conserved quantity Q. The simplest cases, all with F = 0, are a cyclic coordinate (momentum), time translation (energy) and rotation (angular momentum). Symmetries with F ≠ 0, such as Galilean boosts, and hidden symmetries, such as the Runge–Lenz vector, must be looked for separately."
+  validity: "Continuous transformation q_i → q_i + εξ_i(q, q̇, t) with δL = ε dF/dt to first order in ε. Q is conserved on solutions of the equations of motion, and p_i = ∂L/∂q̇_i."
+  statement_latex: '\delta L = \varepsilon\,\frac{\mathrm{d}F}{\mathrm{d}t}\ \Longrightarrow\ Q = \sum_i p_i\,\xi_i - F\ \text{is conserved}'
+  notes: "Each continuous symmetry that changes L only by a total time derivative gives one conserved quantity Q. A cyclic coordinate (momentum) and rotation (angular momentum) have F = 0. Time translation is ξ_i = q̇_i with F = L when L has no explicit time dependence, and gives the energy function. Other symmetries with F ≠ 0, such as Galilean boosts, and hidden symmetries, such as the Runge–Lenz vector, must be looked for separately."
   keywords: [noether, symmetry, conservation law, angular momentum, momentum]
 - id: method.mech.legendre_hamiltonian
   title: Legendre transform to the Hamiltonian

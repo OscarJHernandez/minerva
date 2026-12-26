@@ -71,7 +71,7 @@
   verification: numeric
   statement_latex: '\int_{-\infty}^{\infty}\frac{dx}{1+x^2} = \pi'
   check: {kind: integral, integrand: "1/(1 + x**2)", variable: x, lower: "-oo", upper: "oo", result: "pi"}
-  reference: {source: "DLMF", locator: "§4.26", url: "https://dlmf.nist.gov/4.26"}
+  reference: {source: "DLMF", locator: "§4.23, Eq. 4.23.3 (arctangent as an integral)", url: "https://dlmf.nist.gov/4.23"}
   keywords: [lorentzian, cauchy, integral, arctangent]
 - id: int.gamma_function
   title: Euler integral for the Gamma function
@@ -126,7 +126,7 @@
   section: definite
   verification: stated
   statement_latex: '\int_a^b g(x)\,\mathrm{e}^{s\varphi(x)}\,dx\sim g(c)\,\mathrm{e}^{s\varphi(c)}\sqrt{\frac{2\pi}{s\,|\varphi''''(c)|}},\qquad s\to\infty'
-  validity: "φ has its only maximum on [a, b] at an interior point c, with φ''(c) < 0 and g(c) ≠ 0. φ and g are smooth near c and do not depend on s. The integral converges for large s. If the maximum x* moves with the parameter, first set x = x* u: the maximum then stays at u = 1 and the formula applies."
+  validity: "φ has its maximum on [a, b] at an interior point c, with φ''(c) < 0 and g(c) ≠ 0, and outside every neighbourhood of c it stays below φ(c) by a positive margin (on an infinite interval it must not return towards φ(c) at infinity). φ and g are smooth near c and do not depend on s. The integral converges absolutely for large s. If the maximum x* moves with the parameter, first set x = x* u: the maximum then stays at u = 1 and the formula applies."
   reference: {source: "C. M. Bender and S. A. Orszag, Advanced Mathematical Methods for Scientists and Engineers (McGraw-Hill, 1978)", locator: "§6.4 (Laplace's method)"}
   keywords: [laplace's method, laplace method, asymptotic integral, saddle point, moving maximum, movable maximum, large parameter, leading behaviour of an integral, steepest descent]
   notes: "To find x*, set the derivative of the exponent to zero. The large parameter s is the common factor that the exponent has after x = x* u. For the integral of t^s e^{−t} over t > 0 the maximum is at t = s. With t = su it becomes s^{s+1} times the integral of e^{s(ln u − u)}, whose maximum is at u = 1, and the formula gives Stirling's s^s e^{−s} √(2πs)."

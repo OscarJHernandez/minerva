@@ -6486,7 +6486,7 @@ Handbook entries state identities, integrals, series, special functions and phys
 - **Status:** `stated`
 - **Statement:** $\left(\partial_\mu\partial^\mu + m^2\right)\phi(x) = 0$
 - **Check:** verification level: stated
-- Validity: Free scalar field. Natural units (ħ = c = 1).
+- Validity: Free scalar field. Signature (+,−,−,−), natural units (ħ = c = 1). With signature (−,+,+,+) the equation reads (−∂_μ∂^μ + m²)φ = 0.
 - Source: Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007) P&S §2.3; Srednicki ch. 3
 
 ## Statistics
