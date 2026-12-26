@@ -16,8 +16,8 @@ export interface Pending {
   cards: number;
   /** When the turn began (ms since the epoch): for the seconds counter. */
   startedAt: number;
-  /** The server says it is now checking the formulas the model wrote. */
-  phase?: "checking";
+  /** What the server says it is doing: checking the formulas, answering a second time, comparing both replies. */
+  phase?: "checking" | "second_reply" | "comparing";
 }
 
 /** After this long with nothing visible, say why: a model host may be loading its model. */
@@ -39,6 +39,8 @@ export function statusText(pending: Pending, seconds: number): string {
   const running = pending.tools.length > pending.cards ? pending.tools[pending.cards] : null;
   if (running) return `${TOOL_LABEL[running.name] ?? "Working"}…`;
   if (pending.phase === "checking") return "Checking the formulas in the reply…";
+  if (pending.phase === "second_reply") return "Working it out a second time to compare…";
+  if (pending.phase === "comparing") return "Comparing the two replies…";
   const hasText = pending.items.some((i) => i.kind === "text");
   if (!hasText && seconds >= SLOW_START_SECONDS) {
     return "Still waiting for the model. If it was idle, the host may be loading it: this can take a minute.";

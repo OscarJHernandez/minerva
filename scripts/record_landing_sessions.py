@@ -252,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base-url", required=True, help="Ollama host (never written to any file)")
     parser.add_argument(
-        "--model", default="qwen3.5:35b", help="the deployed chat model (llm.model)"
+        "--model", default="qwen4:35b-a3b", help="the deployed chat model (llm.model)"
     )
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--seed", type=int, default=7)

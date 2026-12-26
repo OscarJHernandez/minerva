@@ -18,7 +18,7 @@ SVG = "{http://www.w3.org/2000/svg}"
 
 def suite() -> dict[str, Any]:
     data = progress.read_json(progress.ROOT / progress.DATA)
-    return {**data, "runs": []}
+    return {**data, "runs": [], "earlier": []}
 
 
 def run(number: int, share: float, **changes: Any) -> dict[str, Any]:
@@ -119,6 +119,26 @@ def test_turns_must_add_up() -> None:
 def test_only_a_strictly_higher_score_is_an_improvement() -> None:
     runs = [run(1, 0.5), run(2, 0.25), run(3, 0.5), run(4, 0.75)]
     assert progress.improvements(runs) == [0, 3]
+
+
+def test_sets_are_drawn_apart_and_never_joined() -> None:
+    old = {**suite()["suite"], "name": "made up set"}
+    data = {**suite(), "runs": [run(3, 0.25), run(4, 0.5)]}
+    data["earlier"] = [{"suite": old, "runs": [run(1, 0.75), run(2, 0.5)]}]
+    progress.validate(copy.deepcopy(data))
+    text = progress.chart(data, "light")
+    ET.fromstring(text)  # noqa: S314
+    best = next(line for line in text.splitlines() if line.startswith("<path"))
+    assert best.count("M") == 2  # one best-so-far line per set
+    assert "made up set: 2 runs, first 75%, latest 50%." in text
+    page = progress.page(data)
+    assert "## Runs on made up set (retired)" in page
+    data["earlier"][0]["suite"]["name"] = data["suite"]["name"]
+    with pytest.raises(progress.DataError, match="same name"):
+        progress.validate(data)
+    data["earlier"] = [{"suite": old | {"name": "empty"}, "runs": []}]
+    with pytest.raises(progress.DataError, match="at least one run"):
+        progress.validate(data)
 
 
 def test_interval_and_noise() -> None:

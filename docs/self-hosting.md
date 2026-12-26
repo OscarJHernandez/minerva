@@ -52,8 +52,8 @@ call the tools more reliably. [model-evaluation.md](model-evaluation.md) compare
 and shows where each one fails; expect to try more than one.
 
 ```bash
-ollama pull qwen3.5:35b      # or any other tool-capable model you prefer
-ollama run qwen3.5:35b "hello"   # check it loads, then exit with /bye
+ollama pull qwen4:35b-a3b      # or any other tool-capable model you prefer
+ollama run qwen4:35b-a3b "hello"   # check it loads, then exit with /bye
 ```
 
 Optional but recommended: create a tuned copy called `minerva`. It shares the weights of the base model
@@ -61,7 +61,7 @@ and only fixes the generation settings (low temperature, a 16k context window la
 descriptions).
 
 ```bash
-scripts/create-ollama-model.sh qwen3.5:35b
+scripts/create-ollama-model.sh qwen4:35b-a3b
 ```
 
 ### b. Find the address Minerva should use

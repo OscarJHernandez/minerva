@@ -37,5 +37,5 @@ def engine() -> Engine:
     # A wall-clock cap, not a mathematical tolerance: the heaviest derivations here take a few seconds
     # alone and several times that on a loaded CI runner (five shards plus other jobs), where a 20 s cap
     # turned them into `resource_limit` / `not_verified`. Tests that exercise the timeout itself build
-    # their own short-limit engine. The shared budget is 60 s, raised by MINERVA_TEST_TIMEOUT_SECONDS in CI.
+    # their own short-limit engine. `budget_limits` also reads the longer budget CI sets.
     return Engine(budget_limits(max_concurrency=2))

@@ -74,6 +74,22 @@ def test_no_replacement_no_note(ctx: ToolContext, reply: str) -> None:
     assert "Your own formula may still be right" not in text
 
 
+@pytest.mark.parametrize(
+    ("reply", "noted"),
+    [
+        (r"Your formula is wrong. Look at the case $q = 2$: nothing is left there.", False),
+        (r"Your formula is wrong. The right value is $q = 2$.", True),
+        (r"Your formula is wrong. For all $n$, $q = n/2$ holds.", True),
+    ],
+)
+def test_a_value_chosen_for_a_special_case_is_no_replacement(
+    ctx: ToolContext, reply: str, noted: bool
+) -> None:
+    llm = ReplayLLM([say(reply)])
+    text = final(play(llm, ctx, text="I found $q = n/(n-1)$. Is it right?", limits=LIMITS))["text"]
+    assert ("Your own formula may still be right" in text) is noted
+
+
 def test_a_symbolic_product_says_to_put_the_numbers_in(ctx: ToolContext) -> None:
     product = r"\prod_{r=1}^{n} \left(1 - \frac{r}{N^2}\right)"
     given = {"N": ["positive", "integer"], "n": ["positive", "integer"]}

@@ -4,7 +4,7 @@
 # Without --ssh the local `ollama` command is used. Without --yes it shows what it will do and asks first.
 # It only adds a model tag (weights are shared with the base); `ollama rm <name>` removes it again.
 set -euo pipefail
-BASE="${1:?base model required, e.g. qwen3.5:35b}"; shift
+BASE="${1:?base model required, e.g. qwen4:35b-a3b}"; shift
 NAME=minerva SSH_TARGET="" YES=0
 while [ $# -gt 0 ]; do
   case "$1" in
