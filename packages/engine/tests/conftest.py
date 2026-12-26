@@ -2,7 +2,8 @@ import os
 
 import pytest
 from hypothesis import HealthCheck, settings
-from minerva_engine import Engine, Limits
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
 
 # Two Hypothesis profiles, chosen with MINERVA_HYPOTHESIS_PROFILE:
 #   pr        small and derandomized: the same examples on every run, so a pull request is deterministic.
@@ -36,5 +37,5 @@ def engine() -> Engine:
     # A wall-clock cap, not a mathematical tolerance: the heaviest derivations here take a few seconds
     # alone and several times that on a loaded CI runner (five shards plus other jobs), where a 20 s cap
     # turned them into `resource_limit` / `not_verified`. Tests that exercise the timeout itself build
-    # their own short-limit engine.
-    return Engine(Limits(timeout_seconds=60, max_concurrency=2))
+    # their own short-limit engine. `budget_limits` also reads the longer budget CI sets.
+    return Engine(budget_limits(max_concurrency=2))
