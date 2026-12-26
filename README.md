@@ -129,10 +129,10 @@ The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restrict
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/progress-dark.svg">
-  <img src="docs/media/progress-light.svg" width="560" alt="Share of turns judged right on a hidden problem set, by version of Minerva. The linked table has every value.">
+  <img src="docs/media/progress-light.svg" width="560" alt="Share of turns judged right on two hidden problem sets, by version of Minerva. The linked table has every value.">
 </picture>
 
-The share of turns judged right, version by version, on a hidden set of maths, physics, statistics, probability and machine-learning problems that is never used for tuning. Each point is a single run of 60 turns, and the differences so far are within what chance alone can produce. See the [table, the noise level and how a run is added](docs/progress.md).
+The share of turns judged right, version by version, on hidden sets of maths, physics, statistics, probability and machine-learning problems that are not used for tuning. Each point is a single run of 60 turns. Compare points only within one set, because the sets differ in difficulty. The differences on set 1 are within what chance alone can produce. On set 2 the gain is far larger than that; it comes from settings that are off by default because replies take about three times as long. See the [table, the noise level and how a run is added](docs/progress.md).
 
 ## Run locally
 

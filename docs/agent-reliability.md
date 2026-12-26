@@ -446,5 +446,17 @@ against 80) is not distinguishable from chance. The settings of the last two row
 `MINERVA_AGENT_RETRY_THINKING_SECONDS=150`, `MINERVA_AGENT_MAX_SECONDS_THINKING=600`
 (for each attempt). All rows: `num_predict` 12288, `num_ctx` 49152, temperature 0.2, thinking and the second look on.
 
-Limits of this measurement: these problems were also used while the changes were developed, so the gain on new problems may be
-smaller; the longest reply took 1050 s; and answering twice was not measured without the other three switches.
+Those problems were also used while the changes were developed. So the first and the last version then answered 30 other two-turn
+problems (12 replies per subject) that had not been used before, once each, graded in the same way:
+
+| Version | Right | Partly right | Wrong | Median time per reply | Longest |
+| --- | --- | --- | --- | --- | --- |
+| Defaults | 25 | 17 | 18 | 165 s | 380 s |
+| All four switches on, longer limits | 47 | 10 | 3 | 534 s | 1208 s |
+
+The second version was better in 28 of the 60 replies, worse in 1 and equal in 31 (sign test, p < 0.001). Counted by problem it
+was better in 19 of 30 and worse in none. Scores by subject are in [the progress table](progress.md).
+
+Limits of this measurement: each version ran once on the unseen problems; the gain belongs to the whole package (longer
+limits, the three other switches and answering twice), because answering twice was not measured without the others; the
+problems, the model and the hardware are one choice of each, and the times depend on the hardware and its load.
