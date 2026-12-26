@@ -78,7 +78,10 @@ def canonical(raw: str) -> str:
     if raw.startswith("\\"):
         command = re.match(r"\\([A-Za-z]+)", raw)
         if command is None:
-            raise ParseError("unreadable name")
+            raise ParseError(
+                f"the name {raw} is not read: write a letter or a Greek command with one backslash, with an "
+                "optional subscript, such as x, x_1 or \\theta"
+            )
         rest = raw[command.end() :]
         base = _GREEK_NAME.get(command.group(1), command.group(1))
     else:

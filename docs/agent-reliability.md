@@ -411,6 +411,30 @@ delivers an unusable call, make ONE extra request for just that call's arguments
 Not done: re-asking for a call whose arguments are a valid object but fail the schema (the shape-repair layer
 owns those), and any other server.
 
+## A turn does not stop on a count while it has time
+
+The limits on steps, tool calls and repeated calls exist to bound the time a turn takes. Read replies of a longer test showed
+turns ended by one of them after 37 to 221 of their 600 seconds, with a short closing note instead of an answer. In thinking
+turns on the operator's own Ollama host (`MINERVA_AGENT_USE_TIME_LEFT`, on by default), while at least a third of the time
+is left:
+
+- up to twice as many steps and tool calls are allowed, the calls only while they lead somewhere (not after six in a row
+  without a result);
+- a count that would still end the turn asks the model for its answer instead, once, without tools, in an ordinary call: it
+  may think, finish the working itself and gets the second look. The reply says what a tool verified and what is its own
+  working, and the claim check runs on it as on every reply;
+- if the model writes nothing, the turn ends as before.
+
+The time limit is unchanged. Three more causes from the same reading were removed for every turn:
+
+- The same refusal of one tool several times in one step counts as one failure, and so do invalid arguments
+  whatever position they name. The calls were sent together, before the model could read the first refusal, and used to
+  exhaust the tool's retries at once.
+- Inputs that were refused although their meaning is clear are read: a name with a doubled backslash (`\\theta`) and an
+  inverse written `A^{-1}` in a matrix expression. `simplify` gives the decimal value of every number it returns.
+- When the previous question and answer do not fit beside large tool descriptions, their words are kept and only the calls
+  between them are left out. A follow-up was answered as if it were a new question.
+
 ## Answer twice and keep the better reply
 
 Off by default. Switch it on with `MINERVA_AGENT_ANSWER_TWICE=true` (chart: `api.llm.agentEnv`). It applies only to turns with
@@ -427,6 +451,10 @@ How (`agent/two_replies.py`):
 3. One call without tools works the problem out, compares the two finished replies and names the better one.
 4. If the second is picked it replaces the first when the turn ends. Without a usable pick the first stays, unless a limit
    cut it and the second is complete. Stop keeps what has arrived of the first.
+
+A second attempt that breaks or writes nothing is run once more, with yet another seed, if at least half of its time is
+left. The reply that was not shown and the text of the comparison are stored with the message (`debug.other_reply`,
+`debug.comparison`), so a wrong pick can be read in debug mode afterwards. They never reach the server log.
 
 The pick is a judgement of the model and never evidence: nothing is marked verified because of it.
 

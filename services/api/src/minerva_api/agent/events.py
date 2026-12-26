@@ -320,6 +320,9 @@ class TurnDebug(BaseModel):
     # `server_summary` (fixed text from the trace), `verified_route_summary` (from an emitted
     # scope-complete routed card), or `none`; empty for a turn that completed.
     closing: str = ""
+    # The count that would have ended the turn (`step_limit`, `tool_call_limit`, `repeated_calls`) when the
+    # model was asked for its answer instead because the turn had time left (`AgentLimits.use_time_left`).
+    replaced_stop: str = ""
     # Tools not run again this turn because they kept answering without a new result (`policy: dead_end`).
     dead_end_tools: list[str] = Field(default_factory=list)
     # Model calls whose reply budget went on reasoning with nothing written (re-asked once with thinking off).
@@ -334,10 +337,16 @@ class TurnDebug(BaseModel):
     second_look_findings: int = 0
     # The turn was answered twice (`two_replies.py`): empty when it was not, else `kept_first`, `took_second`,
     # `no_pick` (the comparison named none; the first stands) or `failed` (no usable second reply). The calls and
-    # trace here are those of the reply shown plus the comparison; of the other attempt only its cost is kept.
+    # trace here are those of the reply shown plus the comparison. Of the other attempt its cost is kept, its text,
+    # stop reason and tool outcomes (`other_reply`), and what the comparison wrote (`comparison`): conversation
+    # content for triage, shown in debug mode and the copied report only, never logged.
     second_reply: str = ""
     other_reply_ms: int = 0
     other_reply_calls: int = 0
+    other_reply: dict[str, Any] = Field(default_factory=dict)
+    comparison: str = ""
+    # Second attempts that broke or wrote nothing and were run once more in the time that was left.
+    second_reply_retries: int = 0
     max_tool_calls: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)  # tracing.py event records, in order
     events_dropped: int = 0

@@ -236,6 +236,30 @@ def test_a_turn_with_a_large_tool_result_is_shortened_not_dropped() -> None:
     assert len(kept) == 1 and dropped == 4 and shortened == 0
 
 
+def test_the_last_exchange_is_kept_in_words_when_its_calls_do_not_fit() -> None:
+    """Hidden set 2, 2026-12-26: large tool descriptions pushed the previous exchange out of a follow-up."""
+    calls = [{"id": "c1", "name": "simplify", "arguments": {"latex": "x" * 6000}}]
+    history = [
+        *convo(2),
+        {"role": "user", "content": "find the mode"},
+        {"role": "assistant", "content": "", "tool_calls": calls},
+        {"role": "tool", "tool_call_id": "c1", "content": "ok"},
+        {"role": "assistant", "content": "START " + "z" * 9000 + " the mode is 3"},
+        {"role": "user", "content": "now the variance"},
+    ]
+    limits: dict[str, Any] = {"fixed_chars": 0, "limit_tokens": 700}
+    kept, dropped, shortened = fit_history_shortening(history, **limits, words_limit_tokens=1000)
+    assert [m["role"] for m in kept] == ["user", "assistant", "user"]
+    assert kept[0]["content"] == "find the mode" and "tool_calls" not in kept[1]
+    assert kept[1]["content"].startswith("START") and kept[1]["content"].endswith("the mode is 3")
+    assert len(kept[1]["content"]) < 2100
+    # Only the turns before it are reported as left out: this exchange is shortened, the model still has its words.
+    assert dropped == len(convo(2)) and shortened == 4
+    # Not beyond the caller's limit, and not without one.
+    assert len(fit_history_shortening(history, **limits, words_limit_tokens=300)[0]) == 1
+    assert len(fit_history_shortening(history, **limits)[0]) == 1
+
+
 def test_the_last_message_is_always_kept() -> None:
     kept, dropped = fit_history(
         [{"role": "user", "content": "z" * 50000}], fixed_chars=100000, limit_tokens=100

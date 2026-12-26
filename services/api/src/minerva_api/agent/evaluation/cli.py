@@ -227,6 +227,7 @@ def _meta(
         "repeats": args.repeat,
         "routing": args.routing,
         "second_look": bool(args.second_look and args.think),
+        "use_time_left": bool(args.use_time_left and args.think),
         "compute_timeout": args.compute_timeout,
         "seed": args.seed,
         "temperature": args.temperature,
@@ -419,6 +420,12 @@ def _parser() -> argparse.ArgumentParser:
         action=argparse.BooleanOptionalAction,
         default=True,
         help="with --think, let the model read its draft once more before it is shown, as the server does",
+    )
+    parser.add_argument(
+        "--use-time-left",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="with --think, let a turn go past its step and tool-call counts while it has time, as the server does",
     )
     parser.add_argument(
         "--routing",
@@ -617,6 +624,7 @@ def main(argv: list[str] | None = None) -> int:
         max_steps=6,
         max_seconds=args.case_timeout or args.timeout * 2,
         second_look=bool(args.second_look and args.think),
+        use_time_left=bool(args.use_time_left and args.think),
     )
     ctx = _context(args.compute_timeout)
     try:

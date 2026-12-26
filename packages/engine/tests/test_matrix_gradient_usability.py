@@ -61,6 +61,15 @@ def test_the_sessions_own_calls_run_and_are_verified(run) -> None:
     assert same.result_text == quadratic.result_text and same.reading is None
 
 
+def test_an_inverse_written_as_a_braced_power_is_read(run) -> None:
+    """`A^{-1}` parses as Python (a power with a set) and was refused as "unsupported syntax: Set"."""
+    spd = M("A", 3, positive_definite=True)
+    braced = run("x^T*A^{-1}*x", [spd, x], "x")
+    plain = run("transpose(x)*inv(A)*x", [spd, x], "x")
+    assert braced.status is Status.OK and braced.result_text == plain.result_text
+    assert run("tr(A*{1,2})", [A], "A").status is not Status.OK  # a set is still no matrix
+
+
 def test_nested_transposes_are_read_inner_first() -> None:
     text, notes = read_transpose("(A^T*B)^T", {"A", "B"})
     assert text == "transpose(transpose(A)*B)" and len(notes) == 2

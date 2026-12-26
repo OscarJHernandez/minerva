@@ -410,7 +410,12 @@ def read_latex(text: str, names: Collection[str], symbols: Collection[str] = ())
 
 
 def _reads_as_text(text: str) -> bool:
-    """Python's grammar accepts every side of the text (an equation: each side alone). Never executed."""
+    """Python's grammar accepts every side of the text (an equation: each side alone). Never executed.
+
+    A brace is never text: `A^{-1}` parses as a power with a set, and was then refused as "unsupported syntax: Set"
+    instead of being read as the inverse."""
+    if "{" in text:
+        return False
     try:
         for side in re.split(r"(?<![=<>!])=(?!=)", text):
             ast.parse(
