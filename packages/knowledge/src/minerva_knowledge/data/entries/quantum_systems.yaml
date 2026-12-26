@@ -127,7 +127,7 @@
   chapter: physics.quantum
   section: two_level
   verification: dimensional
-  statement_latex: '\omega_L = \gamma B = \frac{g\,q}{2m}\,B,\qquad \Delta E = \hbar\omega_L'
+  statement_latex: '\omega_L = \gamma B = \frac{g\,q}{2m}\,B,\qquad \Delta E = \hbar|\omega_L|'
   validity: "Spin with g-factor g, charge q and mass m in a uniform static magnetic field B."
   check:
     kind: equation
@@ -142,7 +142,7 @@
     - {name: m, meaning: mass, unit: "kg"}
   reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§2.1 (time evolution; spin precession)"}
   keywords: [larmor precession, larmor frequency, spin precession, spin in a field, gyromagnetic ratio, zeeman splitting]
-  notes: "The moment is γ times the angular momentum. The spin direction precesses about B at the Larmor frequency ω_L, and the two levels of a spin-1/2 are split by ħω_L. For the electron g is close to 2. The sense of rotation follows the sign of q."
+  notes: "The moment is γ times the angular momentum. The spin direction precesses about B at the Larmor frequency ω_L, and the two levels of a spin-1/2 are split by ħ|ω_L|. The precession angle about B changes at the rate −ω_L, so the sense of rotation follows the sign of γ. For the electron g is close to 2. For nuclei and the neutron, g is defined with q = e and m the proton mass."
 - id: qm.two_level.rabi_formula
   title: "Rabi formula for a driven two-level system"
   kind: equation

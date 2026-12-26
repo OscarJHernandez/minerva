@@ -5,7 +5,7 @@
 # instances of these statements on a user's graph or table with its own independent checks.
 # Written from scratch; no source text is reproduced.
 - id: causal.sutva_consistency
-  title: Consistency and no interference (SUTVA)
+  title: Consistency, no interference and no hidden versions (SUTVA)
   kind: theorem
   chapter: math.causal_inference
   section: potential_outcomes
@@ -15,7 +15,8 @@
     Binary treatment T_i in {0, 1} for unit i.
     - Consistency: the outcome observed under the treatment a unit received is its potential outcome under that treatment.
     - No interference: unit i's potential outcome does not depend on the treatments of the other units.
-    Both are premises about the study. A data table cannot confirm them.
+    - No hidden versions: each treatment level has a single form, or all its forms give the same outcome, so Y_i(t) is well defined.
+    These are premises about the study. A data table cannot confirm them.
   reference:
     source: "G. W. Imbens and D. B. Rubin, Causal Inference for Statistics, Social, and Biomedical Sciences, Cambridge University Press, 2015"
     locator: "Ch. 1, Sec. 1.6 (SUTVA)"
@@ -25,7 +26,8 @@
     Y_i(1) and Y_i(0) are the outcomes unit i would show if treated or untreated. Only one of them is observed for each unit. This is the fundamental problem of causal inference.
     Consistency links the observed outcome Y_i to the potential outcomes.
     No interference says unit j's treatment does not change unit i's outcome. Spillovers, vaccination in a community and market equilibrium effects violate it.
-    Together the two premises let the table of potential outcomes have two columns per unit.
+    Coding two different doses as the same treatment T = 1 is an example of hidden versions.
+    Together these premises let the table of potential outcomes have two columns per unit.
 - id: causal.ignorability
   title: Ignorability (unconfoundedness, exchangeability)
   kind: theorem
@@ -44,7 +46,7 @@
   tags: [causal inference, assumption, identification]
   notes: |-
     Within each stratum of X, the treated and untreated are exchangeable: swapping their treatment labels would not change the distribution of their potential outcomes.
-    With positivity, E[Y(t) | X] = E[Y | T = t, X]. The adjustment formula uses this.
+    With consistency and positivity, E[Y(t) | X] = E[Y | T = t, X]. The adjustment formula uses this.
     Imbens and Rubin call the same condition unconfoundedness. A weaker mean version, E[Y(t) | T, X] = E[Y(t) | X], suffices for averages.
 - id: causal.positivity
   title: Positivity (overlap)
@@ -108,9 +110,9 @@
   section: graphs
   verification: stated
   statement_latex: P\bigl(y\mid\operatorname{do}(x)\bigr)=\sum_{z}P(y\mid x,z)\,P(z)
-  validity: Z is discrete and satisfies the back-door criterion relative to (X, Y) in the causal graph.
-    Equivalently, Y(x) is independent of X given Z (ignorability). Positivity P(x, z) > 0 holds for every
-    z with P(z) > 0. The sum runs over the values of Z that occur.
+  validity: |-
+    Z is discrete and satisfies the back-door criterion relative to (X, Y) in the causal graph. Positivity P(x, z) > 0 holds for every z with P(z) > 0. The sum runs over the values of Z that occur.
+    The criterion implies that Y(x) is independent of X given Z (ignorability). That condition is enough for the formula, but it does not in general imply the criterion.
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
     locator: "Sec. 3.3.1 (The back-door criterion)"
@@ -158,7 +160,7 @@
   keywords: [back-door criterion, backdoor, admissible set, sufficient adjustment set, confounder selection, minimal adjustment set, M-bias]
   tags: [causal inference, graph, identification]
   notes: |-
-    Paths with an arrow into X carry spurious association. Paths that leave X along arrows carry the causal effect and must stay open.
+    Paths with an arrow into X carry spurious association. Directed paths from X to Y carry the causal effect and must stay open. Any other path that leaves X along an arrow contains a collider and must stay blocked.
     Condition (i) keeps Z from blocking causal paths or opening paths through descendants of X.
     Adjusting for every pre-treatment variable is not always valid. Conditioning on a collider Z in X <- U1 -> Z <- U2 -> Y opens a path that was blocked.
 - id: causal.frontdoor_criterion
@@ -244,7 +246,8 @@
   keywords: [collider bias, selection bias, Berkson's paradox, conditioning on a common effect, explaining away, endogenous selection]
   tags: [causal inference, graph, bias]
   notes: |-
-    Two causes of the same outcome are independent in the population but become dependent among units with the same value of the outcome. A low value of one cause makes a high value of the other more likely.
+    Two causes of the same outcome are independent in the population but become dependent among units with the same value of the outcome.
+    For example, if either cause alone is enough to produce the outcome, then among units with the outcome the absence of one cause makes the other more likely (explaining away). In general the induced dependence can have either sign.
     Restricting a study to patients, survivors or responders conditions on such a collider.
     Adjusting for a post-treatment variable can therefore create bias that adjusting for a pre-treatment confounder does not.
 - id: causal.ipw_identity
@@ -284,7 +287,8 @@
   keywords: [Hajek estimator, normalised IPW, stabilised weights, self-normalised weighting, ratio estimator, weights sum to one]
   tags: [causal inference, estimator, propensity score]
   notes: |-
-    Dividing by the sum of the weights makes each group mean a weighted average of observed outcomes. It stays inside their range and does not move when a constant is added to Y.
+    Dividing by the sum of the weights makes each group mean a weighted average of observed outcomes, so it stays inside their range.
+    Adding a constant to every Y shifts both group means by that constant and leaves their difference unchanged, which is not true of Horvitz-Thompson.
     This usually lowers variance when a few weights are large. The small bias comes from the random denominator.
 - id: causal.aipw_double_robustness
   title: Augmented IPW (doubly robust) estimator
@@ -296,7 +300,8 @@
   validity: |-
     Consistency, ignorability given X and positivity. m_t(x) is the user's model for E[Y | T = t, X = x] and e(x) the user's propensity model.
     The estimator is consistent for the ATE if either m_t or e is correctly specified (double robustness).
-    When the propensities are the true assignment probabilities, it is unbiased in the finite-population sense whatever m is. If m_t is exact, the estimate equals the ATE for every assignment.
+    When the propensities are the true assignment probabilities, it is unbiased in the finite-population sense for any m_t chosen in advance, or fitted on units assigned independently of those it is applied to (cross-fitting).
+    If m_t(X_i) = Y_i(t) for every unit, the estimate equals the sample ATE for every assignment. A correct conditional mean alone does not give this.
   reference:
     source: "J. M. Robins, A. Rotnitzky and L. P. Zhao, Estimation of regression coefficients when some regressors are not always observed, Journal of the American Statistical Association 89 (1994) 846-866"
     locator: "the augmented inverse-probability-weighted estimating equations"
@@ -396,11 +401,12 @@
   chapter: math.causal_inference
   section: designs
   verification: stated
-  statement_latex: '\tau_{\mathrm{DiD}}=\bigl(\bar Y_{T,\mathrm{post}}-\bar Y_{T,\mathrm{pre}}\bigr)-\bigl(\bar Y_{C,\mathrm{post}}-\bar Y_{C,\mathrm{pre}}\bigr)=E[Y(1)-Y(0)\mid T=1,\mathrm{post}]\ \text{given parallel trends}'
+  statement_latex: '\tau_{\mathrm{DiD}}=\bigl(E[Y_{\mathrm{post}}\mid T]-E[Y_{\mathrm{pre}}\mid T]\bigr)-\bigl(E[Y_{\mathrm{post}}\mid C]-E[Y_{\mathrm{pre}}\mid C]\bigr)=E[Y(1)_{\mathrm{post}}-Y(0)_{\mathrm{post}}\mid T]\ \text{given parallel trends and no anticipation}'
   validity: |-
     Two groups (treated T and control C) are observed before and after treatment. Only T is treated, in the post period.
-    Parallel trends: E[Y(0)_post - Y(0)_pre | T] = E[Y(0)_post - Y(0)_pre | C]. The control group's change is then the treated group's counterfactual change, and the estimate is the effect on the treated in the post period.
-    The arithmetic equals the interaction coefficient of a regression on group, period and their product.
+    Parallel trends: E[Y(0)_post - Y(0)_pre | T] = E[Y(0)_post - Y(0)_pre | C]. The control group's change is then the treated group's counterfactual change, and the contrast is the effect on the treated in the post period.
+    No anticipation: before treatment, the outcomes observed in both groups are untreated outcomes, Y_pre = Y(0)_pre.
+    The estimator replaces each expectation by the sample mean of that group and period. It equals the interaction coefficient of a regression on group, period and their product.
   reference:
     source: "J. D. Angrist and J.-S. Pischke, Mostly Harmless Econometrics, Princeton University Press, 2009"
     locator: "Ch. 5, Sec. 5.2 (differences-in-differences)"
@@ -418,11 +424,12 @@
   statement_latex: '\tau_{\mathrm{SRD}}=\lim_{x\downarrow c}E[Y\mid X=x]-\lim_{x\uparrow c}E[Y\mid X=x]=E[Y(1)-Y(0)\mid X=c],\qquad \tau_{\mathrm{FRD}}=\frac{\lim_{x\downarrow c}E[Y\mid X=x]-\lim_{x\uparrow c}E[Y\mid X=x]}{\lim_{x\downarrow c}E[D\mid X=x]-\lim_{x\uparrow c}E[D\mid X=x]}'
   validity: |-
     Treatment is assigned (sharp design) or its probability jumps (fuzzy design) when a running variable X crosses a known cutoff c.
+    D is the treatment received. In the sharp design D = 1 exactly when X >= c; in the fuzzy design P(D = 1 | X = x) jumps at c.
     Premise: E[Y(0) | X = x] and E[Y(1) | X = x] are continuous at x = c, and units cannot precisely manipulate X around c.
     The estimand is local to the cutoff. The fuzzy ratio also needs the instrument premises for compliers at the cutoff.
   reference:
     source: "G. W. Imbens and T. Lemieux, Regression discontinuity designs: a guide to practice, Journal of Econometrics 142 (2008) 615-635"
-    locator: "Secs. 3-4 (sharp and fuzzy designs)"
+    locator: "Sec. 2 (sharp and fuzzy designs)"
     url: "https://doi.org/10.1016/j.jeconom.2007.05.001"
   keywords: [regression discontinuity, RDD, sharp RD, fuzzy RD, cutoff, running variable, forcing variable, local effect at the threshold]
   tags: [causal inference, quasi-experiment, estimator]
@@ -509,5 +516,6 @@
   keywords: [E-value, sensitivity analysis, unmeasured confounding, how strong must a confounder be, risk ratio, robustness to confounding, observational study]
   tags: [causal inference, sensitivity analysis, confounding]
   notes: |-
-    A large E-value means only a very strong unmeasured confounder (risk ratio at least E with both treatment and outcome) could account for the whole observed effect. A small one means weak confounding could.
+    A large E-value means that an unmeasured confounder whose risk ratios with treatment and with outcome are both below E could not account for the whole observed effect. A small one means weak confounding could.
+    One of the two risk ratios may be below E (though still above RR) if the other is large enough above E.
     It does not say whether such a confounder exists. It is not a bound on the bias in the sense of a confidence interval.

@@ -32,7 +32,7 @@
     - {name: T, meaning: temperature, unit: "K"}
   reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 10 (Phase transformations)"}
   keywords: [clausius clapeyron, clapeyron equation, vapour pressure curve, latent heat, phase boundary slope, boiling point pressure, coexistence curve]
-  notes: "The second form assumes the vapour is an ideal gas (Δv = RT/P), the liquid or solid volume is negligible and L is constant over the range. Its integrated form ln(P₂/P₁) = (L/R)(1/T₁ − 1/T₂) is good over narrow temperature ranges only."
+  notes: "The second form assumes the vapour is an ideal gas (Δv = RT/P) and the liquid or solid volume is negligible. If L is also constant over the range, it integrates to ln(P₂/P₁) = (L/R)(1/T₁ − 1/T₂), which is good over narrow temperature ranges only."
 - id: thermo.carnot_efficiency
   title: "Carnot efficiency"
   kind: equation

@@ -9,13 +9,13 @@
   statement_latex: '\mathrm{DCG}@k=\sum_{i=1}^{k}\frac{G(g_i)}{\log_2(i+1)},\qquad G(g)=2^{g}-1\ \text{or}\ G(g)=g'
   reference:
     source: "K. Järvelin and J. Kekäläinen, Cumulated gain-based evaluation of IR techniques, ACM TOIS 20 (2002)"
-    locator: "Section 3"
+    locator: "Section 2.2 (Discounted Cumulated Gain)"
     url: "https://doi.org/10.1145/582415.582418"
   tags: [ranking, evaluation, metric]
   keywords: [DCG, discounted cumulative gain, rank discount, logarithmic discount, graded relevance, gain function, exponential gain]
   notes: |-
     Position i is discounted by log2(i + 1), so the first position has weight 1 and the second about 0.63.
-    The original version of Järvelin and Kekäläinen leaves the first positions undiscounted. The version above is the one most libraries use.
+    The original version of Järvelin and Kekäläinen uses the grade itself as the gain and leaves the first positions undiscounted. The version above is the one most libraries use.
 - id: rank.ndcg
   title: Normalised DCG (nDCG@k)
   kind: equation
@@ -28,7 +28,7 @@
   statement_latex: '\mathrm{nDCG}@k=\frac{\mathrm{DCG}@k}{\mathrm{IDCG}@k}\in[0,1]'
   reference:
     source: "K. Järvelin and J. Kekäläinen, Cumulated gain-based evaluation of IR techniques, ACM TOIS 20 (2002)"
-    locator: "Section 3.2"
+    locator: "Section 2.3 (normalized (D)CG)"
     url: "https://doi.org/10.1145/582415.582418"
   tags: [ranking, evaluation, metric]
   keywords: [nDCG, normalised discounted cumulative gain, ideal DCG, IDCG, ideal ordering, relevance grades]
@@ -171,8 +171,10 @@
   section: pairwise
   verification: stated
   validity: Comparison counts w_ij (times i beat j), no ties. The directed graph with an edge i to j when
-    w_ij > 0 must be strongly connected. Otherwise some set of items never beat the rest, and the likelihood
-    grows without bound as their strengths grow.
+    w_ij > 0 must be strongly connected. Otherwise the items split into two sets A and B in which no item
+    of A beat any item of B. If items of B did beat items of A, the likelihood keeps increasing as the
+    strengths in A shrink relative to those in B, and no maximum is attained. If the two sets were never
+    compared, their relative scale is not determined.
   statement_latex: '\hat\pi\ \text{exists and is unique (up to scale)}\iff \text{for every split of the items into two non-empty sets } A,B:\ \text{some } i\in A \text{ beat some } j\in B'
   reference:
     source: "L. R. Ford Jr., Solution of a ranking problem from binary comparisons, American Mathematical Monthly 64 (1957)"
@@ -232,8 +234,8 @@
   chapter: math.ranking
   section: online
   verification: stated
-  validity: One comparison with feature difference d and outcome y (0 or 1). The step size eta_t = eta_0
-    / (1 + t/tau) depends on the number t of earlier updates. If the L2 pull lambda (w - w0) is applied
+  validity: One comparison of A and B, with feature difference d = x_A - x_B and outcome y = 1 if A won,
+    0 if B won. The step size eta_t = eta_0 / (1 + t/tau) depends on the number t of earlier updates. If the L2 pull lambda (w - w0) is applied
     at every step, repeated updates pull the weights towards w0 more strongly than one batch MAP. The result
     is a regularised online estimate, not the batch posterior mode.
   statement_latex: 'w_{t+1}=w_t-\eta_t\bigl[(\sigma(w_t^{\top}d)-y)\,d+\lambda(w_t-w_0)\bigr],\qquad \eta_t=\frac{\eta_0}{1+t/\tau}'
@@ -257,12 +259,13 @@
   statement_latex: 'E_A=\frac{1}{1+10^{-(R_A-R_B)/s}},\qquad R_A\leftarrow R_A+K\,(S_A-E_A),\qquad R_B\leftarrow R_B-K\,(S_A-E_A)'
   reference:
     source: "A. E. Elo, The Rating of Chessplayers, Past and Present (Arco 1978)"
-    locator: "Chapter 2"
+    locator: "Sections 2.3 (update formula) and 8.3-8.4 (logistic expected score)"
   tags: [rating, pairwise comparison, online learning]
   keywords: [Elo rating, expected score, K-factor, rating scale, chess rating, zero-sum update]
   notes: |-
     Both ratings move by the same amount in opposite directions, so the sum of ratings is conserved.
     The expected score is a Bradley-Terry probability with theta = (ln 10 / s) R.
+    Elo's main treatment takes the expected score from a normal distribution. The logistic form above is the common variant.
 - id: rank.elo_sgd
   title: Elo as stochastic gradient descent on the log loss
   kind: derivative
@@ -270,7 +273,8 @@
   section: pairwise
   verification: symbolic
   validity: E(d) is the expected score as a function of the rating difference d = R_A - R_B. Its derivative
-    turns the Elo step into a gradient step on the log loss with learning rate K s / ln 10.
+    turns the Elo step into a gradient step on the log loss in the two ratings R_A and R_B, with learning
+    rate K s / ln 10.
   statement_latex: E(d)=\frac{1}{1+10^{-d/s}},\qquad \frac{\mathrm{d}E}{\mathrm{d}d}=\frac{\ln 10}{s}\,E(d)\bigl(1-E(d)\bigr)
   check:
     kind: derivative
@@ -279,12 +283,12 @@
     result: "log(10)/s*(1/(1 + 10**(-d/s)))*(1 - 1/(1 + 10**(-d/s)))"
   reference:
     source: "A. E. Elo, The Rating of Chessplayers, Past and Present (Arco 1978)"
-    locator: "Chapter 2"
+    locator: "Sections 8.3-8.4 (logistic expected score only)"
   tags: [rating, gradient, online learning]
   keywords: [Elo gradient descent, log loss gradient, logistic derivative, learning rate K, Elo as SGD, E times one minus E]
   notes: |-
-    The log loss of outcome S under the Bradley-Terry probability E has derivative (E - S) with respect to theta = (ln 10 / s) d.
-    A gradient step of size eta on theta changes the rating by (s / ln 10) eta (S - E). This is the Elo update when K = eta s / ln 10.
+    The log loss of outcome S under the Bradley-Terry probability E has derivative (E - S) with respect to theta_A = (ln 10 / s) R_A, and the opposite one with respect to theta_B.
+    A gradient step of size eta on both changes R_A by (s / ln 10) eta (S - E) and R_B by the opposite amount. This is the Elo update when K = eta s / ln 10.
 - id: rank.thurstone
   title: Thurstone–Mosteller (Case V) paired comparison
   kind: equation
@@ -361,7 +365,7 @@
   keywords: [RankNet, pairwise ranking loss, lambda gradient, cross-entropy on score difference, learning to rank]
   notes: |-
     lambda_ij is large when the pair is badly ordered (s_j much larger than s_i) and near 0 when it is already correct.
-    A model with parameters w updates along the sum over pairs of lambda_ij (d s_j/dw - d s_i/dw).
+    For a model with parameters w, dC/dw is the sum over pairs of lambda_ij (d s_j/dw - d s_i/dw), and gradient descent steps against it.
 - id: rank.lambdarank
   title: LambdaRank gradients
   kind: equation
@@ -378,6 +382,7 @@
   tags: [learning to rank, listwise, gradient]
   keywords: [LambdaRank, lambda gradient, delta nDCG, metric-aware gradient, LambdaMART, swap change]
   notes: |-
+    lambda_i acts as the gradient of a cost, so descent changes s_i by -eta lambda_i. Here lambda_ij is negative, the opposite sign to lambda_ij in the RankNet entry.
     Pairs whose swap would change nDCG a lot get a large push. Pairs deep in the list that hardly affect the metric get a small one.
     The same lambdas drive boosted trees in LambdaMART.
 - id: rank.listnet
@@ -425,8 +430,9 @@
   section: online
   verification: stated
   validity: Rewards are r_t = x_t^T theta* + noise, with conditionally sub-Gaussian noise (parameter R),
-    ||theta*|| <= S and ||x_t|| <= L. With probability at least 1 - delta, simultaneously for all t, the
-    true parameter lies in the ellipsoid shown.
+    ||theta*|| <= S and ||x_t|| <= L, and each x_t is chosen from past data only. theta-hat_t is the ridge
+    estimate with penalty lambda > 0, and A_t = lambda I + sum_{s<=t} x_s x_s^T. With probability at least
+    1 - delta, simultaneously for all t, the true parameter lies in the ellipsoid shown.
   statement_latex: '\lVert\hat\theta_t-\theta^{\ast}\rVert_{A_t}\le R\sqrt{2\ln\frac{\det(A_t)^{1/2}\det(\lambda I)^{-1/2}}{\delta}}+\sqrt{\lambda}\,S'
   reference:
     source: "Y. Abbasi-Yadkori, D. Pál, C. Szepesvári, Improved algorithms for linear stochastic bandits, NeurIPS 2011"
@@ -442,7 +448,7 @@
   chapter: math.ranking
   section: online
   verification: stated
-  validity: K arms with rewards in [0, 1]. After t total pulls, arm k has n_k pulls and empirical mean mu-hat_k.
+  validity: K arms. The rewards of each arm are i.i.d. draws in [0, 1] with mean mu_k. After t total pulls, arm k has n_k pulls and empirical mean mu-hat_k.
     Every arm is pulled once first. The constant 2 in the index is the one Auer et al. analyse; other constants
     are tuning choices without that guarantee.
   statement_latex: 'I_k=\hat\mu_k+\sqrt{\frac{2\ln t}{n_k}},\qquad \mathbb E[R_T]\le 8\sum_{k:\,\Delta_k>0}\frac{\ln T}{\Delta_k}+\Bigl(1+\frac{\pi^2}{3}\Bigr)\sum_{k}\Delta_k'
@@ -467,7 +473,7 @@
   statement_latex: '\theta_k\mid\text{data}\sim\mathrm{Beta}(\alpha_0+s_k,\ \beta_0+f_k),\qquad \Pr(\text{arm } i\text{ is played})=\Pr\bigl(\theta_i>\max_{j\ne i}\theta_j\bigr)'
   reference:
     source: "D. J. Russo, B. Van Roy, A. Kazerouni, I. Osband, Z. Wen, A tutorial on Thompson sampling, Foundations and Trends in Machine Learning 11 (2018)"
-    locator: "Section 2"
+    locator: "Section 3 (Example 3.1, Algorithm 3.2)"
     url: "https://arxiv.org/abs/1707.02038"
   tags: [bandit, Bayesian, exploration]
   keywords: [Thompson sampling, posterior sampling, Beta Bernoulli, probability of being best, conjugate prior, probability matching]
@@ -502,7 +508,7 @@
   statement_latex: '\hat V_{\mathrm{IPS}}=\frac1n\sum_{i=1}^{n}\frac{\pi(a_i\mid x_i)}{\mu(a_i\mid x_i)}\,r_i,\qquad \mathbb E[\hat V_{\mathrm{IPS}}]=V(\pi)=\mathbb E_{x}\sum_{a}\pi(a\mid x)\,\mathbb E[r\mid x,a]'
   reference:
     source: "A. Swaminathan and T. Joachims, The self-normalized estimator for counterfactual learning, NeurIPS 2015"
-    locator: "Section 2"
+    locator: "Section 3, Eq. 2"
   tags: [off-policy evaluation, importance sampling, counterfactual]
   keywords: [inverse propensity scoring, IPS, importance weights, unbiased estimator, support condition, logging policy, counterfactual estimate]
   notes: |-
@@ -515,12 +521,13 @@
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: The clip level M > 0 is chosen by the user, and w = pi/mu. Weights above M are cut to M. This
-    lowers the variance and adds a bias that is non-positive for non-negative rewards.
+  validity: The clip level M > 0 is chosen by the user, w = pi/mu, and mu(a|x) > 0 wherever pi(a|x) > 0.
+    Weights above M are cut to M. This bounds the weights, which usually lowers the variance, and adds a
+    bias that is non-positive for non-negative rewards.
   statement_latex: '\hat V_{M}=\frac1n\sum_{i}\min\!\Bigl(\frac{\pi(a_i\mid x_i)}{\mu(a_i\mid x_i)},\,M\Bigr)\,r_i,\qquad \mathbb E[\hat V_M]-V(\pi)=-\mathbb E\Bigl[\bigl(w-M\bigr)_{+}\,r\Bigr]'
   reference:
     source: "A. Swaminathan and T. Joachims, Batch learning from logged bandit feedback through counterfactual risk minimization, JMLR 16 (2015)"
-    locator: "Section 3"
+    locator: "Section 4"
   tags: [off-policy evaluation, variance reduction, bias]
   keywords: [clipped IPS, weight clipping, truncated importance sampling, bias variance trade-off, capped propensity]
   notes: For non-negative rewards, clipping can only lower the estimate. It is therefore a conservative
@@ -532,14 +539,14 @@
   section: off_policy
   verification: stated
   validity: Same logged data and support condition as IPS, with weights w_i = pi(a_i|x_i) / mu(a_i|x_i).
-    The estimator is biased in finite samples but consistent, and it does not change when all rewards are
-    shifted by a constant.
+    The estimator is biased in finite samples but consistent. Adding a constant c to every reward adds
+    exactly c to the estimate, which IPS does not guarantee.
   statement_latex: '\hat V_{\mathrm{SNIPS}}=\frac{\sum_{i}w_i r_i}{\sum_{i}w_i}'
   reference:
     source: "A. Swaminathan and T. Joachims, The self-normalized estimator for counterfactual learning, NeurIPS 2015"
-    locator: "Section 4"
+    locator: "Section 5, Eq. 7"
   tags: [off-policy evaluation, variance reduction]
-  keywords: [SNIPS, self-normalised estimator, weighted average, importance weights, ratio estimator, shift invariance]
+  keywords: [SNIPS, self-normalised estimator, weighted average, importance weights, ratio estimator, shift equivariance]
   notes: Dividing by the sum of the weights makes the estimate a weighted average of the observed rewards.
     It stays within the observed reward range, unlike IPS, which can exceed it when the weights are large.
 - id: rank.doubly_robust
@@ -548,19 +555,20 @@
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: r-hat(x, a) is any fitted reward model and mu the logging propensities. The estimator is unbiased
-    if either the propensities or the reward model is correct. If both are wrong, the errors multiply. The
-    support condition is still required.
+  validity: r-hat(x, a) is a reward model fixed independently of the logs being evaluated (for example
+    fitted on a separate split), and mu the logging propensities. The estimator is unbiased if either the
+    propensities or the reward model is correct. If both are wrong, the errors multiply. The support
+    condition is still required.
   statement_latex: '\hat V_{\mathrm{DR}}=\frac1n\sum_{i}\Bigl[\sum_{a}\pi(a\mid x_i)\hat r(x_i,a)+\frac{\pi(a_i\mid x_i)}{\mu(a_i\mid x_i)}\bigl(r_i-\hat r(x_i,a_i)\bigr)\Bigr]'
   reference:
     source: "M. Dudík, J. Langford, L. Li, Doubly robust policy evaluation and learning, ICML 2011"
-    locator: "Section 3"
+    locator: "Section 2.2, Eq. 1 (for a deterministic policy)"
     url: "https://arxiv.org/abs/1103.4601"
   tags: [off-policy evaluation, doubly robust, variance reduction]
   keywords: [doubly robust, direct method, reward model, control variate, importance weighting, model plus correction]
   notes: |-
     The first term is the direct-method estimate from the reward model. The second corrects it with the weighted residual on the logged action.
-    When the reward model is exact the residual is zero, and the variance of IPS disappears.
+    When the reward model is exact the residual has mean zero, and the correction adds only the variance of the reward noise (none for deterministic rewards).
 - id: rank.propensity_support
   title: Support (overlap) requirement for off-policy evaluation
   kind: theorem
@@ -586,7 +594,8 @@
   section: clicks
   verification: stated
   validity: A result at position r is clicked when it is examined (probability e_r, depending only on the
-    position) and attractive (probability a_d, depending only on the document). The two are independent.
+    position) and attractive (probability a_d, depending only on the document). Examination
+    and attraction are independent of each other and across positions.
     The examination probabilities are inputs of the model, known or estimated.
   statement_latex: '\Pr(C_r=1)=e_r\,a_{d_r},\qquad \Pr(\text{no click in the list})=\prod_{r}\bigl(1-e_r a_{d_r}\bigr)'
   reference:
@@ -654,6 +663,7 @@
   keywords: [ALS, alternating least squares, normal equations, ridge regression per user, matrix completion, latent factors]
   notes: |-
     Fixing the item factors turns each user's row into an independent ridge regression, solved by the normal equations above. The item step is the same with the roles swapped.
+    Koren et al. apply the penalty once per observed rating, which replaces lambda by lambda n_u, with n_u the number of items rated by u.
     Alternating the two never increases L. The objective is not jointly convex, so the limit depends on the start.
 - id: rank.mf_als_scalar
   title: ALS half step in one dimension (derivative check)
@@ -685,8 +695,8 @@
   section: factorisation
   verification: symbolic
   validity: Triples (u, i, j) in which user u prefers the observed item i to the unobserved item j. x_uij
-    = x_ui - x_uj with x_ui = p_u^T q_i, and the factors have a Gaussian prior with precision lambda. The
-    derivative shown is for one triple's loss with respect to the score difference x.
+    = x_ui - x_uj with x_ui = p_u^T q_i, and the factors have a zero-mean Gaussian prior with precision
+    2 lambda (variance 1/(2 lambda)). The derivative shown is for one triple's loss with respect to the score difference x.
   statement_latex: '\mathrm{BPR\text{-}OPT}=\sum_{(u,i,j)}\ln\sigma(x_{uij})-\lambda\lVert\Theta\rVert^2,\qquad \frac{\partial}{\partial x}\bigl[-\ln\sigma(x)\bigr]=\sigma(x)-1'
   check:
     kind: derivative

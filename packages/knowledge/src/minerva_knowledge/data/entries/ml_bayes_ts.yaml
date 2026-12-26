@@ -33,8 +33,8 @@
   verification: stated
   statement_latex: \ln p(X\mid\theta)=\mathcal L(q,\theta)+\mathrm{KL}\bigl(q\,\Vert\,p(Z\mid X,\theta)\bigr),\qquad \mathcal
     L(q,\theta)=\sum_Z q(Z)\ln\frac{p(X,Z\mid\theta)}{q(Z)}
-  validity: q is any probability distribution over the latent variables Z, with q(Z) > 0 wherever p(Z |
-    X, theta) > 0. For continuous Z the sums become integrals.
+  validity: q is any probability distribution over the latent variables Z with q(Z) = 0 wherever p(Z |
+    X, theta) = 0 (terms with q(Z) = 0 count as 0), and p(X | theta) > 0. For continuous Z the sums become integrals.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 9.4
@@ -62,8 +62,8 @@
   verification: stated
   statement_latex: \ln p\bigl(X\mid\theta^{\mathrm{new}}\bigr)\ \ge\ \ln p\bigl(X\mid\theta^{\mathrm{old}}\bigr)
   validity: theta_new comes from theta_old by one EM iteration, or by any step that does not decrease Q(theta,
-    theta_old) (a generalised EM step). Equality holds only at a stationary point of the likelihood, under
-    regularity conditions.
+    theta_old) (a generalised EM step). For a full EM iteration, equality implies, under regularity
+    conditions, that theta_old is a stationary point of the likelihood.
   reference:
     source: A. P. Dempster, N. M. Laird and D. B. Rubin, Maximum likelihood from incomplete data via the EM algorithm, Journal
       of the Royal Statistical Society, Series B 39(1), 1977
@@ -84,6 +84,7 @@
     1. After the E-step the KL term is zero, so L(q, theta_old) = ln p(X | theta_old).
     2. The M-step does not decrease L(q, .), so L(q, theta_new) >= L(q, theta_old).
     3. ln p(X | theta_new) = L(q, theta_new) + KL >= L(q, theta_new), because KL is nonnegative.
+    A generalised EM step can give equality at any point, for example by leaving theta unchanged.
 - id: bc.gmm_responsibilities
   title: Responsibilities of a one-dimensional Gaussian mixture
   kind: equation
@@ -236,8 +237,8 @@
   - mean field
   notes: |-
     Maximising the ELBO over one factor is the same as minimising a KL divergence between q_j and a distribution proportional to exp of the expected log joint.
-    Cycling through the factors (coordinate ascent variational inference) converges to a local optimum of the ELBO, not necessarily the global one.
-    Blei, Kucukelbir and McAuliffe give the same update in section 3.
+    Cycling through the factors (coordinate ascent variational inference) typically converges to a local optimum of the ELBO, not necessarily the global one. A symmetric start can stay at a saddle point.
+    Blei, Kucukelbir and McAuliffe give the same update in section 2.4.
 - id: bc.cavi_normal_gamma
   title: CAVI for a normal sample with unknown mean and precision
   kind: equation
@@ -430,9 +431,8 @@
     U the potential energy (minus the log target). The joint density proportional to exp(-H(q, p)) factorises
     into the target pi(q) and a Gaussian momentum N(0, M).
   reference:
-    source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
+    source: "R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G. Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5"
     locator: "Sections 5.2 and 5.3.1 (Hamiltonian dynamics; canonical distributions)"
-    Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5: 
   keywords:
   - Hamiltonian Monte Carlo
   - HMC
@@ -460,9 +460,8 @@
     = q^T P q / 2 the map is linear. It is stable (the energy error stays bounded) when epsilon^2 times
     the largest eigenvalue of P M^{-1} is below 4.
   reference:
-    source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
+    source: "R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G. Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5"
     locator: "Section 5.2.3.3 (The leapfrog method)"
-    Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5: 
   keywords:
   - leapfrog
   - Stormer-Verlet
@@ -489,9 +488,8 @@
     The proposal is accepted with probability alpha, and the momentum is then refreshed. Leapfrog from (q*,
     p*) with the same step size returns to (q_0, -p_0), so the map is reversible once the momentum is flipped.'
   reference:
-    source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
+    source: "R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G. Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5"
     locator: "Sections 5.2.2 and 5.3.2"
-    Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5: 
   keywords:
   - leapfrog reversibility
   - volume preservation
@@ -619,7 +617,8 @@
   statement_latex: \hat\gamma(h)=\frac1n\sum_{t=1}^{n-|h|}\bigl(x_{t+|h|}-\bar x\bigr)\bigl(x_t-\bar x\bigr),\qquad \hat\rho(h)=\frac{\hat\gamma(h)}{\hat\gamma(0)},\qquad
     \bar x=\frac1n\sum_{t=1}^{n}x_t
   validity: Observed series x_1, ..., x_n and lag h with -n < h < n. The divisor is n at every lag. Dividing
-    by n - h instead gives a less biased estimator that need not be nonnegative definite. State which convention
+    by n - |h| instead gives an estimator that need not be nonnegative definite. It is unbiased when the
+    known mean replaces x-bar, but with x-bar its bias can be the larger of the two. State which convention
     you use.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
@@ -633,7 +632,7 @@
   tags: *id001
   notes: |-
     With divisor n, the matrix of sample autocovariances is always positive semidefinite. So |rho_hat(h)| <= 1 and the estimates are valid autocorrelations.
-    With divisor n - h, the sequence can fail to be nonnegative definite.
+    With divisor n - |h|, the sequence can fail to be nonnegative definite.
 - id: ts.ar1_variance_series
   title: Variance of a causal AR(1) process as a geometric series
   kind: series
@@ -741,7 +740,7 @@
   - time series
   - arma
   notes: |-
-    If a zero of theta lies inside the unit circle, replacing it by its reciprocal (and adjusting sigma^2) gives an invertible process with the same autocovariances. The autocovariance function alone therefore cannot identify a non-invertible model.
+    If theta has zeros inside the unit circle and none on it, replacing each of them by its reciprocal (and adjusting sigma^2) gives an invertible process with the same autocovariances. The autocovariance function alone therefore cannot identify a non-invertible model.
     For MA(1), invertibility means |theta| < 1.
 - id: ts.ar2_stationarity_region
   title: Stationarity triangle of an AR(2) process
@@ -895,7 +894,7 @@
   validity: |-
     gamma is the autocovariance of a weakly stationary process.
     Herglotz: gamma is nonnegative definite if and only if it has this form for a unique finite measure F, the spectral distribution function.
-    Wold: Z_t is white noise (the one-step prediction errors) and is uncorrelated with the deterministic part V_t.
+    Wold: X_t has a positive one-step prediction error variance. Z_t is white noise (the one-step prediction errors) and is uncorrelated with the deterministic part V_t.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: Section 4.1 (Herglotz); Section 2.6 (The Wold decomposition)
@@ -911,7 +910,7 @@
   - theory
   notes: |-
     F has a density f when the sum of |gamma(h)| is finite. Then f(omega) = (1 / 2 pi) sum_h gamma(h) exp(-i h omega).
-    Wold says that every stationary process is a causal moving average of its innovations plus a deterministic component. This is why ARMA models can approximate any such process.
+    Wold says that every such process is a causal moving average of its innovations plus a deterministic component. This is why ARMA models are natural approximations for the moving-average part; they do not describe the deterministic part.
 - id: ts.periodogram
   title: The periodogram and the sample autocovariance
   kind: equation
@@ -921,8 +920,8 @@
   statement_latex: I_n(\omega)=\frac1n\Bigl|\sum_{t=1}^{n}x_t\,\mathrm{e}^{-\mathrm{i}t\omega}\Bigr|^2=\sum_{|h|<n}\hat\gamma_0(h)\,\mathrm{e}^{-\mathrm{i}h\omega},\qquad
     \omega_j=\frac{2\pi j}{n}
   validity: |-
-    Observed series x_1, ..., x_n; omega_j are the Fourier frequencies. For omega_j != 0 the identity holds with the sample autocovariance of divisor n (mean removed). At omega = 0 the sample mean must be accounted for.
-    The periodogram is an asymptotically unbiased but inconsistent estimator of 2 pi f(omega).
+    Observed series x_1, ..., x_n; omega_j are the Fourier frequencies. Here gamma_hat_0(h) = (1/n) sum_{t=1}^{n-|h|} x_t x_{t+|h|}, with no mean removed, and the identity holds at every omega. At Fourier frequencies other than multiples of 2 pi, the mean-removed sample autocovariance (divisor n) gives the same value.
+    If the sum of |gamma(h)| is finite, the periodogram is an asymptotically unbiased but inconsistent estimator of 2 pi f(omega) for omega != 0 (at omega = 0 only when the process has zero mean).
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: Section 4.2 (The periodogram)
@@ -937,7 +936,7 @@
   - spectral density
   - estimation
   notes: |-
-    The periodogram is the squared modulus of the discrete Fourier transform, scaled by 1/n. It equals the Fourier transform of the sample autocovariances.
+    The periodogram is the squared modulus of the discrete Fourier transform, scaled by 1/n. It equals the Fourier transform of the autocovariances gamma_hat_0(h).
     Its variance does not shrink as n grows, because each ordinate is roughly an exponential variable. It is therefore smoothed over neighbouring frequencies to estimate a spectral density.
 - id: ts.kalman_recursions
   title: 'Kalman filter: prediction and update'
@@ -949,12 +948,12 @@
     t-1},&S_t&=HP_{t\mid t-1}H^{\top}+R,\\ K_t&=P_{t\mid t-1}H^{\top}S_t^{-1},&x_{t\mid t}&=x_{t\mid t-1}+K_tv_t,\quad P_{t\mid
     t}=(I-K_tH)P_{t\mid t-1}\end{aligned}
   validity: Linear Gaussian state space model x_t = F x_{t-1} + w_t, y_t = H x_t + v_t. The noises w_t ~
-    N(0, Q) and v_t ~ N(0, R) are independent over time and of each other, and x_0 ~ N(m_0, P_0). S_t must
+    N(0, Q) and v_t ~ N(0, R) are independent over time, of each other and of x_0 ~ N(m_0, P_0). S_t must
     be invertible (positive definite).
   reference:
     source: R. E. Kalman, A new approach to linear filtering and prediction problems, Journal of Basic Engineering 82(1),
       1960
-    locator: Sections 3 to 5 (the recursions for the conditional mean and covariance)
+    locator: Section "Solution of the Wiener problem", Theorem 3
     url: https://doi.org/10.1115/1.3662552
   keywords:
   - Kalman filter
@@ -971,7 +970,7 @@
     x_{t|t-1} and P_{t|t-1} are the mean and covariance of the state given y_1, ..., y_{t-1}.
     v_t is the innovation (prediction error of the observation), with covariance S_t. K_t is the Kalman gain.
     In the Gaussian model, x_{t|t} and P_{t|t} are the exact conditional mean and covariance of x_t given y_1, ..., y_t.
-    Brockwell and Davis give the same recursions in section 8.4.
+    Brockwell and Davis give the recursions with observation noise in section 9.4 (3rd edition).
 - id: ts.kalman_scalar_variance
   title: 'Scalar Kalman update: posterior variance'
   kind: identity
@@ -1017,7 +1016,7 @@
   statement_latex: (1-K)^2P+K^2R=\frac{PR}{P+R}\quad\text{for }K=\frac{P}{P+R},\qquad\text{in general }P_{t\mid t}=(I-K_tH)P_{t\mid
     t-1}(I-K_tH)^{\top}+K_tRK_t^{\top}
   validity: The general matrix form holds for any gain K_t and is symmetric positive semidefinite by construction.
-    It equals (I - K_t H) P_{t|t-1} only when K_t is the optimal Kalman gain. The scalar case has H = 1,
+    It equals (I - K_t H) P_{t|t-1} at the optimal Kalman gain, but not for a general gain. The scalar case has H = 1,
     P > 0 and R > 0.
   rule:
     id: ts.kalman_joseph_scalar
@@ -1101,4 +1100,4 @@
     x_{t|T} and P_{t|T} are the mean and covariance of x_t given all observations y_1, ..., y_T.
     Smoothing also uses future observations, so P_{t|T} is never larger than P_{t|t}.
     The result equals the conditional mean and covariance from conditioning the joint Gaussian of all states and observations.
-    Brockwell and Davis treat smoothing in section 8.4.
+    Brockwell and Davis treat smoothing in section 9.4 (3rd edition).

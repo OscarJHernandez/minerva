@@ -55,7 +55,7 @@
   applies_to: ["poly:degree:3", "poly:galois-group", "poly:irreducible"]
   validity: "Cubic irreducible over the rationals, with discriminant Δ."
   statement_latex: '\operatorname{Gal}(f)=\begin{cases}A_3\cong C_3 & \Delta\text{ is a square in }\mathbb{Q}\\ S_3 & \text{otherwise}\end{cases}'
-  notes: "The group is transitive on three roots, so it is A_3 or S_3, and the discriminant criterion decides. In the A_3 case the roots are expressible by radicals with a cyclic extension of degree 3; S_3 is solvable too, so every cubic is solvable by radicals."
+  notes: "The group is transitive on three roots, so it is A_3 or S_3, and the discriminant criterion decides. In the A_3 case the splitting field is a cyclic extension of degree 3, and it lies in a radical extension once a primitive cube root of unity is adjoined. S_3 is solvable too, so every cubic is solvable by radicals."
   reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§14.6"}
   keywords: [cubic, discriminant square, galois group of a cubic, S3, A3, C3, irreducible cubic, solvable]
 - id: galois.quartic_classification
@@ -67,7 +67,7 @@
   applies_to: ["poly:degree:4", "poly:galois-group", "poly:resolvent"]
   validity: "Quartic f irreducible over the rationals and separable, with roots r_1, …, r_4 and discriminant Δ. The cubic resolvent is R(y) = (y - θ_1)(y - θ_2)(y - θ_3)."
   statement_latex: '\theta_1=r_1r_2+r_3r_4,\;\; \theta_2=r_1r_3+r_2r_4,\;\; \theta_3=r_1r_4+r_2r_3;\quad \operatorname{Gal}(f)=\begin{cases}S_4 & R\text{ irreducible},\ \Delta\text{ not a square}\\ A_4 & R\text{ irreducible},\ \Delta\text{ a square}\\ V_4 & R\text{ splits completely}\\ D_4 & R\text{ has one rational root},\ f\text{ irreducible over }\mathbb{Q}(\sqrt{\Delta})\\ C_4 & R\text{ has one rational root},\ f\text{ reducible over }\mathbb{Q}(\sqrt{\Delta})\end{cases}'
-  notes: "The resolvent has rational coefficients because its coefficients are symmetric in the roots. Its Galois action is the quotient of the quartic group by V_4. S_4 and A_4 are solvable (S4 > A4 > V4 > C2 > 1), so every quartic is solvable by radicals, which is what Ferrari's method exploits."
+  notes: "The cubic resolvent of the quartic has rational coefficients, because they are symmetric in the roots. Its Galois group is G/(G ∩ V_4) with G = Gal(f), where V_4 is the normal Klein subgroup of S_4. S_4 and A_4 are solvable (S4 > A4 > V4 > C2 > 1), so every quartic is solvable by radicals, which is what Ferrari's method exploits."
   reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§14.6"}
   keywords: [quartic, cubic resolvent, resolvent cubic, S4, A4, D4, V4, C4, discriminant, galois group of a quartic, dihedral, klein four group, cyclic]
 - id: galois.transitive_subgroups_s5
@@ -89,9 +89,9 @@
   section: polynomial
   verification: stated
   applies_to: ["poly:galois-group", "poly:resolvent"]
-  validity: "Monic separable f over the integers with roots r_1, ..., r_n; H a subgroup of S_n and θ a polynomial in the roots whose stabiliser in S_n is exactly H."
+  validity: "Monic separable f over the integers with roots r_1, ..., r_n; H a subgroup of S_n; θ a polynomial with integer coefficients in x_1, ..., x_n whose stabiliser in S_n is exactly H, evaluated at x_i = r_i."
   statement_latex: 'R_H(y)=\prod_{\sigma\in S_n/H}\bigl(y-\sigma\theta\bigr)\in\mathbb{Z}[y];\quad R_H\text{ squarefree}\Longrightarrow\bigl(\operatorname{Gal}(f)\text{ is contained in a conjugate of }H\iff R_H\text{ has a rational root}\bigr)'
-  notes: "The product runs over coset representatives, so R_H has degree [S_n:H] and integer coefficients. If the group lies in H the value of θ at the chosen numbering is a rational root. If R_H is squarefree, a rational root forces the group into a conjugate of H. A repeated root makes the test inconclusive, so replace θ by a transform of it. Practical form attributed to Stauduhar."
+  notes: "The product runs over coset representatives, so R_H has degree [S_n:H] and integer coefficients. If the group lies in H the value of θ at the chosen numbering is a rational root. If R_H is squarefree, a rational root forces the group into a conjugate of H. If the only rational roots of R_H are repeated, the test is inconclusive: apply a Tschirnhaus transformation to f or choose another θ. Practical form attributed to Stauduhar."
   reference: {source: "Cohen, A Course in Computational Algebraic Number Theory", locator: "ch. 6, §6.3"}
   keywords: [resolvent, resolvent method, stauduhar, galois group computation, invariant, cosets, rational root, integer root, galois group, resolvent polynomial]
 - id: galois.solvable_group
@@ -127,8 +127,8 @@
   applies_to: ["poly:galois-group", "poly:not-solvable-by-radicals", "poly:degree:5"]
   validity: "n at least 5. For comparison S_4 is solvable."
   statement_latex: 'A_n\text{ simple for }n\ge5\;\Longrightarrow\;A_n,\,S_n\text{ not solvable};\qquad S_4>A_4>V_4>C_2>1\text{ has factors }C_2,C_3,C_2,C_2'
-  notes: "A nonabelian simple group has no nontrivial normal subgroup with abelian quotient, so the derived series of A_n stops at A_n. Since S_n contains A_n, S_n cannot be solvable either. This is the group-theoretic core of the Abel-Ruffini theorem."
-  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.6, Theorem 4.8; §14.7"}
+  notes: "A nonabelian simple group has no proper normal subgroup with abelian quotient, so the derived series of A_n stops at A_n. Since S_n contains A_n, S_n cannot be solvable either. This is the group-theoretic core of the Abel-Ruffini theorem."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.6 (the simplicity of A_n); §14.7"}
   keywords: [A5 simple, simple group, S5, A5, not solvable, solvable group, symmetric group, alternating group, quintic, S4 solvable, abel ruffini]
 - id: galois.fundamental_theorem
   title: Fundamental theorem of Galois theory
@@ -161,8 +161,8 @@
   section: polynomial
   verification: stated
   applies_to: ["poly:galois-group", "poly:degree:5", "poly:not-solvable-by-radicals"]
-  validity: "f has real (rational) coefficients and is separable. For the second statement f is irreducible over the rationals of prime degree p."
-  statement_latex: 'f\text{ has exactly two non-real roots}\Rightarrow\text{conjugation is a transposition in }\operatorname{Gal}(f);\quad f\text{ irreducible, prime degree }p\Rightarrow\operatorname{Gal}(f)=S_p'
+  validity: "f has rational coefficients and is separable. For the second statement f is also irreducible over the rationals, of prime degree p, and has exactly two non-real roots. Without that condition it fails: x^3 - 3x + 1 has three real roots and group A_3."
+  statement_latex: 'f\text{ has exactly two non-real roots}\Rightarrow\text{conjugation is a transposition in }\operatorname{Gal}(f);\quad f\text{ irreducible over }\mathbb{Q}\text{ of prime degree }p\text{ with exactly two non-real roots}\Rightarrow\operatorname{Gal}(f)=S_p'
   notes: "Conjugation restricts to an automorphism of the splitting field, swapping each non-real root with its conjugate and fixing real roots. A transitive group of prime degree contains a p-cycle by Cauchy's theorem, and a p-cycle with a transposition generates S_p. For p = 5 this gives non-solvable quintics such as x^5 - 4x + 2, which has three real roots and two non-real roots."
   reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§14.6, Example 4"}
   keywords: [complex conjugation, transposition, two non-real roots, prime degree, quintic, S5, galois group, not solvable, p-cycle, irreducible quintic]

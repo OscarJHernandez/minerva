@@ -98,4 +98,4 @@
   validity: "The induced current flows so that its own magnetic flux opposes the change of the flux through the loop. The loop orientation and da follow the right-hand rule."
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.2.1 (Faraday's law; Lenz's law)"}
   keywords: [lenz's law, lenz law, minus sign, opposes change, direction of induced current, induced current direction]
-  notes: "This rule fixes the sign in the flux rule. Self-inductance can delay the effect but cannot reverse its sense."
+  notes: "This rule fixes the sign in the flux rule. Φ is the total flux, including that of the induced current itself. With only the external flux Φ_ext, a loop of resistance R and self-inductance L obeys L dI/dt + RI = −dΦ_ext/dt, so the current lags and can for a time flow opposite to −dΦ_ext/dt."

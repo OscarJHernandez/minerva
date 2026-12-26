@@ -65,8 +65,8 @@
   validity: |-
     Entropy is in nats (ln); use log2 for bits.
     sigma > 0, and Sigma is symmetric positive definite.
-    Differential entropy can be negative and changes under rescaling: h(aX) = h(X) + ln|a|.
-    So it is not a limit of Shannon entropy and is not an absolute measure of uncertainty. Differences and mutual information are unaffected by reparametrisation.
+    Differential entropy can be negative and changes under rescaling: h(aX) = h(X) + ln|a| for scalar X and a != 0 (n ln|a| for an n-vector).
+    So it is not a limit of Shannon entropy and is not an absolute measure of uncertainty. A difference h(X) - h(Y) is unchanged by a common shift or rescaling, but not by a nonlinear change of variable. Mutual information is unchanged by an invertible reparametrisation of each variable.
     Among densities with a given covariance, the Gaussian maximises h.
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8, differential entropy"}
   keywords: [differential entropy, gaussian entropy, normal distribution entropy, multivariate gaussian entropy, entropy of normal]

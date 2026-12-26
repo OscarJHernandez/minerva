@@ -16,7 +16,7 @@
   section: dirac_algebra
   verification: stated
   statement_latex: '\operatorname{tr}\left(\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\right) = 4\left(g^{\mu\nu}g^{\rho\sigma} - g^{\mu\rho}g^{\nu\sigma} + g^{\mu\sigma}g^{\nu\rho}\right)'
-  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. The trace of an odd number of gamma matrices is zero."
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Four-component representation, tr 1 = 4. The trace of an odd number of gamma matrices is zero."
   reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §5.1, App. A.3 (traces); Srednicki ch. 47"}
   keywords: [trace, gamma matrices, four gammas, dirac algebra]
   notes: "γ^μ are the Dirac matrices and g^{μν} the metric."
@@ -38,9 +38,9 @@
   section: dirac_algebra
   verification: stated
   statement_latex: '\operatorname{tr}\left(\gamma^5\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\right) = -4\mathrm{i}\,\epsilon^{\mu\nu\rho\sigma}'
-  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. With γ⁵ = iγ⁰γ¹γ²γ³ and ε^{0123} = −1. Four dimensions only: in d dimensions the value depends on the γ⁵ scheme."
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. With γ⁵ = iγ⁰γ¹γ²γ³ and ε^{0123} = +1 (so ε_{0123} = −1). Four dimensions only: in d dimensions the value depends on the γ⁵ scheme."
   keywords: [gamma5, trace, levi-civita, epsilon tensor]
-  notes: "The sign flips with the convention for ε."
+  notes: "With the other convention, ε^{0123} = −1, the right side is +4iε^{μνρσ}."
 - id: qft.spin_sum
   title: Spin sums for the Dirac spinors
   kind: equation
@@ -48,7 +48,7 @@
   section: spin_sums
   verification: stated
   statement_latex: '\sum_s u^s(p)\bar{u}^s(p) = \cancel{p} + m,\qquad \sum_s v^s(p)\bar{v}^s(p) = \cancel{p} - m'
-  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. On shell, p² = m²."
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. On shell, p² = m². Normalisation ūu = 2m, v̄v = −2m for each spin; with ūu = 1, v̄v = −1 the right sides are divided by 2m."
   reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §3.3; Srednicki ch. 46"}
   keywords: [spin sum, completeness, dirac spinor, u, v]
   notes: "u and v are the Dirac spinors for particle and antiparticle with momentum p and mass m, and the sum runs over spin s. p̸ = γ^μ p_μ."
@@ -60,7 +60,7 @@
   verification: stated
   statement_latex: '\bar{u}(p'')\gamma^\mu u(p) = \bar{u}(p'')\left[\frac{P^\mu}{2m} + \frac{\mathrm{i}\sigma^{\mu\nu}q_\nu}{2m}\right]u(p),\qquad \bar{u}(p'')\gamma^\mu\gamma^5 u(p) = \bar{u}(p'')\left[\frac{q^\mu}{2m}\gamma^5 + \frac{\mathrm{i}\sigma^{\mu\nu}P_\nu}{2m}\gamma^5\right]u(p)'
   validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, σ^{μν} = (i/2)[γ^μ, γ^ν]. Both spinors on shell with the same mass m."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "P&S problem 3.2"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "P&S problem 3.2 (vector identity)"}
   keywords: [gordon identity, gordon decomposition, axial current, magnetic moment, spinor bilinear, sigma mu nu]
   notes: "P = p' + p and q = p' − p. The vector form splits the current into a convection part and a spin (magnetic) part. The axial form is checked by the bilinear action of dirac_algebra."
 - id: qft.fierz_scalar_vector
@@ -73,7 +73,7 @@
   statement_latex: '\left(\bar{a}\Gamma^A b\right)\left(\bar{c}\Gamma_A d\right) = \sum_B F_{AB}\left(\bar{a}\Gamma^B d\right)\left(\bar{c}\Gamma_B b\right)'
   validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Four dimensions. The matrix F depends on the field statistics, commuting or anticommuting spinors."
   keywords: [fierz, rearrangement, scalar vector tensor axial pseudoscalar]
-  notes: "Γ^A runs over the scalar, vector, tensor, axial and pseudoscalar bilinears; a, b, c, d are spinors."
+  notes: "Γ^A runs over the scalar, vector, tensor, axial and pseudoscalar bilinears; a, b, c, d are spinors. For commuting spinors with Γ = 1, γ^μ, σ^{μν} (μ < ν), γ^μγ⁵, γ⁵ in the order S, V, T, A, P, the rows of 4F are S: (1, 1, 1, −1, 1), V: (4, −2, 0, −2, −4), T: (6, 0, −2, 0, 6), A: (−4, −2, 0, −2, 4), P: (1, −1, 1, 1, 1). For anticommuting fields F changes sign."
 - id: qft.ee_mumu_massless
   title: Massless e⁺e⁻ → μ⁺μ⁻ spin-averaged squared amplitude
   kind: equation
@@ -102,8 +102,8 @@
   section: tree_level
   verification: stated
   statement_latex: '\overline{\left|\mathcal{M}\right|^2}_{e\mu\to e\mu}(s,t,u) = \overline{\left|\mathcal{M}\right|^2}_{\mathrm{e}^+\mathrm{e}^-\to\mu^+\mu^-}(t,u,s),\qquad \overline{\left|\mathcal{M}\right|^2}_{\mathrm{e}^+\mathrm{e}^-\to\gamma\gamma}(s,t,u) = -\overline{\left|\mathcal{M}\right|^2}_{e\gamma\to e\gamma}(t,s,u)'
-  validity: "Signature (+,−,−,−), natural units. Each averaged squared amplitude is averaged over the spins of its own initial state, so the average factor is redone, not carried over."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§5.4 (crossing symmetry)"}
+  validity: "Signature (+,−,−,−), natural units. Each averaged squared amplitude is averaged over the spins of its own initial state, so the average factor is redone, not carried over. In a process written 1 2 → 3 4, s = (p₁ + p₂)², t = (p₁ − p₃)² and u = (p₁ − p₄)²; for eγ → eγ, t is the squared momentum transfer between the electrons."
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§5.4 (crossing symmetry) and §5.5 (pair annihilation into photons)"}
   keywords: [crossing, squared amplitude, mandelstam]
   notes: "The overall sign is set by the number of fermions moved between the initial and final state."
 - id: qft.ward_identity
@@ -124,7 +124,7 @@
   section: loops
   verification: stated
   statement_latex: '\frac{1}{A_1\cdots A_n} = (n-1)!\int_0^1 \mathrm{d}x_1\cdots\mathrm{d}x_n\,\delta\!\left(1-\sum_i x_i\right)\frac{1}{\left(\sum_i x_i A_i\right)^{n}}'
-  validity: "The denominators A_i are non-zero on the integration domain."
+  validity: "The sum Σ x_i A_i does not vanish for any x_i ≥ 0 with Σ x_i = 1. This holds if all A_i > 0, or if all A_i have an imaginary part of the same sign, as with the +iε of propagators. Non-zero A_i are not enough: for A = (1, −1) the integral diverges."
   reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §6.3, App. A.4; Srednicki ch. 14"}
   keywords: [feynman parameters, denominator, loop integral]
 - id: qft.master_integral
@@ -134,7 +134,7 @@
   section: loops
   verification: stated
   statement_latex: '\int\frac{\mathrm{d}^d\ell}{(2\pi)^d}\frac{(\ell^2)^a}{\left(\ell^2-\Delta\right)^n} = \frac{\mathrm{i}(-1)^{a+n}}{(4\pi)^{d/2}}\frac{\Gamma(a+d/2)\,\Gamma(n-a-d/2)}{\Gamma(d/2)\,\Gamma(n)}\Delta^{d/2+a-n}'
-  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Δ > 0. The Wick rotation is a premise of the formula."
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Δ > 0, and the denominator is understood as ℓ² − Δ + iε. The integral converges for n > a + d/2; elsewhere the right side defines it by analytic continuation in d. The Wick rotation is a premise of the formula."
   reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §7.5, App. A.4; Srednicki ch. 14"}
   keywords: [wick rotation, loop integral, master formula, dimensional regularization]
   notes: "ℓ is the loop momentum, a ≥ 0 the power of ℓ² in the numerator and n the power of the denominator."
@@ -178,7 +178,7 @@
   section: loops
   verification: stated
   statement_latex: 'B_{00} = \frac{A_0(m_1) + 2m_0^2 B_0 + \left(p^2 + m_0^2 - m_1^2\right)B_1}{2(d-1)}'
-  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. B^{μν} = g^{μν} B₀₀ + p^μ p^ν B₁₁. p² ≠ 0."
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Denominators (ℓ² − m₀²) and ((ℓ + p)² − m₁²), with B^μ = p^μ B₁ and B^{μν} = g^{μν} B₀₀ + p^μ p^ν B₁₁. p² ≠ 0."
   keywords: [passarino-veltman, tensor reduction, B00]
   notes: "d is the spacetime dimension."
 - id: qft.scalar_c0
@@ -219,7 +219,7 @@
   section: loops
   verification: stated
   statement_latex: 'F_2(q^2) = \frac{\alpha}{2\pi}\int_0^1\mathrm{d}x\,\mathrm{d}y\,\mathrm{d}z\,\delta(x+y+z-1)\frac{2m^2 z(1-z)}{m^2(1-z)^2 - xyq^2}'
-  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Feynman gauge, massless photon, q² < 4m². The vertex is Γ^μ = γ^μ F₁(q²) + iσ^{μν} q_ν F₂(q²)/(2m) between on-shell spinors."
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, natural units. Feynman gauge, massless photon, q² < 4m². The vertex is Γ^μ = γ^μ F₁(q²) + iσ^{μν} q_ν F₂(q²)/(2m) between on-shell spinors, with q = p′ − p the incoming photon momentum and σ^{μν} = (i/2)[γ^μ, γ^ν]."
   reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§6.3"}
   keywords: [vertex correction, form factor, F2, magnetic moment, qed, feynman parameters]
   notes: "F₂ is finite in the ultraviolet and the infrared. m is the electron mass and α the fine-structure constant."

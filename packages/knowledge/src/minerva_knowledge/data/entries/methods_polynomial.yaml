@@ -5,7 +5,7 @@
   section: polynomial
   verification: numeric
   applies_to: ["poly:degree:2", "poly:quadratic"]
-  validity: "a ≠ 0. Real roots exactly when b² − 4ac ≥ 0; otherwise a complex-conjugate pair for real coefficients."
+  validity: "a ≠ 0. For real a, b, c the roots are real exactly when b² − 4ac ≥ 0; otherwise they are a complex-conjugate pair."
   statement_latex: 'ax^2+bx+c=0 \;\Longrightarrow\; x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}'
   check:
     kind: root_formula
@@ -33,7 +33,7 @@
     index_values: [0, 1, 2]
     roots: ["2*sqrt(-p/3)*cos(acos((3*q/(2*p))*sqrt(-3/p))/3 - 2*pi*k/3)"]
     params: {p: {min: -3.0, max: -1.0}, q: {min: -0.3, max: 0.3}}
-  reference: {source: DLMF, locator: "§1.11(iii)", url: "https://dlmf.nist.gov/1.11"}
+  reference: {source: DLMF, locator: "§4.43 (equivalent sine form)", url: "https://dlmf.nist.gov/4.43"}
   keywords: [cubic, trigonometric, three real roots, casus irreducibilis, cardano]
 - id: method.poly.cardano
   title: Cardano's formula for the cubic
@@ -111,7 +111,7 @@
   section: polynomial
   verification: stated
   applies_to: ["poly:no-general-formula", "poly:not-solvable-by-radicals", "poly:numeric-roots", "solve:not-polynomial"]
-  validity: "Differentiable f with f'(x_n) ≠ 0 near the root; converges quadratically from a close enough start. For all roots of a polynomial use the companion matrix or Durand–Kerner instead."
+  validity: "f is twice continuously differentiable near a simple root r (f(r) = 0, f'(r) ≠ 0); convergence is then quadratic from a close enough start. At a multiple root it is only linear: f = x² gives x_{n+1} = x_n/2. For all roots of a polynomial use the companion matrix or Durand–Kerner instead."
   statement_latex: 'x_{n+1}=x_n-\frac{f(x_n)}{f^{\prime}(x_n)}'
   reference: {source: "Burden and Faires, Numerical Analysis, 9th ed. (Brooks/Cole, 2011)", locator: "§2.3 (Newton's method)"}
   keywords: [newton, raphson, numerical, root finding, iteration]

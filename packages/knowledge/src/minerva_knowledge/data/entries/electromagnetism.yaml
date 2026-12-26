@@ -178,9 +178,9 @@
   verification: stated
   statement_latex: '\oint_S \mathbf{E}\cdot\mathrm{d}\mathbf{S} = \frac{Q}{\varepsilon_0},\quad \oint_S \mathbf{B}\cdot\mathrm{d}\mathbf{S} = 0,\quad \oint_C \mathbf{E}\cdot\mathrm{d}\mathbf{l} = -\frac{\mathrm{d}\Phi_B}{\mathrm{d}t},\quad \oint_C \mathbf{B}\cdot\mathrm{d}\mathbf{l} = \mu_0 I + \mu_0\varepsilon_0\,\frac{\mathrm{d}\Phi_E}{\mathrm{d}t}'
   validity: "Fixed closed surfaces S and fixed closed loops C."
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.5 (Maxwell's equations in matter)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.3 (Maxwell's equations), with the integral theorems of §1.3"}
   keywords: [maxwell, integral form, flux, circulation]
-  notes: "Q is the charge enclosed by S, I the current through the surface bounded by C, and Φ_E, Φ_B the electric and magnetic flux through that surface. Each equation follows from its differential form by the divergence theorem or Stokes' theorem."
+  notes: "Q is the total charge enclosed by S, bound charge included, and I the total current through the surface bounded by C. Φ_E, Φ_B are the electric and magnetic flux through that surface. The normal of S points outward, and that of the surface bounded by C follows the direction of C by the right-hand rule. Each equation follows from its differential form by the divergence theorem or Stokes' theorem."
 - id: em.continuity
   title: Continuity equation (charge conservation)
   kind: equation
@@ -371,7 +371,7 @@
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§8.1.2 (Poynting's theorem)"}
   keywords: [poynting, energy conservation, field energy]
   applies_to: ["em:energy", "vector:div"]
-  notes: "S is the Poynting vector, u the field energy density and J the current density. J · E is the power per unit volume given to the charges."
+  notes: "S = E × B/μ₀ is the Poynting vector, u = (ε₀E² + B²/μ₀)/2 the field energy density and J the total current density. J · E is the power per unit volume given to the charges."
 
 # ---------------------------------------------------------------------------- waves
 - id: em.wave_equation.electric
@@ -381,7 +381,7 @@
   section: waves
   verification: dimensional
   statement_latex: '\nabla^{2}\mathbf{E} - \mu_0\varepsilon_0\frac{\partial^{2}\mathbf{E}}{\partial t^{2}} = \mathbf{0}'
-  validity: "Vacuum, no charge."
+  validity: "Vacuum, no charge or current."
   check:
     kind: vector_equation
     lhs: "lap(E) - mu0*epsilon0*dt(dt(E))"
@@ -523,7 +523,7 @@
   section: constitutive
   verification: dimensional
   statement_latex: '\mathbf{J} = \sigma\,\mathbf{E}'
-  validity: "Conductor with constant conductivity σ."
+  validity: "Isotropic conductor with constant conductivity σ, at rest, with the magnetic force on the carriers negligible."
   check:
     kind: vector_equation
     lhs: "J"
@@ -535,7 +535,7 @@
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.1 (Ohm's law)"}
   keywords: [ohm, conductivity, current density, constitutive relation]
   applies_to: ["em:constitutive"]
-  notes: "J is the current density and E the electric field."
+  notes: "J is the current density and E the electric field. In a conductor moving at velocity v (slow compared with light) the law becomes J = σ(E + v × B)."
 
 # ---------------------------------------------------------------------------- statics
 - id: em.static.potential
@@ -616,7 +616,7 @@
   section: boundary
   verification: stated
   statement_latex: '\hat{\mathbf{n}}\times(\mathbf{E}_2 - \mathbf{E}_1) = \mathbf{0}'
-  validity: "At any interface, provided the fields do not vary in time without bound."
+  validity: "At an interface at rest, with ∂B/∂t finite there."
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, tangential, electric field]
   notes: "n̂ is the unit normal. The tangential part of E is continuous."
@@ -640,7 +640,7 @@
   section: boundary
   verification: stated
   statement_latex: '\hat{\mathbf{n}}\times(\mathbf{H}_2 - \mathbf{H}_1) = \mathbf{K}_f'
-  validity: "At an interface carrying free surface current density K_f. The unit normal n̂ points from medium 1 to medium 2."
+  validity: "At an interface at rest carrying free surface current density K_f, with ∂D/∂t finite there. The unit normal n̂ points from medium 1 to medium 2."
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, surface current, magnetising field]
   notes: "Recorded as stated."

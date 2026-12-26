@@ -374,7 +374,7 @@
     {
       "id": "antiderivative-arctangent",
       "category": "calculus",
-      "source": "DLMF \u00a74.26 (integrals of rational functions: arctangent)",
+      "source": "DLMF \u00a74.23, Eq. 4.23.3 (arctangent as an integral)",
       "expected": "correct",
       "oracle": "mpmath_diff",
       "evidence": "numeric_agreement",

@@ -68,7 +68,7 @@
   validity: "Subgroup N of a group G."
   statement_latex: 'N\trianglelefteq G\iff gNg^{-1}=N\ \text{for all } g\in G\iff gN=Ng\ \text{for all } g;\quad G/N=\{gN\} \text{ with } (aN)(bN)=abN'
   notes: "The product of cosets is well defined exactly when left and right cosets agree. A subgroup of index 2 is always normal. To show a subgroup is not normal, one conjugate g h g^-1 outside it is a witness."
-  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§3.1, Theorem 1 and Proposition 4 (normality criteria)"}
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§3.1 (normal subgroups and quotient groups; normality criteria)"}
   keywords: [normal subgroup, quotient group, factor group, coset, conjugate, index 2, simple group, witness]
 - id: groups.cayley
   title: "Cayley's theorem"
@@ -80,7 +80,7 @@
   validity: "Finite group G of order n."
   statement_latex: 'G\hookrightarrow S_{n}\ \text{by}\ g\mapsto\bigl(x\mapsto gx\bigr)'
   notes: "Left multiplication permutes the elements of G, and distinct elements give distinct permutations. So every finite group is a group of permutations."
-  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.2, Theorem 3"}
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.2 (left multiplication action; Cayley's theorem)"}
   keywords: [cayley theorem, regular representation, permutation representation, embedding into symmetric group]
 - id: groups.sylow
   title: "Sylow theorems"
@@ -89,7 +89,7 @@
   section: group
   verification: stated
   applies_to: ["group:finite"]
-  validity: "Finite group G with |G| = p^a m and p not dividing m."
+  validity: "Finite group G with |G| = p^a m, where p is prime and does not divide m."
   statement_latex: '\text{a Sylow } p\text{-subgroup of order } p^{a}\text{ exists;}\quad n_p\equiv 1 \pmod p,\quad n_p\mid m;\quad \text{all are conjugate}'
   notes: "The number n_p of Sylow p-subgroups equals the index of the normaliser of one of them. If n_p = 1 the Sylow p-subgroup is normal. In S_4 the counts are n_2 = 3 and n_3 = 4."
   reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.5, Theorem 18"}
@@ -116,5 +116,5 @@
   validity: "Group G of order 8."
   statement_latex: 'G\cong C_8,\ C_4\times C_2,\ C_2^{3},\ D_{4}\ (\text{order } 8),\ \text{or } Q_8'
   notes: "There are exactly five groups of order 8 up to isomorphism: three abelian and two nonabelian. The two nonabelian ones are told apart by their elements of order 2: the dihedral group has five, the quaternion group has one. Counts of groups of each order come from the OEIS sequence A000001."
-  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§2.5 and §5.5, groups of order 8"}
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§5.3 (table of groups of small order) and §5.5"}
   keywords: [groups of order 8, classification, quaternion group, dihedral group, small groups, A000001]

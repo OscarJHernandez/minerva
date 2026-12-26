@@ -7,7 +7,7 @@
   validity: "All x."
   statement_latex: '\mathrm{e}^{x} = \sum_{n=0}^{\infty}\frac{x^n}{n!}'
   check: {kind: series, term: "x**n/factorial(n)", index: n, lower: 0, upper: "oo", result: "exp(x)", params: {x: {min: -3.0, max: 3.0}}}
-  reference: {source: DLMF, locator: "§4.6", url: "https://dlmf.nist.gov/4.6"}
+  reference: {source: DLMF, locator: "§4.2(iii), Eq. 4.2.19", url: "https://dlmf.nist.gov/4.2"}
   keywords: [exponential, maclaurin, taylor, series]
 - id: series.sin
   title: Sine series
@@ -81,8 +81,8 @@
   section: power
   verification: stated
   applies_to: ["series"]
-  validity: "f is analytic at x_0, that is, complex differentiable on a disc around x_0. The series converges on the largest disc that avoids every singularity of f."
+  validity: "f is analytic at x_0, that is, complex differentiable on a disc around x_0. The series converges on the largest disc that avoids every singularity of f. The contour is a circle around x_0, traversed counter-clockwise, with f analytic on it and inside it."
   statement_latex: 'f(x)=\sum_{k=0}^{N}\frac{f^{(k)}(x_0)}{k!}(x-x_0)^k+O\!\left((x-x_0)^{N+1}\right),\qquad \frac{f^{(k)}(x_0)}{k!}=\frac{1}{2\pi\mathrm{i}}\oint\frac{f(z)}{(z-x_0)^{k+1}}\,dz'
   notes: "If f has a pole, a branch point or an absolute value |x| at x_0, it has no Taylor series about x_0. The term O((x - x_0)^{N+1}) states the order of the remainder. It is not an error bound."
-  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 5.15 (Taylor's theorem)"}
+  reference: {source: DLMF, locator: "§1.10(i), Eq. 1.10.1, with §1.9 (Cauchy's integral formula)", url: "https://dlmf.nist.gov/1.10"}
   keywords: [taylor, maclaurin, series, remainder, cauchy integral, expansion, approximation]

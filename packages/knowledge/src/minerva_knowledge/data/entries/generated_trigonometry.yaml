@@ -273,7 +273,7 @@
     - a
   reference:
     source: DLMF
-    locator: §4.21
+    locator: §4.21 (rearranged from Eq. 4.21.30)
     url: https://dlmf.nist.gov/4.21
   keywords:
   - sine
@@ -296,7 +296,7 @@
     - a
   reference:
     source: DLMF
-    locator: §4.21
+    locator: §4.21 (rearranged from Eq. 4.21.31)
     url: https://dlmf.nist.gov/4.21
   keywords:
   - cosine
@@ -319,7 +319,7 @@
     - a
   reference:
     source: DLMF
-    locator: §4.21
+    locator: §4.21 (from Eq. 4.21.28 applied twice)
     url: https://dlmf.nist.gov/4.21
   keywords:
   - sine
@@ -342,7 +342,7 @@
     - a
   reference:
     source: DLMF
-    locator: §4.21
+    locator: §4.21 (from Eq. 4.21.28 applied twice)
     url: https://dlmf.nist.gov/4.21
   keywords:
   - cosine

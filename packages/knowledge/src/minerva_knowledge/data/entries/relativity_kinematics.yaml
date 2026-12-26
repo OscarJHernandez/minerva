@@ -9,7 +9,7 @@
   verification: stated
   statement_latex: 'x^{0\prime} = \gamma\,(x^{0} - \boldsymbol{\beta}\cdot\mathbf{x}),\qquad \mathbf{x}'' = \mathbf{x} + \frac{\gamma-1}{\beta^{2}}\,(\boldsymbol{\beta}\cdot\mathbf{x})\,\boldsymbol{\beta} - \gamma\,\boldsymbol{\beta}\,x^{0}'
   validity: "c = 1, x⁰ = ct. The primed frame moves with velocity β relative to the unprimed one, |β| < 1, and γ = (1 − β²)^{−1/2}."
-  notes: "Components along β transform like the 1+1 boost; components perpendicular to β are unchanged. The Lorentz matrix Λ satisfies ΛᵀηΛ = η in either signature. A boost is not a rotation followed by a boost along x unless the rotation aligns β with x."
+  notes: "Components along β transform like the 1+1 boost; components perpendicular to β are unchanged. The Lorentz matrix Λ satisfies ΛᵀηΛ = η in either signature. If the rotation R takes the direction of β to the x axis and B_x is the boost along x with speed |β|, then Λ(β) = R⁻¹ B_x R. Without the rotation back, B_x R is not a pure boost."
   reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.3 (Lorentz transformations)"}
   keywords: [lorentz boost, general boost, arbitrary velocity, boost matrix, lorentz transformation, three dimensions, four-vector]
 - id: rel.thomas_wigner_rotation
@@ -20,7 +20,7 @@
   verification: stated
   statement_latex: '\Lambda(\mathbf{u})\,\Lambda(\mathbf{v}) = \Lambda(\mathbf{w})\,R,\qquad \cos\theta = \frac{(1+\gamma+\gamma_u+\gamma_v)^{2}}{(1+\gamma)(1+\gamma_u)(1+\gamma_v)} - 1,\qquad \gamma = \gamma_u\gamma_v\,(1+\mathbf{u}\cdot\mathbf{v})'
   validity: "c = 1, |u| < 1, |v| < 1."
-  notes: "Composing two non-collinear boosts leaves a rotation R by the angle θ about the direction u × v, so boosts alone do not form a group. The composed velocity w is not u + v. θ = 0 exactly when u and v are collinear. The sense of rotation depends on the order of the boosts."
+  notes: "Composing two non-collinear boosts leaves a rotation R, so boosts alone do not form a group. For this order of the product, R turns vectors by the angle θ, right-handed about v × u. The composed velocity is w = [u + v/γ_u + γ_u (u·v) u/(1 + γ_u)]/(1 + u·v), not u + v. θ = 0 exactly when u and v are collinear. The sense of rotation depends on the order of the boosts."
   reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.8 (Thomas precession and Wigner rotation)"}
   keywords: [thomas wigner rotation, wigner rotation, thomas precession, composition of boosts, noncollinear boosts]
 - id: rel.mandelstam_variables
@@ -52,8 +52,8 @@
   section: special
   verification: stated
   statement_latex: 'E_{\mathrm{th}} = \frac{\bigl(\sum_f m_f\bigr)^{2} - m_a^{2} - m_t^{2}}{2m_t},\qquad T_{\mathrm{th}} = E_{\mathrm{th}} - m_a = \frac{\bigl(\sum_f m_f\bigr)^{2} - (m_a+m_t)^{2}}{2m_t}'
-  validity: "c = 1. Beam of mass m_a on a target of mass m_t at rest."
-  reference: {source: "Particle Data Group (R. L. Workman et al.), Review of Particle Physics, Prog. Theor. Exp. Phys. 2022, 083C01", locator: "Kinematics review"}
+  validity: "c = 1. Beam of mass m_a on a target of mass m_t at rest, with Σ m_f ≥ m_a + m_t. If Σ m_f is smaller, the reaction releases energy and has no threshold."
+  reference: {source: "Particle Data Group (R. L. Workman et al.), Review of Particle Physics, Prog. Theor. Exp. Phys. 2022, 083C01", locator: "Kinematics review, §49.2, Eq. 49.3 (centre-of-mass energy set to Σ m_f)"}
   keywords: [threshold energy, fixed target, antiproton production, reaction threshold, centre of mass energy, beam energy]
   notes: "At threshold every final particle of mass m_f is at rest in the centre-of-momentum frame, so s = (Σ m_f)²."
 - id: units.natural_units

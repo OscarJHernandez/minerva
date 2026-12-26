@@ -63,7 +63,8 @@
   section: convexity
   verification: stated
   statement_latex: f(x)=\tfrac12 x^{\top}Qx + c^{\top}x + d,\quad \nabla f = Qx + c,\quad \nabla^2 f = Q;\ \ f\ \text{convex}\iff Q\succeq 0
-  validity: Q symmetric. f is strongly convex with m = lambda_min(Q) exactly when Q is positive definite, and its gradient is L-Lipschitz with L = lambda_max(Q).
+  validity: Q symmetric. f is strongly convex with m = lambda_min(Q) exactly when Q is positive definite. The gradient is L-Lipschitz
+    with L = max_i |lambda_i(Q)|, which equals lambda_max(Q) when Q is positive semidefinite.
   tags:
   - optimisation
   keywords:
@@ -148,8 +149,8 @@
   - Lagrangian stationarity
   - method of Lagrange
   reference:
-    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: "section 5.5 and Nocedal and Wright theorem 12.1"
+    source: Nocedal and Wright, Numerical Optimization, 2nd ed. (Springer, 2006)
+    locator: theorem 12.1
   notes: 'h_j(x)=0 are the equality constraints, nu_j their multipliers (signs are a convention: here the Lagrangian is f + sum nu_j h_j).'
 - id: opt.kkt_conditions
   title: Karush-Kuhn-Tucker conditions
@@ -209,15 +210,15 @@
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
     locator: section 5.1
-  notes: mu_i >= 0 multiply the inequalities, nu_j the equalities; the infimum runs over the whole domain of f.
+  notes: mu_i >= 0 multiply the inequalities, nu_j the equalities; the infimum runs over every x at which f, all the g_i and all the h_j are defined (the domain D).
 - id: opt.weak_duality
   title: Weak duality
   kind: theorem
   chapter: math.optimisation
   section: duality
   verification: stated
-  statement_latex: 'd^{*} = \max_{\mu\ge 0,\nu} d(\mu,\nu)\ \le\ p^{*} = \min\{f(x): g_i(x)\le 0,\ h_j(x)=0\}'
-  validity: 'Holds for every optimisation problem, convex or not: for feasible x and mu >= 0, L(x, mu, nu) <= f(x), so d(mu, nu) <= f(x). The difference p* - d* is the duality gap.'
+  statement_latex: 'd^{*} = \sup_{\mu\ge 0,\nu} d(\mu,\nu)\ \le\ p^{*} = \inf\{f(x): g_i(x)\le 0,\ h_j(x)=0\}'
+  validity: 'Holds for every optimisation problem, convex or not: for feasible x and mu >= 0, L(x, mu, nu) <= f(x), so d(mu, nu) <= f(x). The supremum and infimum need not be attained. The difference p* - d* is the duality gap, defined unless both are infinite with the same sign.'
   tags:
   - optimisation
   keywords:
@@ -228,7 +229,7 @@
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
     locator: "section 5.2"
-  notes: p* is the optimal primal value, d* the optimal dual value.
+  notes: p* is the optimal primal value, d* the optimal dual value; L = f + sum mu_i g_i + sum nu_j h_j and d is its infimum over x.
 - id: opt.slater
   title: Slater's condition and strong duality
   kind: theorem
@@ -298,8 +299,8 @@
   statement_latex: '\lVert x_{k}-x^{*}\rVert^{2}\le \Bigl(1-\frac{m}{L}\Bigr)^{k}\lVert x_0-x^{*}\rVert^{2}\quad
     (t=1/L);\qquad \text{quadratic: } \rho=\max_i|1-t\lambda_i|'
   validity: |-
-    f is m-strongly convex and L-smooth, with step t = 1/L. The contraction factor is at most 1 - m/L (with t = 2/(m + L) it is (L - m)/(L + m)), so convergence is linear.
-    On a quadratic with Hessian eigenvalues lambda_i, the error contracts by rho per step. It converges if and only if 0 < t < 2 / lambda_max.
+    f is m-strongly convex and L-smooth, with step t = 1/L. The distance ||x_k - x*|| shrinks per step by a factor of at most 1 - m/L (with t = 2/(m + L), at most (L - m)/(L + m)), so convergence is linear. The squared distance shrinks by the square of that factor, so the displayed bound is a weaker form.
+    On a quadratic with Hessian eigenvalues lambda_i, the error norm shrinks by a factor of at most rho per step. The iteration converges from every starting point if and only if 0 < t < 2 / lambda_max.
   tags:
   - optimisation
   keywords:
@@ -340,9 +341,9 @@
   section: methods
   verification: stated
   statement_latex: \sum_{k=1}^{\infty}\eta_k=\infty,\qquad \sum_{k=1}^{\infty}\eta_k^{2}<\infty
-  validity: 'Step sizes eta_k > 0 for stochastic approximation x_{k+1} = x_k - eta_k g_k, with an unbiased
-    gradient estimate of bounded variance, under the regularity conditions of the original paper. The first
-    condition lets the iterate travel any distance; the second damps the noise. Example: eta_k = 1/k.'
+  validity: |-
+    Step sizes eta_k > 0 for stochastic approximation x_{k+1} = x_k - eta_k g_k, with an unbiased gradient estimate of bounded variance, under the regularity conditions of the original paper. The first condition lets the iterate travel any distance; the second damps the noise. Example: eta_k = 1/k.
+    Then x_k converges in mean square to the root of the mean gradient (the minimiser, for a suitable convex objective). The step-size conditions alone are not enough: for a gradient that grows faster than linearly the iteration can diverge.
   tags:
   - optimisation
   keywords:
@@ -378,14 +379,15 @@
     locator: "section 2.2 (Optimal methods)"
   notes: y_k is the extrapolated point at which the gradient is evaluated; beta_k is the extrapolation weight.
 - id: opt.gd_quadratic_iterate
-  title: 'Gradient descent on a quadratic: closed-form iterate'
+  title: Gradient of a one-variable quadratic and its gradient-descent iterate
   kind: derivative
   chapter: math.optimisation
   section: rates
   verification: symbolic
   statement_latex: \frac{\mathrm{d}}{\mathrm{d}x}\Bigl[\tfrac12 q x^{2}+c x\Bigr] = q x + c
-  validity: One-variable case of grad f = Qx + c. The gradient step is x - t(qx + c) = (1 - tq) x - tc,
-    so the error to the minimiser -c/q is multiplied by (1 - tq) at each step.
+  validity: |-
+    One-variable case of grad f = Qx + c. The gradient step is x - t(qx + c) = (1 - tq) x - tc, so the distance to the stationary point -c/q (q nonzero) is multiplied by (1 - tq) at each step.
+    For q > 0 that point is the minimiser, and x_k = (1 - tq)^k (x_0 + c/q) - c/q converges to it from every x_0 if and only if 0 < t < 2/q.
   tags:
   - optimisation
   keywords:
@@ -430,9 +432,9 @@
   section: entropy
   verification: stated
   statement_latex: H(X,Y)=-\sum_{x,y}p(x,y)\log p(x,y),\qquad H(Y\mid X)=\sum_x p(x)H(Y\mid X=x)=H(X,Y)-H(X)
-  validity: 'X and Y are discrete with joint mass function p(x, y). Conditioning never increases entropy
-    on average: H(Y|X) <= H(Y), with equality if and only if X and Y are independent. H(Y|X) is not symmetric:
-    in general H(Y|X) != H(X|Y).'
+  validity: 'X and Y are discrete with joint mass function p(x, y) and finite entropies (automatic for finite alphabets).
+    Conditioning never increases entropy on average: H(Y|X) <= H(Y), with equality if and only if X and Y are independent.
+    H(Y|X) is not symmetric: in general H(Y|X) != H(X|Y).'
   tags:
   - information theory
   keywords:
@@ -450,7 +452,7 @@
   section: entropy
   verification: stated
   statement_latex: H(X_1,\dots,X_n)=\sum_{k=1}^{n}H(X_k\mid X_{k-1},\dots,X_1)\ \le\ \sum_k H(X_k)
-  validity: 'Discrete random variables. The inequality is equality iff the X_k are mutually independent. For two variables: H(X,Y) = H(X) + H(Y|X).'
+  validity: 'Discrete random variables with finite entropies (automatic for finite alphabets). The inequality is equality iff the X_k are mutually independent. For two variables: H(X,Y) = H(X) + H(Y|X).'
   tags:
   - information theory
   keywords:
@@ -501,7 +503,7 @@
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
     locator: section 2.3
-  notes: p is the reference (true) distribution whose probabilities weight the sum, q the approximating distribution.
+  notes: p is the true (data) distribution whose probabilities weight the sum, q the approximating (model) distribution.
 - id: info.gibbs_inequality
   title: Gibbs' inequality (non-negativity of KL divergence)
   kind: theorem
@@ -609,9 +611,9 @@
   section: inequalities
   verification: stated
   statement_latex: H(X\mid Y)\le H_b(P_e)+P_e\log(|\mathcal X|-1)
-  validity: X takes values in a finite set of size |X|. hat X = g(Y) is any estimator of X from Y, and P_e
-    = Pr(hat X != X). H_b is the binary entropy in the same log base. The inequality lower-bounds the error
-    probability of any decoder.
+  validity: |-
+    X takes values in a finite set of size |X| >= 2. hat X = g(Y) is any estimator of X from Y that takes values in the same set, and P_e = Pr(hat X != X). H_b is the binary entropy in the same log base. The inequality lower-bounds the error probability of any such decoder.
+    If the estimator may also output a value outside that set, such as an erasure, replace log(|X| - 1) by log |X|.
   tags:
   - information theory
   keywords:
@@ -632,7 +634,8 @@
     h\bigl(\mathcal N(\mu,\Sigma)\bigr)=\tfrac12\log\bigl((2\pi\mathrm{e})^{d}\det\Sigma\bigr)
   validity: 'The natural logarithm gives nats. Differential entropy can be negative and changes under rescaling:
     h(aX) = h(X) + log|a|. Among densities on the real line with variance sigma^2, the Gaussian has the
-    largest differential entropy.'
+    largest differential entropy. In d dimensions Sigma must be positive definite: a singular covariance has
+    no density on R^d.'
   tags:
   - information theory
   keywords:

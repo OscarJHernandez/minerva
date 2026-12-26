@@ -32,7 +32,7 @@
   section: flows
   verification: dimensional
   statement_latex: 'Q = \frac{\pi R^{4}\,\Delta P}{8\,\mu L}'
-  validity: "Steady, laminar, fully developed flow of an incompressible Newtonian fluid of viscosity μ in a straight circular pipe of radius R and length L. No slip at the wall."
+  validity: "Steady, laminar, fully developed flow of an incompressible Newtonian fluid of viscosity μ in a straight circular pipe of radius R and length L. No slip at the wall. The pipe is horizontal, or ΔP is taken as the drop of P + ρgh (density ρ, height h)."
   check:
     kind: equation
     lhs: "Q"

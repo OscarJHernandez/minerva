@@ -30,7 +30,7 @@
     result: "(1/(1 + exp(-z)))*(1 - 1/(1 + exp(-z)))"
   validity: z is real. The identity gives the derivative in terms of the sigmoid itself.
   tags: [machine learning, logistic regression, backpropagation]
-  reference: {source: "Bishop, Pattern Recognition and Machine Learning (Springer, 2006)", locator: "§4.2 (the logistic sigmoid)"}
+  reference: {source: "Bishop, Pattern Recognition and Machine Learning (Springer, 2006)", locator: "§4.3.2, eq. (4.88) (derivative of the logistic sigmoid)"}
   keywords: [sigmoid, sigmoid derivative, derivative of the logistic function, logistic function, sigma prime, activation function derivative]
 - id: ml.logistic_likelihood_score
   title: Score of the Bernoulli log-likelihood in logistic regression
@@ -136,7 +136,7 @@
   reference: {source: "Bishop, Pattern Recognition and Machine Learning (Springer, 2006)", locator: "§4.3.4 (multiclass logistic regression)"}
   keywords: [softmax cross-entropy gradient, p minus y, softmax derivative, backpropagation, categorical cross-entropy gradient, multinomial logistic regression gradient, prediction minus target]
 - id: ml.softmax_jacobian
-  title: Derivative of a softmax output with respect to its own logit
+  title: Jacobian of the softmax (derivative of an output with respect to a logit)
   kind: derivative
   chapter: math.machine_learning
   section: softmax
@@ -173,8 +173,8 @@
   chapter: math.machine_learning
   section: regression
   verification: symbolic
-  validity: The ridge gradient with one weight and two examples. The derivative is zero exactly at w = (x1
-    y1 + x2 y2) / (x1^2 + x2^2 + lambda).
+  validity: The ridge gradient with one weight and two examples, lambda >= 0. If x1^2 + x2^2 + lambda > 0, the
+    derivative is zero exactly at w = (x1 y1 + x2 y2) / (x1^2 + x2^2 + lambda), the minimum.
   statement_latex: \frac{\mathrm{d}}{\mathrm{d}w}\Bigl[\sum_{i=1}^{2}(y_i-x_iw)^2+\lambda w^2\Bigr]=2\Bigl[(x_1^2+x_2^2+\lambda)w-(x_1y_1+x_2y_2)\Bigr]
   check:
     kind: derivative

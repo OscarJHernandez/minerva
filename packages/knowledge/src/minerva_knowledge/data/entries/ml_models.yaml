@@ -21,9 +21,8 @@
   - MAP decision rule
   - minimum error rule
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 2.4 (Statistical decision theory)"
-    2009): 
   provenance: original
 - id: cls.bayes_risk_general_loss
   title: Bayes decision under a loss matrix
@@ -133,9 +132,8 @@
   - common covariance
   - linear decision boundary
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 4.3 (Linear discriminant analysis)"
-    2009): 
   provenance: original
 - id: cls.qda_discriminant
   title: Quadratic discriminant function
@@ -156,9 +154,8 @@
   - class-specific covariance
   - quadratic decision boundary
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 4.3 (Linear discriminant analysis: quadratic case)"
-    2009): 
   provenance: original
 - id: cls.fisher_criterion
   title: Fisher's linear discriminant criterion
@@ -166,7 +163,7 @@
   chapter: math.classification
   section: generative
   verification: stated
-  validity: Two classes, S_W the within-class scatter (invertible), S_B = (m_1 - m_0)(m_1 - m_0)^T. The
+  validity: Two classes with means m_1 != m_0, S_W the within-class scatter (invertible), S_B = (m_1 - m_0)(m_1 - m_0)^T. The
     maximiser is unique up to a nonzero scale.
   statement_latex: J(w)=\frac{w^{\top}S_{B}w}{w^{\top}S_{W}w},\qquad w^{*}\propto S_{W}^{-1}(m_{1}-m_{0})
   tags:
@@ -202,9 +199,8 @@
   - sigmoid posterior
   - logit model
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 4.4 (Logistic regression)"
-    2009): 
   provenance: original
 - id: cls.lda_logistic_link
   title: Gaussian classes with a common covariance give a logistic posterior
@@ -249,9 +245,8 @@
   - subgradient of the hinge loss
   - slack variable
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 12.3.2 (The SVM as a penalization method)"
-    2009): 
   provenance: original
 - id: cls.svm_primal
   title: Soft-margin SVM primal
@@ -276,7 +271,7 @@
   - slack
   reference:
     source: Cortes and Vapnik, Support-vector networks, Machine Learning 20 (1995)
-    locator: equations 2 to 5
+    locator: "section 3 (The soft margin hyperplane), equations (22) to (24)"
     url: https://doi.org/10.1007/BF00994018
   provenance: original
 - id: cls.svm_dual
@@ -302,7 +297,7 @@
   - strong duality
   reference:
     source: Cortes and Vapnik, Support-vector networks, Machine Learning 20 (1995)
-    locator: section 3
+    locator: "appendix A.2 (linear slack penalty); hard margin in section 2.1"
     url: https://doi.org/10.1007/BF00994018
   provenance: original
 - id: cls.svm_kkt
@@ -312,9 +307,11 @@
   section: svm
   verification: stated
   validity: f(x) = w^T x + b. Complementary slackness splits the points into non-support, margin and bound
-    support vectors. These conditions are necessary and sufficient here (convex problem).
+    support vectors. Together with 0 <= alpha_i <= C and sum_i alpha_i y_i = 0 these conditions are
+    necessary and sufficient (convex problem).
   statement_latex: \alpha_{i}=0\Rightarrow y_{i}f(x_{i})\ge1,\quad 0<\alpha_{i}<C\Rightarrow y_{i}f(x_{i})=1,\quad
-    \alpha_{i}=C\Rightarrow y_{i}f(x_{i})\le1,\quad w=\sum_{i}\alpha_{i}y_{i}x_{i}
+    \alpha_{i}=C\Rightarrow y_{i}f(x_{i})\le1,\quad w=\sum_{i}\alpha_{i}y_{i}x_{i},\quad
+    0\le\alpha_{i}\le C,\quad \sum_{i}\alpha_{i}y_{i}=0
   tags:
   - classification
   - svm
@@ -337,9 +334,10 @@
   section: svm
   verification: stated
   validity: K a positive semidefinite kernel with reproducing kernel Hilbert space H, lambda > 0, a regulariser
-    that is a strictly increasing function of the RKHS norm; the loss is arbitrary.
-  statement_latex: f^{*}(x)=\sum_{i=1}^{n}\alpha_{i}K(x_{i},x)\quad\text{minimises}\quad \sum_{i}L\bigl(y_{i},f(x_{i})\bigr)+\lambda\lVert
-    f\rVert_{\mathcal H}^{2}
+    that is a strictly increasing function of the RKHS norm; the loss is arbitrary. Every minimiser,
+    if one exists, has this form; one exists, for example, when the loss is bounded below and continuous in f(x).
+  statement_latex: f^{*}\in\arg\min_{f\in\mathcal H}\ \sum_{i=1}^{n}L\bigl(y_{i},f(x_{i})\bigr)+\lambda\lVert
+    f\rVert_{\mathcal H}^{2}\ \Longrightarrow\ f^{*}(x)=\sum_{i=1}^{n}\alpha_{i}K(x_{i},x)
   tags:
   - classification
   - kernels
@@ -361,9 +359,9 @@
   chapter: math.classification
   section: svm
   verification: stated
-  validity: K symmetric on a set X. Equivalence of an inner-product feature map and positive semidefiniteness
-    of all finite Gram matrices (Mercer for continuous K on a compact domain).
-  statement_latex: K(x,x')=\varphi(x)^{\top}\varphi(x')\iff \text{every Gram matrix }K_{ij}=K(x_{i},x_{j})\text{
+  validity: K symmetric on a set X. The left side holds for some feature map phi into a Hilbert space H, possibly
+    infinite-dimensional, exactly when all finite Gram matrices are positive semidefinite (Mercer for continuous K on a compact domain).
+  statement_latex: K(x,x')=\langle\varphi(x),\varphi(x')\rangle_{\mathcal H}\iff \text{every Gram matrix }K_{ij}=K(x_{i},x_{j})\text{
     is symmetric positive semidefinite}
   tags:
   - kernels
@@ -400,9 +398,8 @@
   - kernel parameters
   - gamma
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 12.3.1 (Computing the SVM for classification)"
-    2009): 
   provenance: original
 - id: cls.perceptron_update
   title: Perceptron update rule
@@ -455,8 +452,9 @@
   chapter: math.classification
   section: discriminative
   verification: stated
-  validity: Asymptotic statement for the 1-nearest-neighbour rule with a metric on a separable space and
-    the Bayes risk R*. It says nothing about finite n or the choice of k.
+  validity: Asymptotic statement for the 1-nearest-neighbour rule and the Bayes risk R*, for i.i.d.
+    samples in a separable metric space where, with probability one, x is a continuity point of both class
+    densities or a point of positive probability. It says nothing about finite n or the choice of k.
   statement_latex: R^{*}\le R_{\mathrm{1NN}}\le 2R^{*}\bigl(1-R^{*}\bigr)\le 2R^{*}\quad(\text{two classes,
     } n\to\infty)
   tags:
@@ -480,7 +478,8 @@
   section: evaluation
   verification: stated
   validity: Binary confusion counts. Precision is undefined when TP + FP = 0 and recall when TP + FN =
-    0; F1 is undefined when both TP = 0 and FP + FN = 0.
+    0; the form 2PR/(P + R) needs TP > 0. The count form gives F1 = 0 when TP = 0 and FP + FN > 0, and is undefined
+    when TP = FP = FN = 0.
   statement_latex: P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN},\quad F_{1}=\frac{2PR}{P+R}=\frac{2TP}{2TP+FP+FN}
   tags:
   - classification
@@ -526,7 +525,8 @@
   section: evaluation
   verification: symbolic
   validity: 'Binary outcomes y_i in {0, 1} and predicted probabilities p_i in [0, 1]. It is a strictly
-    proper scoring rule: the expected score is minimised by the true probability.'
+    proper scoring rule: the expected score is minimised by the true probability.
+    Brier (1950) sums over all categories, which gives twice this value for a binary outcome.'
   statement_latex: B=\frac1n\sum_{i}(p_{i}-y_{i})^{2},\qquad \frac{d}{dp}(p-y)^{2}=2(p-y)
   check:
     kind: derivative
@@ -553,8 +553,10 @@
   chapter: math.classification
   section: evaluation
   verification: stated
-  validity: Bins are the user's choice and change the estimate; the sum above is a summary of the gap
-    over those bins, not a property of the model alone.
+  validity: Binary Y with p-hat the predicted probability of Y = 1. Bin b holds n_b of the n predictions,
+    with mean outcome y-bar_b and mean prediction p-bar_b. The source uses the confidence and accuracy of the
+    predicted class instead, which can give a different number. Bins are the user's choice and change the estimate;
+    the sum is a summary of the gap over those bins, not a property of the model alone.
   statement_latex: '\text{calibrated: }P(Y=1\mid \hat p=q)=q\ \ \forall q;\qquad \widehat{\mathrm{ECE}}=\sum_{b}\frac{n_{b}}{n}\bigl|\overline{y}_{b}-\overline{p}_{b}\bigr|'
   tags:
   - classification
@@ -594,9 +596,8 @@
   - node impurity
   - CART split criterion
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 9.2.3 (Classification trees)"
-    2009): 
   provenance: original
 - id: tree.entropy_impurity
   title: Entropy impurity
@@ -618,9 +619,8 @@
   - information
   - impurity measure
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "section 9.2.3 (Classification trees)"
-    2009): 
   provenance: original
 - id: tree.information_gain
   title: Information gain of a split
@@ -665,7 +665,7 @@
   - threshold search
   reference:
     source: Breiman, Friedman, Olshen and Stone, Classification and Regression Trees (Wadsworth, 1984)
-    locator: chapter 4
+    locator: "section 2.4 (Initial tree growing methodology); chapter 8 for regression trees"
   provenance: original
 - id: tree.regression_split_variance
   title: Variance reduction for regression trees
@@ -711,9 +711,8 @@
   - 36.8 percent
   - 63.2 percent
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "sections 7.11 (Bootstrap methods) and 15.3.1 (Out of bag samples)"
-    2009): 
   provenance: original
 - id: tree.bagging_variance
   title: Variance of an average of correlated predictors
@@ -735,9 +734,8 @@
   - decorrelating trees
   - ensemble variance
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "sections 15.2 and 15.4.1 (Variance and the de-correlation effect)"
-    2009): 
   provenance: original
 - id: tree.bagging_breiman
   title: Bagging (bootstrap aggregation)
@@ -745,8 +743,9 @@
   chapter: math.trees_ensembles
   section: bagging
   verification: stated
-  validity: Each f^{*b} is fitted on a bootstrap sample of the training set. It reduces the variance of
-    unstable learners (trees); it does not reduce bias.
+  validity: Each f^{*b} is fitted on a bootstrap sample of the training set. The gain is mainly a
+    lower variance for unstable learners (trees). It is not a reliable way to reduce bias, since averaging does
+    not change the expected fit of a single bootstrap-fitted learner.
   statement_latex: \hat f_{\mathrm{bag}}(x)=\frac1B\sum_{b=1}^{B}\hat f^{*b}(x)\quad(\text{regression}),\qquad
     \text{majority vote of }\hat f^{*b}(x)\quad(\text{classification})
   tags:
@@ -759,7 +758,7 @@
   - majority vote of trees
   reference:
     source: Breiman, Bagging predictors, Machine Learning 24 (1996)
-    locator: section 2
+    locator: "section 1 (definition), sections 2 and 3 (classification and regression trees)"
     url: https://doi.org/10.1007/BF00058655
   provenance: original
 - id: tree.random_forest
@@ -768,7 +767,8 @@
   chapter: math.trees_ensembles
   section: bagging
   verification: stated
-  validity: Trees grown without pruning. The subset size m is the user's choice (common defaults are about
+  validity: Trees grown without pruning. The average is the regression forest; for classification the trees
+    vote for a class (or their class probabilities are averaged). The subset size m is the user's choice (common defaults are about
     p/3 for regression and sqrt(p) for classification, which are defaults, not theorems).
   statement_latex: \hat f_{\mathrm{rf}}(x)=\frac1B\sum_{b}T_{b}(x;\Theta_{b}),\qquad \Theta_{b}:\ \text{bootstrap
     sample and a random subset of } m\le p \text{ features at every split}
@@ -783,7 +783,7 @@
   - decorrelated trees
   reference:
     source: Breiman, Random forests, Machine Learning 45 (2001)
-    locator: section 1 and 2
+    locator: "sections 1.1, 3 and 4 (random input selection), 11 (regression)"
     url: https://doi.org/10.1023/A:1010933404324
   provenance: original
 - id: tree.adaboost_alpha
@@ -813,7 +813,7 @@
   reference:
     source: Freund and Schapire, A decision-theoretic generalization of on-line learning and an application
       to boosting, J. Comput. Syst. Sci. 55 (1997)
-    locator: section 3
+    locator: "section 4.1 (the vote weight there is ln(1/beta_t) = 2 alpha_t)"
     url: https://doi.org/10.1006/jcss.1997.1504
   provenance: original
 - id: tree.adaboost_normaliser
@@ -836,7 +836,7 @@
   reference:
     source: Freund and Schapire, A decision-theoretic generalization of on-line learning and an application
       to boosting, J. Comput. Syst. Sci. 55 (1997)
-    locator: section 3
+    locator: "section 4 (Boosting; theorem 6)"
     url: https://doi.org/10.1006/jcss.1997.1504
   provenance: original
 - id: tree.adaboost_training_bound
@@ -845,8 +845,9 @@
   chapter: math.trees_ensembles
   section: boosting
   verification: stated
-  validity: H = sign(F), F = sum_t alpha_t h_t, uniform initial weights, every weak learner with edge
-    gamma_t = 1/2 - eps_t. A tie F = 0 is counted as an error here.
+  validity: H = sign(F), F = sum_t alpha_t h_t with h_t in {-1, +1} and alpha_t = (1/2) ln((1 - eps_t)/eps_t), where
+    0 < eps_t < 1 is the error of h_t under D_t and gamma_t = 1/2 - eps_t. D_1 is uniform and D_{t+1}(i) = D_t(i)
+    exp(-alpha_t y_i h_t(x_i)) / Z_t with Z_t the normaliser. A tie F = 0 is counted as an error here.
   statement_latex: \frac1n\sum_{i}\mathbf 1\{H(x_{i})\ne y_{i}\}\le\frac1n\sum_{i}\mathrm{e}^{-y_{i}F(x_{i})}=\prod_{t=1}^{T}Z_{t}\le\exp\Bigl(-2\sum_{t}\gamma_{t}^{2}\Bigr)
   tags:
   - boosting
@@ -869,7 +870,7 @@
   section: boosting
   verification: stated
   validity: Exponential loss, labels in {-1, +1}, G a {-1, +1} classifier and err_m its weighted error
-    under the weights exp(-y_i F_{m-1}(x_i)).
+    under the weights exp(-y_i F_{m-1}(x_i)), with 0 < err_m < 1.
   statement_latex: (\beta_{m},G_{m})=\arg\min_{\beta,G}\sum_{i}\mathrm{e}^{-y_{i}\bigl(F_{m-1}(x_{i})+\beta G(x_{i})\bigr)}\
     \Longrightarrow\ \beta_{m}=\tfrac12\ln\frac{1-\mathrm{err}_{m}}{\mathrm{err}_{m}}
   tags:
@@ -882,9 +883,8 @@
   - AdaBoost is gradient boosting
   - stagewise exponential loss minimisation
   reference:
-    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)"
     locator: "sections 10.3 and 10.4 (Exponential loss and AdaBoost)"
-    2009): 
   provenance: original
 - id: tree.gradient_boosting_pseudo_residual
   title: Gradient boosting pseudo-residual
@@ -940,7 +940,7 @@
   - gradient and Hessian of the logistic loss
   reference:
     source: 'Friedman, Greedy function approximation: a gradient boosting machine, Ann. Statist. 29 (2001)'
-    locator: section 4.4
+    locator: "section 4.5 (there y is -1 or +1 and F is half the log-odds)"
     url: https://doi.org/10.1214/aos/1013203451
   provenance: original
 - id: tree.xgboost_objective
@@ -949,10 +949,10 @@
   chapter: math.trees_ensembles
   section: boosting
   verification: stated
-  validity: Second-order Taylor expansion of the loss at the current scores. g_i and h_i are its first and
-    second derivatives for example i, f_t is the new tree, T its number of leaves and w_j the leaf weights.
+  validity: Second-order Taylor expansion of the loss at the current scores; terms that do not depend on f_t are
+    dropped. g_i and h_i are its first and second derivatives for example i, f_t is the new tree, T its number of leaves and w_j the leaf weights.
     gamma and lambda are regularisation strengths chosen by the user.
-  statement_latex: \mathcal L^{(t)}\approx\sum_{i}\Bigl[g_{i}f_{t}(x_{i})+\tfrac12h_{i}f_{t}(x_{i})^{2}\Bigr]+\gamma
+  statement_latex: \tilde{\mathcal L}^{(t)}=\sum_{i}\Bigl[g_{i}f_{t}(x_{i})+\tfrac12h_{i}f_{t}(x_{i})^{2}\Bigr]+\gamma
     T+\tfrac12\lambda\sum_{j}w_{j}^{2}
   tags:
   - boosting
@@ -1163,10 +1163,10 @@
   - fan in fan out
   - uniform limit
   reference:
-    source: Glorot and Bengio, Understanding the difficulty of training deep feedforward neural networks,
-    locator: section 4.2
+    source: "Glorot and Bengio, Understanding the difficulty of training deep feedforward neural networks,
+      AISTATS 2010, PMLR 9:249-256"
+    locator: "section 4.2.1, equations (12) and (16)"
     url: "https://proceedings.mlr.press/v9/glorot10a.html"
-    AISTATS 2010: 
   provenance: original
 - id: nn.he_init
   title: He (Kaiming) initialisation
@@ -1175,8 +1175,9 @@
   section: init
   verification: stated
   validity: 'Zero-mean symmetric weights, independent of the inputs, ReLU units: the second moment of
-    relu(z) is half that of z for symmetric z, so the factor 2 restores unit gain.'
-  statement_latex: \operatorname{Var}(w)=\frac{2}{n_{\mathrm{in}}},\qquad \operatorname{Var}(z_{l})=n_{l}\operatorname{Var}(w_{l})\cdot\tfrac12\operatorname{Var}(z_{l-1})\
+    relu(z) is half that of z for symmetric z, so the factor 2 restores unit gain. n_in is the fan-in of
+    the layer, biases are zero, and the recursion holds for l >= 2 (the network input is not a ReLU output).'
+  statement_latex: \operatorname{Var}(w)=\frac{2}{n_{\mathrm{in}}},\qquad \operatorname{Var}(z_{l})=n_{\mathrm{in},l}\operatorname{Var}(w_{l})\cdot\tfrac12\operatorname{Var}(z_{l-1})\
     \text{for ReLU}
   tags:
   - neural networks

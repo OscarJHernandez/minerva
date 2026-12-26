@@ -46,7 +46,7 @@
   chapter: math.machine_learning
   section: gaussian
   verification: stated
-  validity: "x ~ N(mu, Sigma) in R^n, A an m x n matrix, b in R^m. A with full row rank gives a density on R^m; otherwise y is a degenerate (singular) Gaussian with no density. Sum of independent Gaussians is the case A = (I, I)."
+  validity: "x ~ N(mu, Sigma) in R^n, A an m x n matrix, b in R^m. y has a density on R^m exactly when A Sigma A^T is invertible, for example when Sigma is positive definite and A has full row rank; otherwise y is a degenerate (singular) Gaussian with no density. Sum of independent Gaussians is the case A = (I, I)."
   statement_latex: 'x\sim\mathcal N(\mu,\Sigma),\ y=Ax+b\ \Longrightarrow\ y\sim\mathcal N\bigl(A\mu+b,\ A\Sigma A^{\top}\bigr)'
   reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "§2.3.3"}
   tags: [probability, Gaussian, linear transformation]
@@ -106,7 +106,7 @@
   chapter: math.probability
   section: basics
   verification: stated
-  validity: "A_1, A_2, ... a finite or countable partition of the sample space with P(A_i) > 0; for the continuous form the joint density exists. The variance form needs finite second moments."
+  validity: "A_1, A_2, ... a finite or countable partition of the sample space with P(A_i) > 0; for the continuous form the joint density exists. The expectation form needs E|Y| finite, or Y ≥ 0 (both sides may then be infinite); finite conditional means alone are not enough. The variance form needs a finite second moment of Y."
   statement_latex: 'P(B)=\sum_i P(B\mid A_i)P(A_i),\quad p(y)=\int p(y\mid x)\,p(x)\,dx,\quad \mathbb E[Y]=\mathbb E\bigl[\mathbb E[Y\mid X]\bigr],\quad \operatorname{Var}Y=\mathbb E\bigl[\operatorname{Var}(Y\mid X)\bigr]+\operatorname{Var}\bigl(\mathbb E[Y\mid X]\bigr)'
   tags: [probability, conditioning, marginalisation, total variance]
   reference: {source: "Casella and Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Thm 1.3.5; Thms 4.4.3 and 4.4.7"}
@@ -142,8 +142,8 @@
   chapter: math.probability
   section: basics
   verification: stated
-  validity: "A discrete variable with r states whose parents have q_1, ..., q_k states, each conditional distribution of the child a free categorical distribution (no parameter tying). The count is of free parameters, so each row sums to one."
-  statement_latex: '\#\text{free parameters of }P(X\mid\mathrm{pa}(X))=(r-1)\prod_{j=1}^{k}q_j,\qquad \#\text{parameters of a Bayesian network}=\sum_{i}(r_i-1)\prod_{j\in\mathrm{pa}(i)}q_j'
+  validity: "A discrete variable with r states whose parents have q_1, ..., q_k states, each conditional distribution of the child a free categorical distribution (no parameter tying). In the network count, r_i is the number of states of node i. The count is of free parameters, so each row sums to one."
+  statement_latex: '\#\text{free parameters of }P(X\mid\mathrm{pa}(X))=(r-1)\prod_{j=1}^{k}q_j,\qquad \#\text{parameters of a Bayesian network}=\sum_{i}(r_i-1)\prod_{j\in\mathrm{pa}(i)}r_j'
   tags: [probability, Bayesian network, graphical model, parameter count]
   reference: {source: "Koller and Friedman, Probabilistic Graphical Models (MIT Press, 2009)", locator: "Chapter 5 (tabular conditional probability distributions)"}
   keywords: [number of free parameters of a conditional probability table, CPD free parameters, CPT parameters, tabular conditional probability distribution, Bayesian network number of parameters, parents configurations times states minus one, number of parameters in a belief network, naive Bayes parameter count]

@@ -7,7 +7,7 @@
   section: optics_interference
   verification: dimensional
   statement_latex: '2n_f t\cos\theta_f = \left(m+\tfrac{1}{2}\right)\lambda_0\ \text{(bright, one phase flip)},\qquad 2n_f t\cos\theta_f = m\lambda_0\ \text{(bright, none or two flips)}'
-  validity: "Film of uniform thickness t and index n_f between two media. Light of vacuum wavelength λ₀ is reflected at angle θ_f inside the film. Only the first two reflections are counted."
+  validity: "Film of uniform thickness t and index n_f between two transparent media. Light of vacuum wavelength λ₀ is reflected at angle θ_f inside the film. Only the first two reflections are counted. The flip count in the notes holds at any angle for s-polarised light, and for p-polarised light when the angle at each surface is below its Brewster angle (as near normal incidence)."
   check:
     kind: equation
     lhs: "d"
@@ -17,9 +17,9 @@
     - {name: d, meaning: optical path difference 2 n_f t cos(theta_f), unit: "m"}
     - {name: m, meaning: interference order, unit: "1"}
     - {name: lam, meaning: vacuum wavelength, unit: "m"}
-  reference: {source: "E. Hecht, Optics", locator: "Ch. 9 (Interference)"}
+  reference: {source: "E. Hecht, Optics, 5th ed. (Pearson)", locator: "Ch. 9 (Interference)"}
   keywords: [thin film interference, soap film colours, anti-reflection coating, reflected light fringes, film thickness, phase change on reflection, oil slick]
-  notes: "A reflection off a medium of higher index flips the phase by half a wavelength. One flip: the film index is above both neighbours or below both (a soap film in air, an oil film on water, an air gap between glass plates). Two flips: the index rises through the stack, as for a coating whose index lies between those of air and glass. No flip: the index falls through the stack. The dark fringes follow from the same conditions with the two cases swapped. m is an integer, starting from 0 in the half-integer case and from 1 in the integer case."
+  notes: "A reflection off a medium of higher index flips the phase by half a wavelength. One flip: the film index is above both neighbours or below both (a soap film in air, an oil film on water, an air gap between glass plates). Two flips: the index rises through the stack, as for a coating whose index lies between those of air and glass. No flip: the index falls through the stack. The dark fringes follow from the same conditions with the two cases swapped. For p-polarised light, passing the Brewster angle at only one of the surfaces also swaps the two cases. m is an integer, starting from 0 in the half-integer case and from 1 in the integer case."
 - id: optics.fresnel.normal_incidence
   title: "Fresnel reflectance and transmittance at normal incidence"
   kind: identity
@@ -61,10 +61,10 @@
   section: optics_diffraction
   verification: stated
   statement_latex: 'I(\theta) = I_0\left(\frac{\sin\beta}{\beta}\right)^{2},\quad \beta = \frac{\pi a\sin\theta}{\lambda};\qquad \text{minima: } a\sin\theta = m\lambda,\ m = \pm1, \pm2, \dots'
-  validity: "Far-field (Fraunhofer) diffraction of a plane monochromatic wave of wavelength λ through one slit of width a, uniformly illuminated. θ is the angle from the forward direction. Scalar theory, small obliquity."
-  reference: {source: "E. Hecht, Optics", locator: "Ch. 10 (Diffraction)"}
+  validity: "Far-field (Fraunhofer) diffraction of a plane monochromatic wave of wavelength λ at normal incidence on one uniformly illuminated slit of width a. θ is the angle from the slit normal. Scalar theory, small obliquity."
+  reference: {source: "E. Hecht, Optics, 5th ed. (Pearson)", locator: "Ch. 10 (Diffraction)"}
   keywords: [single slit diffraction, fraunhofer diffraction, sinc squared, diffraction minima, slit width, central maximum width, dark fringes, narrow slit]
-  notes: "The central maximum is twice as wide as the others, spanning the first minima, and the secondary maxima are not exactly midway between minima. m = 0 is the central maximum, not a minimum."
+  notes: "The central maximum is twice as wide as the others, spanning the first minima, and the secondary maxima are not exactly midway between minima. m = 0 is the central maximum, not a minimum. For incidence at angle θ_i from the normal, replace sin θ by sin θ − sin θ_i."
 - id: optics.diffraction.grating_equation
   title: "Diffraction grating equation"
   kind: equation
@@ -72,7 +72,7 @@
   section: optics_diffraction
   verification: dimensional
   statement_latex: 'd\,(\sin\theta_m - \sin\theta_i) = m\lambda,\qquad m = 0, \pm1, \pm2, \dots'
-  validity: "Plane transmission or reflection grating of period d, light of wavelength λ at angle of incidence θ_i. Principal maxima at θ_m, with both angles measured by the same sign convention."
+  validity: "Plane transmission or reflection grating of period d, light of wavelength λ at angle of incidence θ_i. Principal maxima at θ_m. The medium is the same for both beams and λ is the wavelength in it. Angles are measured from the normal, and sin θ is the component of the propagation direction along the grating, across the lines."
   check:
     kind: equation
     lhs: "d*sin(theta)"
@@ -83,6 +83,6 @@
     - {name: theta, meaning: angle of the diffracted order (normal incidence), unit: "1"}
     - {name: m, meaning: diffraction order, unit: "1"}
     - {name: lam, meaning: wavelength, unit: "m"}
-  reference: {source: "E. Hecht, Optics", locator: "Ch. 10 (Diffraction)"}
+  reference: {source: "E. Hecht, Optics, 5th ed. (Pearson)", locator: "Ch. 10 (Diffraction)"}
   keywords: [diffraction grating, grating equation, grating maxima, diffraction orders, grating spacing, spectrometer]
-  notes: "At normal incidence this is d sin θ_m = mλ. Orders with |sin θ_m| > 1 do not exist. The maxima get narrower as more lines are illuminated; the width of each is set by the whole grating, not by d."
+  notes: "The undeflected beam and the specular reflection both have m = 0 and θ_0 = θ_i. If a reflection grating is described with angles on the same side of the normal having the same sign, the equation reads d(sin θ_i + sin θ_m) = mλ. At normal incidence both forms become d sin θ_m = mλ. Orders with |sin θ_m| > 1 do not exist. The maxima get narrower as more lines are illuminated; the width of each is set by the whole grating, not by d."

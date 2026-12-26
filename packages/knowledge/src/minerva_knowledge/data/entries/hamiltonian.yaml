@@ -8,7 +8,7 @@
   section: hamiltonian
   verification: stated
   statement_latex: '\dot{q}_i = \frac{\partial H}{\partial p_i},\qquad \dot{p}_i = -\frac{\partial H}{\partial q_i},\qquad \frac{\mathrm{d}H}{\mathrm{d}t} = \frac{\partial H}{\partial t}'
-  validity: "Holonomic system with canonical coordinates q_i and momenta p_i = ∂L/∂q̇_i."
+  validity: "Holonomic system whose applied forces all derive from a potential included in L. Any other generalised force Q_i, such as friction, would add a term Q_i to ṗ_i. The momenta p_i = ∂L/∂q̇_i can be solved for the velocities, and dH/dt is taken along a solution."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§8.1"}
   keywords: [hamilton's equations, hamiltonian, canonical equations, phase space, legendre transform, p dot, q dot]
   notes: "The Hamiltonian is H(q, p, t) = Σ p_i q̇_i − L."
@@ -31,7 +31,7 @@
   verification: stated
   statement_latex: '\{F, G\} = \sum_i\left(\frac{\partial F}{\partial q_i}\frac{\partial G}{\partial p_i} - \frac{\partial F}{\partial p_i}\frac{\partial G}{\partial q_i}\right),\qquad \frac{\mathrm{d}F}{\mathrm{d}t} = \{F, H\} + \frac{\partial F}{\partial t}'
   validity: "Convention {q, p} = 1. Some texts use the opposite sign."
-  reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§9.5"}
+  reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§9.5 (definition) and §9.6 (equations of motion)"}
   keywords: [poisson bracket, conserved quantity, time evolution, bracket with the hamiltonian, constant of motion]
   notes: "A quantity F with no explicit time dependence is conserved when {F, H} = 0."
 - id: mech.poisson.fundamental
@@ -85,7 +85,7 @@
   verification: dimensional
   statement_latex: 'J = \frac{E}{\omega},\qquad H = \frac{p^{2}}{2m} + \frac{m\omega^{2}x^{2}}{2}'
   validity: "Harmonic oscillator with energy E and angular frequency ω = √(k/m)."
-  notes: "J has the units of an action."
+  notes: "J has the units of an action. Here J = (1/2π)∮p dx. Goldstein defines J without the factor 1/(2π), which gives 2πE/ω."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§10.6"}
   check: {kind: equation, lhs: "J", rhs: "En/omega", units: {J: "kg*m**2/s", En: "kg*m**2/s**2", omega: "1/s"}}
   symbols:

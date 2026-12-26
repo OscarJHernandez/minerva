@@ -81,12 +81,20 @@ def test_an_interrupted_integral_does_not_spoil_the_later_ones() -> None:
     assert ran.returncode == 0 and ran.stdout.strip() == "False", ran.stderr
 
 
+def _busy(until: float) -> None:
+    """Work until `until`, in a function of its own.
+
+    CPython 3.13 leaves the last jump of a loop written directly in a `with` body out of its exception table, so a
+    signal that lands on that jump escapes the `with` (`pytest.raises` never sees it). From a call it cannot.
+    """
+    while time.monotonic() < until:
+        pass
+
+
 def test_a_step_with_its_own_time_leaves_the_outer_limit_running() -> None:
     started = time.monotonic()
     with pytest.raises(TimeUp), stop_at(started + 0.6):
         with pytest.raises(TimeUp), stop_after(0.1):
-            while True:
-                pass
-        while time.monotonic() - started < 20:
-            pass
+            _busy(started + 20)
+        _busy(started + 20)
     assert time.monotonic() - started < 15

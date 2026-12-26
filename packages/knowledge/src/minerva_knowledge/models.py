@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from minerva_engine import Rule, RuleCondition
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 EntryKind = Literal[
     "identity",
@@ -40,6 +40,9 @@ Verification = Literal[
 
 class Reference(BaseModel):
     """Pointer to a source. Citation only: no text from the source is reproduced."""
+
+    # An unquoted comma in a one-line YAML mapping cuts the source short and turns the rest into a stray key.
+    model_config = ConfigDict(extra="forbid")
 
     source: str
     locator: str | None = None
