@@ -332,6 +332,12 @@ class TurnDebug(BaseModel):
     # answered), and how many things the server had found in the draft.
     second_look: str = ""
     second_look_findings: int = 0
+    # The turn was answered twice (`two_replies.py`): empty when it was not, else `kept_first`, `took_second`,
+    # `no_pick` (the comparison named none; the first stands) or `failed` (no usable second reply). The calls and
+    # trace here are those of the reply shown plus the comparison; of the other attempt only its cost is kept.
+    second_reply: str = ""
+    other_reply_ms: int = 0
+    other_reply_calls: int = 0
     max_tool_calls: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)  # tracing.py event records, in order
     events_dropped: int = 0

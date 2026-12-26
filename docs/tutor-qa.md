@@ -85,7 +85,7 @@ uv run --with anthropic python scripts/tutor_qa.py run --minerva-url "$MINERVA_Q
 
 # Several models side by side, on the problems of an earlier run
 uv run --with anthropic python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
-    --models qwen3.5:35b,qwen4:35b-a3b --problems-file qa-runs/<run>/problems.jsonl
+    --models gemma4:26b,qwen4:35b-a3b --problems-file qa-runs/<run>/problems.jsonl
 
 # A graduate student who wants help, not the solution: ten problems per subject, one model, production settings
 uv run --with anthropic python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \

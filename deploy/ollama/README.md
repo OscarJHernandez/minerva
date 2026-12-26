@@ -8,17 +8,17 @@ model must not evict anyone else's, so Minerva gets **its own Ollama server** wi
 
 ```bash
 # 1. Link the models you want to try into a Minerva-only store and start a user service (no sudo):
-scripts/setup-ollama-instance.sh --ssh user@host --models qwen3.5:35b,gemma4:26b --port 11440
+scripts/setup-ollama-instance.sh --ssh user@host --models qwen4:35b-a3b,gemma4:26b --port 11440
 
 # 2. Reach it from your machine (it listens on the host's loopback only):
 ssh -N -f -L 11440:127.0.0.1:11440 user@host
-export MINERVA_LLM_MODE=ollama MINERVA_LLM_BASE_URL=http://127.0.0.1:11440 MINERVA_LLM_MODEL=qwen3.5:35b
+export MINERVA_LLM_MODE=ollama MINERVA_LLM_BASE_URL=http://127.0.0.1:11440 MINERVA_LLM_MODEL=qwen4:35b-a3b
 
 # 3. Compare models through the real agent loop:
-uv run python scripts/eval_models.py --base-url http://127.0.0.1:11440 --models qwen3.5:35b,gemma4:26b
+uv run python scripts/eval_models.py --base-url http://127.0.0.1:11440 --models qwen4:35b-a3b,gemma4:26b
 
 # 4. Once a base model is chosen, create the `minerva` model (fixed generation settings, shared weights):
-OLLAMA_HOST=127.0.0.1:11440 ollama create minerva -f <(sed 's|__BASE__|qwen3.5:35b|' deploy/ollama/Modelfile.template)
+OLLAMA_HOST=127.0.0.1:11440 ollama create minerva -f <(sed 's|__BASE__|qwen4:35b-a3b|' deploy/ollama/Modelfile.template)
 ```
 
 How it is isolated:

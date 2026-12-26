@@ -2,7 +2,8 @@
 
 One dot per run (a version of Minerva), a step line for the best score so far, and a label on each run that raised
 it. A score is the share of turns judged right; partial counts as 0. The data file holds scores, commit ids, dates
-and short labels only: never a problem, an answer or a host name.
+and short labels only: never a problem, an answer or a host name. `runs` belong to the current set (`suite`); a set that
+is no longer hidden moves to `earlier` with its runs, and scores on different sets are never compared or joined.
 
 Usage:
   python scripts/progress_chart.py add --from result.json --label "short name" [--change "what changed"]
@@ -80,13 +81,36 @@ def _count(value: Any, where: str, least: int = 0) -> int:
 
 
 def validate(data: Any) -> dict[str, Any]:
-    _keys(data, {"suite", "scoring", "runs"}, "progress.json")
+    _keys(data, {"suite", "scoring", "runs", "earlier"}, "progress.json")
+    _text(data["scoring"], "scoring", 600)
+    if not isinstance(data["earlier"], list):
+        raise DataError("earlier: needs a list")
+    for number, part in enumerate(data["earlier"], 1):
+        where = f"earlier set {number}: "
+        _keys(part, {"suite", "runs"}, where.rstrip(": "))
+        _validate_set(part, where)
+        if not part["runs"]:
+            raise DataError(f"{where}needs at least one run")
+    _validate_set(data, "")
+    names = [part["suite"]["name"] for part in sets(data)]
+    if len(set(names)) != len(names):
+        raise DataError("two sets have the same name")
+    return dict(data)
+
+
+def sets(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The earlier sets and then the current one, each with its `suite` and `runs`."""
+    return [*data["earlier"], {"suite": data["suite"], "runs": data["runs"]}]
+
+
+def _validate_set(data: dict[str, Any], prefix: str) -> None:
     suite = _keys(
-        data["suite"], {"name", "problems", "turns", "subjects", "model", "digest"}, "suite"
+        data["suite"],
+        {"name", "problems", "turns", "subjects", "model", "digest"},
+        f"{prefix}suite",
     )
     for key in ("name", "model", "digest"):
-        _text(suite[key], f"suite.{key}", 60)
-    _text(data["scoring"], "scoring", 600)
+        _text(suite[key], f"{prefix}suite.{key}", 60)
     _count(suite["problems"], "suite.problems", 1)
     subjects = suite["subjects"]
     if not isinstance(subjects, dict) or not subjects:
@@ -101,7 +125,7 @@ def validate(data: Any) -> dict[str, Any]:
     commits: list[str] = []
     last = dt.date.min
     for number, run in enumerate(data["runs"], 1):
-        where = f"run {number}"
+        where = f"{prefix}run {number}"
         _keys(run, {"commit", "date", "label", "change", "turns", "seconds_per_turn"}, where)
         commit = run["commit"]
         if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{7,40}", commit):
@@ -128,7 +152,6 @@ def validate(data: Any) -> dict[str, Any]:
         seconds = run["seconds_per_turn"]
         if type(seconds) not in (int, float) or not math.isfinite(seconds) or seconds <= 0:
             raise DataError(f"{where}: seconds_per_turn needs a positive number")
-    return dict(data)
 
 
 def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -160,6 +183,10 @@ def wilson(right: int, turns: int) -> tuple[float, float]:
 def noise_points(turns: int) -> int:
     """95% half-width of the difference of two independent shares of `turns` at 50%, the widest case."""
     return round(100 * Z * math.sqrt(2 * 0.25 / turns))
+
+
+def run_share(run: dict[str, Any], subject: str, turns: int) -> float:
+    return float(run["turns"][subject]["right"]) / turns
 
 
 def improvements(runs: Sequence[dict[str, Any]]) -> list[int]:
@@ -253,23 +280,43 @@ def _place(
 
 def chart(data: dict[str, Any], theme: str) -> str:
     """The chart as SVG text. Needs at least one run."""
-    runs, suite = data["runs"], data["suite"]
-    if not runs:
+    parts = [part for part in sets(data) if part["runs"]]
+    if not parts:
         raise DataError("no runs yet: there is nothing to draw")
     c = THEMES[theme]
-    count, turns = len(runs), suite["turns"]
-    slot = (RIGHT - LEFT) / count
-    xs = [LEFT + slot * (i + 0.5) for i in range(count)]
+    runs = [run for part in parts for run in part["runs"]]
+    # (first, end) of each set's runs in `runs`; half a slot is left free between two sets.
+    spans: list[tuple[int, int]] = []
+    for part in parts:
+        first_run = spans[-1][1] if spans else 0
+        spans.append((first_run, first_run + len(part["runs"])))
+    count = len(runs)
+    slot = (RIGHT - LEFT) / (count + 0.5 * (len(parts) - 1))
+    xs = [
+        LEFT + slot * (i + 0.5 + 0.5 * gap)
+        for gap, (start, end) in enumerate(spans)
+        for i in range(start, end)
+    ]
     radius = max(2.5, min(5.0, slot * 0.4))
 
     def y_of(share: float) -> float:
         return BOTTOM - (BOTTOM - TOP) * share
 
-    ys = [y_of(total(run, "right") / turns) for run in runs]
-    raised = improvements(runs)
+    shares_right = [
+        total(run, "right") / part["suite"]["turns"] for part in parts for run in part["runs"]
+    ]
+    ys = [y_of(share) for share in shares_right]
+    # Runs that raised the best score of their own set.
+    raised_by_set = [
+        [start + i for i in improvements(part["runs"])]
+        for part, (start, _) in zip(parts, spans, strict=True)
+    ]
+    raised = [i for found in raised_by_set for i in found]
+    suite = parts[-1]["suite"]
+    names = suite["name"] if len(parts) == 1 else f"{len(parts)} hidden sets"
     out = [
         _words(8, 20, "Turns judged right", c["ink"], 16, more=' font-weight="600"'),
-        _words(8, 39, f"{suite['name']} · {turns} turns · {suite['model']}", c["muted"]),
+        _words(8, 39, f"{names} · {suite['turns']} turns · {suite['model']}", c["muted"]),
         _dot(13, 53, 4.5, c["accent"], c["surface"]),
         _words(22, 57.5, "new best", c["muted"]),
         _dot(95, 53, 4.5, c["other"], c["surface"]),
@@ -284,26 +331,35 @@ def chart(data: dict[str, Any], theme: str) -> str:
 
     taken: list[Box] = [(x - radius - 1, y - radius - 1, x + radius + 1, y + radius + 1)
                         for x, y in zip(xs, ys, strict=True)]  # fmt: skip
-    path, best_y = f"M{_n(xs[0])} {_n(ys[0])}", ys[0]
-    for i in raised[1:]:
-        path += f"H{_n(xs[i])}V{_n(ys[i])}"
-        taken.append((xs[raised[0]], best_y - 2, xs[i], best_y + 2))
-        taken.append((xs[i] - 2, ys[i], xs[i] + 2, best_y))
-        best_y = ys[i]
-    taken.append((xs[raised[-1]], best_y - 2, xs[-1], best_y + 2))
-    path += f"H{_n(xs[-1])}"
+    gain: dict[int, float] = {}
+    path = ""
+    for found, (_, end) in zip(raised_by_set, spans, strict=True):
+        best_y = ys[found[0]]
+        path += f"M{_n(xs[found[0]])} {_n(best_y)}"
+        for previous, i in itertools.pairwise(found):
+            path += f"H{_n(xs[i])}V{_n(ys[i])}"
+            taken.append((xs[found[0]], best_y - 2, xs[i], best_y + 2))
+            taken.append((xs[i] - 2, ys[i], xs[i] + 2, best_y))
+            gain[i] = ys[previous] - ys[i]
+            best_y = ys[i]
+        taken.append((xs[found[-1]], best_y - 2, xs[end - 1], best_y + 2))
+        path += f"H{_n(xs[end - 1])}"
     out.append(f'<path d="{path}" fill="none" stroke="{c["accent"]}" stroke-width="2"/>')
+    dividers = [(xs[start - 1] + xs[start]) / 2 for start, _ in spans[1:]]
+    for x in dividers:
+        out.append(_line(x, LABEL_TOP + 8, x, BOTTOM + 40, c["axis"]))
+        taken.append((x - 2, LABEL_TOP, x + 2, BOTTOM))
 
-    # The first run and the current best are labelled first, then the largest gains.
-    gain = {i: ys[p] - ys[i] for p, i in itertools.pairwise(raised)}
-    order = list(dict.fromkeys([raised[-1], raised[0], *sorted(gain, key=lambda i: -gain[i])]))
+    # The current best and the first run of each set are labelled first, then the largest gains.
+    ends = [i for found in reversed(raised_by_set) for i in (found[-1], found[0])]
+    order = list(dict.fromkeys([*ends, *sorted(gain, key=lambda i: -gain[i])]))
     labels: list[str] = []
     words: list[Box] = []
     halo = f' paint-order="stroke" stroke="{c["surface"]}" stroke-width="3"'
     for i in order:
         if len(words) == MAX_LABELS:
             break
-        text = f"{runs[i]['label']} {percent(100 * total(runs[i], 'right') / turns)}"
+        text = f"{runs[i]['label']} {percent(100 * shares_right[i])}"
         spot = _place(xs[i], ys[i], text, radius, taken, words)
         if spot is None:
             continue  # the table in docs/progress.md has every run
@@ -330,37 +386,59 @@ def chart(data: dict[str, Any], theme: str) -> str:
         named = x
         out.append(_line(xs[i], BOTTOM, xs[i], BOTTOM + 4, c["axis"]))
         out.append(_words(x, BOTTOM + 18, runs[i]["commit"][:7], c["muted"], 12, "middle", mono))
-    out.append(_words(RIGHT, BOTTOM + 35, "versions, oldest to newest →", c["muted"], anchor="end"))
+    if len(parts) == 1:
+        order_note = "versions, oldest to newest →"
+        out.append(_words(RIGHT, BOTTOM + 35, order_note, c["muted"], anchor="end"))
+    else:
+        for part, (start, end) in zip(parts, spans, strict=True):
+            middle = (xs[start] + xs[end - 1]) / 2
+            out.append(_words(middle, BOTTOM + 35, part["suite"]["name"], c["muted"], 13, "middle"))
 
     top = BOTTOM + 66
     out.append(_words(8, top, "By subject", c["ink"], 15, more=' font-weight="600"'))
     out.append(_words(RIGHT, top, "each band is 0 to 100%", c["muted"], anchor="end"))
     for name, size in suite["subjects"].items():
-        shares = [run["turns"][name]["right"] / size for run in runs]
+        shares = [
+            run["turns"][name]["right"] / part["suite"]["subjects"][name]
+            if name in run["turns"]
+            else None
+            for part in parts
+            for run in part["runs"]
+        ]
         head, low, high = top + 26, top + 62, top + 36
-        out.append(_words(8, head, f"{name} · {size} turns", c["ink"]))
-        now = f"now {percent(100 * shares[-1])}"
+        heading = f"{name} · {size} turns" if len(parts) == 1 else name
+        out.append(_words(8, head, heading, c["ink"]))
+        now = f"now {percent(100 * run_share(runs[-1], name, size))}"
         out.append(_words(RIGHT, head, now, c["ink"], anchor="end"))
         out.append(_line(LEFT, high, RIGHT, high, c["grid"]))
         out.append(_line(LEFT, low, RIGHT, low, c["grid"]))
-        points = [(x, low - (low - high) * s) for x, s in zip(xs, shares, strict=True)]
-        if count > 1:
-            joined = " ".join(f"{_n(x)},{_n(y)}" for x, y in points)
-            out.append(
-                f'<polyline points="{joined}" fill="none" stroke="{c["other"]}" '
-                'stroke-width="2" stroke-linejoin="round"/>'
-            )
-        small = [points[-1]] if count > 12 else points
-        out.extend(_dot(x, y, 3.5, c["other"], c["surface"]) for x, y in small)
+        for start, end in spans:
+            points = [
+                (xs[i], low - (low - high) * share)
+                for i in range(start, end)
+                if (share := shares[i]) is not None
+            ]
+            if len(points) > 1:
+                joined = " ".join(f"{_n(x)},{_n(y)}" for x, y in points)
+                out.append(
+                    f'<polyline points="{joined}" fill="none" stroke="{c["other"]}" '
+                    'stroke-width="2" stroke-linejoin="round"/>'
+                )
+            small = points[-1:] if count > 12 else points
+            out.extend(_dot(x, y, 3.5, c["other"], c["surface"]) for x, y in small)
+        for x in dividers:
+            out.append(_line(x, high, x, low, c["axis"]))
         top += 52
     height = top + 26
 
-    first, last = runs[0], runs[-1]
-    title = f"Share of turns judged right on {suite['name']}, by version of Minerva"
-    desc = (
-        f"{count} run{'s' if count > 1 else ''}. First: {percent(100 * total(first, 'right') / turns)}. "
-        f"Latest: {percent(100 * total(last, 'right') / turns)}. The table in docs/progress.md has every run."
-    )
+    title = f"Share of turns judged right on {names}, by version of Minerva"
+    told = []
+    for part, (start, end) in zip(parts, spans, strict=True):
+        told.append(
+            f"{part['suite']['name']}: {end - start} run{'s' if end - start > 1 else ''}, "
+            f"first {percent(100 * shares_right[start])}, latest {percent(100 * shares_right[end - 1])}."
+        )
+    desc = f"{' '.join(told)} The tables in docs/progress.md have every run."
     opening = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{_n(height)}" '
         f'viewBox="0 0 {WIDTH} {_n(height)}" role="img" font-family="{FONT}">\n'
@@ -375,6 +453,30 @@ def chart(data: dict[str, Any], theme: str) -> str:
 
 def _cell(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "\\|")
+
+
+def _table(suite: dict[str, Any], runs: Sequence[dict[str, Any]]) -> list[str]:
+    if not runs:
+        return ["No runs recorded yet."]
+    turns, subjects = suite["turns"], suite["subjects"]
+    names = list(subjects)
+    head = ["Version", "Date", "Change", "Right (95% interval)", "Partial", *map(_cell, names)]
+    head.append("Seconds per turn")
+    lines = ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
+    for run in runs:
+        right = total(run, "right")
+        low, high = wilson(right, turns)
+        row = [
+            f"{_cell(run['label'])} (`{run['commit'][:7]}`)",
+            run["date"],
+            _cell(run["change"]),
+            f"{percent(100 * right / turns)} ({percent(low)} to {percent(high)})",
+            f"{total(run, 'partial')}/{turns}",
+            *(f"{run['turns'][n]['right']}/{subjects[n]}" for n in names),
+            f"{run['seconds_per_turn']:.0f}",
+        ]
+        lines.append("| " + " | ".join(row) + " |")
+    return [*lines, "", "Subject columns are turns judged right out of the subject's turns."]
 
 
 def page(data: dict[str, Any]) -> str:
@@ -393,12 +495,18 @@ def page(data: dict[str, Any]) -> str:
         _cell(data["scoring"]),
         "",
     ]
-    if runs:
+    if data["earlier"]:
+        lines += [
+            "Problem sets differ in difficulty, so scores are compared only within one set. A set is retired once its "
+            "answers have been studied to plan fixes; its runs stay in the chart and in the tables below.",
+            "",
+        ]
+    if runs or data["earlier"]:
         lines += [
             "<picture>",
             '  <source media="(prefers-color-scheme: dark)" srcset="media/progress-dark.svg">',
             '  <img src="media/progress-light.svg" width="560" alt="Share of turns judged right by version; '
-            'the table below has every value.">',
+            'the tables below have every value.">',
             "</picture>",
             "",
         ]
@@ -410,34 +518,26 @@ def page(data: dict[str, Any]) -> str:
         "of a problem are not independent, so the real uncertainty can be larger. The interval beside each "
         "score is a Wilson 95% interval, under the same assumption.",
         "- A higher score on the chart is not by itself evidence that a change helped.",
-        "- The set is hidden and never used for tuning: its problems and answers are not in this repository.",
+        "- Each set was hidden from whoever changed Minerva until its runs were done, and never used for tuning. Its "
+        "problems and answers are not in this repository.",
         "- Seconds per turn is the median. It depends on the machine and its load as well as on Minerva.",
         "",
-        "## Runs",
+        f"## Runs on {_cell(suite['name'])}",
         "",
     ]
-    if not runs:
-        lines.append("No runs recorded yet.")
-    else:
-        names = list(subjects)
-        head = ["Version", "Date", "Change", "Right (95% interval)", "Partial", *map(_cell, names)]
-        head.append("Seconds per turn")
-        lines.append("| " + " | ".join(head) + " |")
-        lines.append("|" + " --- |" * len(head))
-        for run in runs:
-            right = total(run, "right")
-            low, high = wilson(right, turns)
-            row = [
-                f"{_cell(run['label'])} (`{run['commit'][:7]}`)",
-                run["date"],
-                _cell(run["change"]),
-                f"{percent(100 * right / turns)} ({percent(low)} to {percent(high)})",
-                f"{total(run, 'partial')}/{turns}",
-                *(f"{run['turns'][n]['right']}/{subjects[n]}" for n in names),
-                f"{run['seconds_per_turn']:.0f}",
-            ]
-            lines.append("| " + " | ".join(row) + " |")
-        lines += ["", "Subject columns are turns judged right out of the subject's turns."]
+    lines += _table(suite, runs)
+    for part in reversed(data["earlier"]):
+        old = part["suite"]
+        made_of = ", ".join(f"{_cell(n)} {s}" for n, s in old["subjects"].items())
+        lines += [
+            "",
+            f"## Runs on {_cell(old['name'])} (retired)",
+            "",
+            f"{old['problems']} problems, {old['turns']} turns ({made_of}), run with `{old['model']}` "
+            f"(digest `{old['digest']}`).",
+            "",
+            *_table(old, part["runs"]),
+        ]
     lines += [
         "",
         "## Adding a run",
@@ -469,7 +569,7 @@ def outputs(data: dict[str, Any]) -> dict[Path, str | None]:
     """Every generated file and its text; None for a file that must not exist."""
     files: dict[Path, str | None] = {PAGE: page(data)}
     for theme, path in CHARTS.items():
-        files[path] = chart(data, theme) if data["runs"] else None
+        files[path] = chart(data, theme) if data["runs"] or data["earlier"] else None
     return files
 
 
@@ -528,7 +628,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(text, encoding="utf-8")
-    if not data["runs"]:
+    if not data["runs"] and not data["earlier"]:
         print("progress: no runs yet, so no chart was drawn (docs/progress.md written)")
     return 0
 

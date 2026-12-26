@@ -112,7 +112,7 @@ $$
 \frac{x^2-1}{x-1}=\frac{(x-1)(x+1)}{x-1}=x+1,\quad x\ne 1.
 $$
 
-The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*. With a thinking model on your own Ollama host, the draft goes back to the model once with what the checks found before you see it.
+The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*. With a thinking model on your own Ollama host, the draft goes back to the model once with what the checks found before you see it. An optional setting [answers twice and keeps the better reply](docs/agent-reliability.md#answer-twice-and-keep-the-better-reply): slower, and off by default.
 
 ### Which search methods are enabled?
 
@@ -129,10 +129,10 @@ The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restrict
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/progress-dark.svg">
-  <img src="docs/media/progress-light.svg" width="560" alt="Share of turns judged right on a hidden problem set, by version of Minerva. The linked table has every value.">
+  <img src="docs/media/progress-light.svg" width="560" alt="Share of turns judged right on two hidden problem sets, by version of Minerva. The linked table has every value.">
 </picture>
 
-The share of turns judged right, version by version, on a hidden set of maths, physics, statistics, probability and machine-learning problems that is never used for tuning. Each point is a single run of 60 turns, and the differences so far are within what chance alone can produce. See the [table, the noise level and how a run is added](docs/progress.md).
+The share of turns judged right, version by version, on hidden sets of maths, physics, statistics, probability and machine-learning problems that are not used for tuning. Each point is a single run of 60 turns. Compare points only within one set, because the sets differ in difficulty. The differences on set 1 are within what chance alone can produce. On set 2 the gain is far larger than that; it comes from settings that are off by default because replies take about three times as long. See the [table, the noise level and how a run is added](docs/progress.md).
 
 ## Run locally
 
@@ -152,12 +152,12 @@ docker compose up -d --build
 
 Create an account in the [local workspace](http://localhost:3000). The workbench and handbook are ready to use.
 
-**2. Enable local chat.** Start [Ollama](https://ollama.com/download) on the same computer. Use a tool-calling model from `ollama list`, or download one that fits your hardware (for example, `ollama pull qwen3.5:35b`). Set these values in `.env`, using your installed model’s exact name.
+**2. Enable local chat.** Start [Ollama](https://ollama.com/download) on the same computer. Use a tool-calling model from `ollama list`, or download one that fits your hardware (for example, `ollama pull qwen4:35b-a3b`). Set these values in `.env`, using your installed model’s exact name.
 
 ```dotenv
 MINERVA_LLM_MODE=ollama
 MINERVA_LLM_BASE_URL=http://host.docker.internal:11434
-MINERVA_LLM_MODEL=qwen3.5:35b
+MINERVA_LLM_MODEL=qwen4:35b-a3b
 ```
 
 On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and ask Minerva to simplify $\frac{x^2-1}{x-1}$. The result card should show $x+1$ with the restriction $x\ne 1$.

@@ -410,3 +410,53 @@ delivers an unusable call, make ONE extra request for just that call's arguments
 
 Not done: re-asking for a call whose arguments are a valid object but fail the schema (the shape-repair layer
 owns those), and any other server.
+
+## Answer twice and keep the better reply
+
+Off by default. Switch it on with `MINERVA_AGENT_ANSWER_TWICE=true` (chart: `api.llm.agentEnv`). It applies only to turns with
+thinking on the operator's own Ollama host.
+
+Why. Most wrong replies start from a wrong setup, before any tool is called, and the model rarely notices that when it
+rereads its own draft. Two independent replies often differ, and comparing them is an easier task: on saved replies the
+model picked the better one in 72 of 80 comparisons, with no preference for the first or second position.
+
+How (`agent/two_replies.py`):
+
+1. The turn runs as usual and is streamed.
+2. It runs again, unseen, from the same conversation with another seed. Neither attempt sees the other's tool results.
+3. One call without tools works the problem out, compares the two finished replies and names the better one.
+4. If the second is picked it replaces the first when the turn ends. Without a usable pick the first stays, unless a limit
+   cut it and the second is complete. Stop keeps what has arrived of the first.
+
+The pick is a judgement of the model and never evidence: nothing is marked verified because of it.
+
+What was measured. Qwen 4 (`qwen4:35b-a3b`), 30 two-turn textbook problems (six each from mathematics, physics,
+probability, statistics and machine learning), each version run twice with different seeds, so 120 replies per version. Graders did
+not know which version wrote a reply.
+
+| Version | Right | Partly right | Wrong | Median time per reply |
+| --- | --- | --- | --- | --- |
+| Defaults | 80 | 29 | 11 | 74 s |
+| The other three switches on | 88 | 29 | 3 | 96 s |
+| The same, answering twice | 104 | 13 | 3 | 230 s |
+
+Answering twice was better than the defaults in 32 replies and worse in 6 (sign test, p < 0.001). The step without it (88
+against 80) is not distinguishable from chance. The settings of the last two rows: `MINERVA_AGENT_KEEP_REASONING`,
+`MINERVA_AGENT_SETUP_CHECK` and `MINERVA_AGENT_ANSWER_CONDITIONALLY` on, `MINERVA_AGENT_MAX_THINKING_SECONDS=240`,
+`MINERVA_AGENT_RETRY_THINKING_SECONDS=150`, `MINERVA_AGENT_MAX_SECONDS_THINKING=600`
+(for each attempt). All rows: `num_predict` 12288, `num_ctx` 49152, temperature 0.2, thinking and the second look on.
+
+Those problems were also used while the changes were developed. So the first and the last version then answered 30 other two-turn
+problems (12 replies per subject) that had not been used before, once each, graded in the same way:
+
+| Version | Right | Partly right | Wrong | Median time per reply | Longest |
+| --- | --- | --- | --- | --- | --- |
+| Defaults | 25 | 17 | 18 | 165 s | 380 s |
+| All four switches on, longer limits | 47 | 10 | 3 | 534 s | 1208 s |
+
+The second version was better in 28 of the 60 replies, worse in 1 and equal in 31 (sign test, p < 0.001). Counted by problem it
+was better in 19 of 30 and worse in none. Scores by subject are in [the progress table](progress.md).
+
+Limits of this measurement: each version ran once on the unseen problems; the gain belongs to the whole package (longer
+limits, the three other switches and answering twice), because answering twice was not measured without the others; the
+problems, the model and the hardware are one choice of each, and the times depend on the hardware and its load.

@@ -15,7 +15,8 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Collection, Mapping, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Collection, Mapping, Sequence
+from contextlib import aclosing
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import Any
@@ -152,6 +153,7 @@ from .tracing import (
     outcome_kind,
     tool_status,
 )
+from .two_replies import COMPARE_SECONDS, answer_twice
 from .vector_summary import (
     bounded_cross_check,
     electric_divergence_result,
@@ -210,6 +212,25 @@ class AgentLimits:
     # Before a reply that states mathematics is shown, the model reads its draft once more with what the
     # server found in it (`second_look.py`). Off here; the chat route switches it on (`agent_second_look`).
     second_look: bool = False
+    # A model call cut while it was still reasoning is asked again with the end of that reasoning, to go on from
+    # it instead of starting over (`_reasoning_so_far`). Never shown, never checked, dropped with the turn.
+    keep_reasoning: bool = False
+    # The second look first reads the question again without the draft and the tool results, and compares
+    # (`second_look.SETUP_REQUEST`): most wrong answers start from a wrong setup, which a re-read of the
+    # same draft rarely notices.
+    setup_check: bool = False
+    # The second look also asks for a conditional answer when a draft only asks the user back after a tool
+    # refused for a missing premise (`second_look.asks_back`).
+    answer_conditionally: bool = False
+    # The turn runs twice and one more model call picks the better reply (`two_replies.py`). Each attempt has the
+    # limits above to itself, so a turn takes two to three times as long.
+    answer_twice: bool = False
+
+    @property
+    def longest_seconds(self) -> float:
+        """The longest a whole turn may take, closing calls included."""
+        one = self.max_seconds + self.wrap_up_grace_seconds
+        return 2 * one + COMPARE_SECONDS if self.answer_twice else one
 
 
 @dataclass
@@ -303,6 +324,20 @@ THINKING_CUT_NOTICE = (
     + "Your reasoning ran too long and was stopped before you wrote anything. Reason briefly this time: "
     "decide the next step, then call the tool through the tool interface or answer the user."
 )
+REASONING_TAIL = 6_000  # characters of the cut reasoning handed to the next call
+
+
+def _reasoning_so_far(step: _Step, notice: str) -> str:
+    """The notice of a cut call with the end of its own reasoning, so that the next call goes on from there."""
+    if not step.thinking_tail.strip():
+        return notice
+    return (
+        f"{notice}\nThis is the end of your own reasoning so far. Nothing in it was checked. Go on from it, do not "
+        "start over, and let a tool check the decisive step:\n<reasoning>\n"
+        f"{step.thinking_tail.strip()}\n</reasoning>"
+    )
+
+
 THINKING_EXHAUSTED_NOTICE = (
     NOTICE_PREFIX
     + "Your reasoning used the whole reply, or ran too long, and no answer was written. Do not reason at length again: "
@@ -807,6 +842,9 @@ class _Step:
     error: LLMError | None = None
     thinking: str = ""  # the model's reasoning, cut at THINKING_CAP; trace only
     thinking_chars: int = 0  # its full length
+    thinking_tail: str = (
+        ""  # its last REASONING_TAIL characters, for the next call of this turn only
+    )
 
 
 async def _model_step(
@@ -817,7 +855,7 @@ async def _model_step(
     max_thinking: float | None = None,
     *,
     hold: bool = False,
-) -> AsyncIterator[dict[str, Any]]:
+) -> AsyncGenerator[dict[str, Any]]:
     """Stream one model call: yields text events, then a final `_step` record (not for the client).
 
     With `max_thinking`, a call that has only reasoned (no visible text, no tool call) for longer than that
@@ -831,6 +869,7 @@ async def _model_step(
         str
     ] = []  # the model's reasoning (trace only), kept up to THINKING_CAP characters
     thought_chars = 0
+    tail = ""
     gate = ReasoningGate()  # what may be shown while it streams: no leaked reasoning
     shown: list[str] = []
     started = time.monotonic()
@@ -868,6 +907,7 @@ async def _model_step(
                     if thought_chars < THINKING_CAP:
                         thoughts.append(chunk.thinking)
                     thought_chars += len(chunk.thinking)
+                    tail = (tail + chunk.thinking)[-REASONING_TAIL:]
                     closer = getattr(stream, "aclose", None)
                     if callable(closer):
                         await closer()  # ends the request to the model host
@@ -882,6 +922,7 @@ async def _model_step(
                     if thought_chars < THINKING_CAP:
                         thoughts.append(chunk.thinking)
                     thought_chars += len(chunk.thinking)
+                    tail = (tail + chunk.thinking)[-REASONING_TAIL:]
                 step.calls.extend(chunk.tool_calls)
                 if chunk.usage is not None:
                     step.usage = chunk.usage
@@ -895,6 +936,7 @@ async def _model_step(
     step.text = clean_reply("".join(parts))
     step.thinking = "".join(thoughts)[:THINKING_CAP]
     step.thinking_chars = thought_chars
+    step.thinking_tail = tail
     if holding and not hold and step.text.strip() and not looks_like_tool_call(step.text):
         yield {"event": "text", "data": {"delta": "".join(shown) or step.text}}
     step.latency_ms = _ms(started)
@@ -957,7 +999,7 @@ async def run_agent(
     vector_kind_names: Collection[str] = (),
     prior_vectors: Sequence[str] = (),
     scalar_names: Collection[str] = (),
-) -> AsyncIterator[dict[str, Any]]:
+) -> AsyncGenerator[dict[str, Any]]:
     """Yield events: {"event": "text"|"tool_call"|"card"|"message"|"error", "data": {...}}.
 
     A failed turn yields `error` and then still a `message` holding what was done before the failure,
@@ -965,6 +1007,34 @@ async def run_agent(
     """
     limits = limits or AgentLimits()
     info = info or TurnInfo()
+    if limits.answer_twice:
+        both = answer_twice(
+            llm,
+            history,
+            ctx,
+            limits,
+            info=info,
+            equations=equations,
+            prior_known=prior_known,
+            prior_quoted=prior_quoted,
+            prior_relations=prior_relations,
+            prior_assumptions=prior_assumptions,
+            prior_matrices=prior_matrices,
+            prior_results=prior_results,
+            prior_restrictions=prior_restrictions,
+            prior_groups=prior_groups,
+            params=params,
+            prior_unverified=prior_unverified,
+            declared_for_tools=declared_for_tools,
+            prior_evidence=prior_evidence,
+            vector_kind_names=vector_kind_names,
+            prior_vectors=prior_vectors,
+            scalar_names=scalar_names,
+        )
+        async with aclosing(both) as events:
+            async for event in events:
+                yield event
+        return
     tracer = Tracer(info.trace_id or uuid.uuid4().hex, info.sink)
     activate(tracer, ctx.engine)
     try:
@@ -1128,6 +1198,8 @@ async def _run_turn(
     constrained_used = 0
     held = info.snapshot  # `held.draft`: the reply the model is taking a second look at
     looked = False  # one second look per turn
+    look_finished = False  # a second look cut while reasoning was asked once for its conclusion
+    asked_conditionally = False  # one request per turn to answer under a stated assumption
     look_now = False  # the next model call is the second look
     max_steps = limits.max_steps
     step = 0
@@ -1501,6 +1573,32 @@ async def _run_turn(
                         text = ev["data"]
                     else:
                         yield ev
+            conclude = getattr(llm, "without_thinking", None)
+            if (
+                held.draft is not None
+                and not calls
+                and not text.strip()
+                and limits.keep_reasoning
+                and not look_finished
+                and callable(conclude)
+                and (result.thinking_cut or _finish(result) == "length")
+                and result.thinking_tail.strip()
+                and remaining() > second_look.CONCLUDE_SECONDS
+            ):
+                # Its reasoning may already hold the correction: ask once for the conclusion, without more reasoning.
+                look_finished = True
+                once = conclude()
+                look_now = True
+                max_steps += 1
+                debug.thinking_exhausted += 1
+                tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": second_look.conclude_request(result.thinking_tail),
+                    }
+                )
+                continue
             if held.draft is not None and not calls:
                 # The second look ended: the draft stands, is replaced or gets a correction (`settle`).
                 revised = (
@@ -1508,8 +1606,29 @@ async def _run_turn(
                     if text.strip() and _finish(result) == "stop" and not looks_like_tool_call(text)
                     else None
                 )
-                debug.second_look = "kept" if revised is None else "revised"
-                text, held.draft = revised or held.draft, None
+                if revised is not None or debug.second_look != "revised":
+                    debug.second_look = "kept" if revised is None else "revised"
+                settled = revised or held.draft
+                if (
+                    limits.answer_conditionally
+                    and not asked_conditionally
+                    and text.strip()
+                    and _finish(result) == "stop"
+                    and remaining() > max(second_look.MIN_SECONDS, _reserve(limits, 0.0))
+                    and second_look.asks_back(settled, trace)
+                ):
+                    # A tool refused for a missing premise during the look, and the reply still only asks back.
+                    asked_conditionally = True
+                    held.draft = settled
+                    max_steps += 1
+                    messages += [
+                        {"role": "assistant", "content": settled},
+                        {"role": "user", "content": second_look.CONDITIONAL_REQUEST},
+                    ]
+                    look_now = True
+                    tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=2)
+                    continue
+                text, held.draft = settled, None
                 full_text.append(text)
                 order.append(text)
                 yield {"event": "text", "data": {"delta": text}}
@@ -1522,7 +1641,10 @@ async def _run_turn(
                 and _finish(result) == "stop"
                 and not looks_like_tool_call(text)
                 and remaining() > max(second_look.MIN_SECONDS, _reserve(limits, 0.0))
-                and second_look.wants_look(text)
+                and (
+                    second_look.wants_look(text)
+                    or (limits.answer_conditionally and second_look.asks_back(text, trace))
+                )
             ):
                 looked = True
                 held.draft = text  # before anything that can fail or be stopped
@@ -1553,13 +1675,53 @@ async def _run_turn(
                     ],
                     user_messages,
                 )
+                asked_back = limits.answer_conditionally and second_look.asks_back(text, trace)
+                asked_conditionally = asked_back
+                setup = ""
+                if (
+                    limits.setup_check
+                    and not asked_back
+                    and remaining() > second_look.SETUP_SECONDS + second_look.MIN_SECONDS
+                ):
+                    # The question alone: neither the draft nor this turn's tool results are in the request.
+                    async for ev in _model_step(
+                        llm,
+                        [
+                            *messages[: 1 + kept_history],
+                            {"role": "user", "content": second_look.SETUP_REQUEST},
+                        ],
+                        [],
+                        second_look.SETUP_SECONDS,
+                        second_look.SETUP_SECONDS,
+                        hold=True,
+                    ):
+                        if ev["event"] != "_step":
+                            continue
+                        reading: _Step = ev["data"]
+                        if _finish(reading) == "stop":
+                            setup = reading.text.strip()[: second_look.MAX_SETUP]
+                        debug.llm_calls.append(
+                            LLMCallDebug(
+                                ms=reading.latency_ms,
+                                text_chars=len(reading.text),
+                                tool_calls=0,
+                                finish_reason=_finish(reading),
+                                purpose="setup_check",
+                                **_thinking_fields(reading),
+                            )
+                        )
                 look_now = True
                 debug.second_look_findings = len(found)
                 max_steps += 1  # the second look is not one of the turn's steps
                 tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=1)
                 messages += [
                     {"role": "assistant", "content": text},
-                    {"role": "user", "content": second_look.notice(found)},
+                    {
+                        "role": "user",
+                        "content": second_look.CONDITIONAL_REQUEST
+                        if asked_back
+                        else second_look.notice(found, setup),
+                    },
                 ]
                 continue
             if hold_draft and held.draft is None and text and not looks_like_tool_call(text):
@@ -1703,7 +1865,14 @@ async def _run_turn(
                 thinking_cuts += 1
                 debug.thinking_exhausted += 1
                 tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
-                messages.append({"role": "user", "content": THINKING_CUT_NOTICE})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": _reasoning_so_far(result, THINKING_CUT_NOTICE)
+                        if limits.keep_reasoning
+                        else THINKING_CUT_NOTICE,
+                    }
+                )
                 continue
             if (
                 not calls
@@ -1723,7 +1892,14 @@ async def _run_turn(
                 switch = getattr(llm, "without_thinking", None)
                 if callable(switch):
                     once = switch()
-                messages.append({"role": "user", "content": THINKING_EXHAUSTED_NOTICE})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": _reasoning_so_far(result, THINKING_EXHAUSTED_NOTICE)
+                        if limits.keep_reasoning
+                        else THINKING_EXHAUSTED_NOTICE,
+                    }
+                )
                 continue
             if result.thinking_cut and not calls and not text:
                 # Reasoned past the cap again (or too little time is left to ask again): nothing to show. The

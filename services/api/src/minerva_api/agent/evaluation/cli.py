@@ -5,7 +5,7 @@
     uv run python scripts/eval_models.py --compare-only baseline.json new.json
     uv run python scripts/eval_models.py --check-cases        # the benchmark's own ground truth
 
-Models can name their provider: `ollama:qwen3.5:35b` (a bare name means Ollama) or
+Models can name their provider: `ollama:qwen4:35b-a3b` (a bare name means Ollama) or
 `openrouter:openai/gpt-4.1-mini`; OpenRouter reads OPENROUTER_API_KEY from the environment only and costs
 real money. The host name is read from the command line or MINERVA_EVAL_BASE_URL; neither it nor a key is ever
 written to a report.

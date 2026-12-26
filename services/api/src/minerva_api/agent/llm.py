@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import uuid
 from collections.abc import AsyncIterator, Sequence
@@ -165,6 +166,13 @@ class OllamaClient:
             options=options,
             constrained_tools=self.constrained_tools,
         )
+
+    def with_other_seed(self, step: int) -> OllamaClient:
+        """The same client with its fixed seed moved on, for a second attempt; unchanged when no seed is fixed."""
+        client = copy.copy(self)
+        if client.seed is not None:
+            client.seed += step
+        return client
 
     def without_thinking(self) -> OllamaClient:
         """The same client with thinking off: for one re-ask after the reasoning used the whole reply."""

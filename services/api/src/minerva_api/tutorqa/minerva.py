@@ -652,7 +652,7 @@ def inprocess_ollama(
     max_seconds: float = 180.0,
     seed: int | None = None,
 ) -> InProcessMinerva:
-    """Minerva's loop on an Ollama model (`qwen3.5:35b`, a Qwen 4 tag ...), with the server's default
+    """Minerva's loop on an Ollama model (`qwen4:35b-a3b`, for example), with the server's default
     parameters and the given overrides. The host's address is used for requests only, never recorded."""
     from minerva_engine import Engine, Limits
     from minerva_knowledge import KnowledgeBase

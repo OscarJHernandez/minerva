@@ -27,6 +27,12 @@ MIN_SECONDS = 100.0
 # The second look may reason for this long before it writes or calls a tool; then the draft is shown.
 MAX_THINKING_SECONDS = 90.0
 MAX_FINDINGS = 4
+# The independent reading of the question may take this long and is cut at this many characters.
+SETUP_SECONDS = 90.0
+MAX_SETUP = 1_500
+# A look cut while reasoning is asked for its conclusion when this much of the turn is left.
+CONCLUDE_SECONDS = 60.0
+ENDING = 400  # characters at the end of a draft where a question back to the user stands
 CLAIM_SECONDS = 20.0  # for the claim check of the draft
 # A reply with less than this share of the draft's length cannot be the complete corrected reply.
 FRAGMENT_SHARE = 1 / 3
@@ -63,6 +69,70 @@ _NEGATIVE = re.compile(r"(?:^|[\s=(\[{,:$&])[-\u2212]\Z")
 _SIGN_IN_WORDS = re.compile(
     r"\b(?:minus|negative|magnitude|absolute|modulus|decreas\w*|loss)\b|\|", re.IGNORECASE
 )
+
+
+SETUP_REQUEST = (
+    "[Minerva] Do not solve anything yet and do not call a tool. Read the user's last message again and set the problem up "
+    "in at most 150 words, for every part they ask:\n"
+    "1. The quantity asked for, and in which form or units.\n"
+    "2. What is given, and what each condition implies (dependence, replacement, known or estimated quantities, "
+    "boundary and initial conditions, which quantity is held fixed).\n"
+    "3. The relation that applies, and why the most tempting other one does not.\n"
+    "4. One property a right answer must have (a sign, a limit, a range, a total)."
+)
+
+# What a tool answered when it needed something only the user can state.
+_PREMISE_STATUSES = frozenset({"conditions_not_satisfied", "unsupported", "not_verified"})
+_PREMISE_CODES = re.compile(
+    r"independence_not_declared|assumptions?_insufficient|premise|conditions_not_satisfied|missing_argument"
+    r"|convention_missing|domain_missing",
+    re.IGNORECASE,
+)
+
+CONDITIONAL_REQUEST = (
+    "[Minerva] The user has not seen your draft yet. It only asks them back, because something was not stated. Do not leave "
+    "them with a question alone. If the problem has a usual reading, answer it now under that reading: name the assumption "
+    "first and say it is yours, not theirs, pass it to the tool as a premise if the tool takes one, give the result as "
+    '"if ..., then ...", and end by asking whether the assumption holds. Never invent a number, an initial condition or data. '
+    "If two readings give different results, say what each gives. If nothing can be said without the user's choice, answer "
+    f"with the single word {KEEP}."
+)
+
+
+# A question about what the user meant, and not an offer or a rhetorical question.
+_ASKS_MEANING = re.compile(
+    r"\bdid you mean\b|\bdo you mean\b|\bwhich (?:one )?(?:did|do) you (?:mean|intend)\b"
+    r"|\bwhich (?:reading|interpretation|meaning|convention|version)\b"
+    r"|\b(?:could|can|would) you (?:please )?(?:clarify|confirm|specify)\b|\bplease (?:clarify|confirm|specify)\b"
+    r"|\bshould I (?:take|assume|read|treat)\b|\bbefore I (?:start|compute|calculate|go on|continue|proceed)\b",
+    re.IGNORECASE,
+)
+
+
+def conclude_request(reasoning: str) -> str:
+    """The end of a second look that was stopped while it reasoned, with the request to say what it found."""
+    return (
+        "[Minerva] Your check of the draft was stopped before you wrote anything. This is the end of your own reasoning; "
+        f"nothing in it was checked by a tool:\n<reasoning>\n{reasoning.strip()}\n</reasoning>\n"
+        "Do not go on reasoning. If it established that the draft is wrong, write the complete corrected reply for the user "
+        "now, and say which step no tool checked. If it found no definite error, or did not settle the question, answer with "
+        f"the single word {KEEP}."
+    )
+
+
+def asks_back(draft: str, trace: Sequence[TraceStep]) -> bool:
+    """The draft asks the user something and no tool result of the turn was accepted, and either a tool refused for
+    want of a premise or no tool ran and the draft ends by asking what the user meant. A choice only the user may
+    make (`needs_user_choice`) stays a question."""
+    ran = [t for t in trace if not t.repeated]
+    if "?" not in draft or _accepted(ran) or any(t.status == "needs_user_choice" for t in ran):
+        return False
+    if not ran:
+        return bool(_ASKS_MEANING.search(draft[-ENDING:]))
+    return any(
+        t.status in _PREMISE_STATUSES and _PREMISE_CODES.search(f"{t.status} {t.for_model}")
+        for t in ran
+    )
 
 
 def wants_look(draft: str) -> bool:
@@ -301,8 +371,8 @@ def findings(
     return found[:MAX_FINDINGS]
 
 
-def notice(found: Sequence[str]) -> str:
-    """The fixed request of the second look, with what the server found."""
+def notice(found: Sequence[str], setup: str = "") -> str:
+    """The fixed request of the second look, with what the server found and an independent reading of the question."""
     listed = "".join(f"\n- {f}" for f in found)
     return (
         "[Minerva] The user has not seen your draft yet. Compare it once with the user's message:\n"
@@ -312,6 +382,13 @@ def notice(found: Sequence[str]) -> str:
         "3. If the user stated a result or a step, does the draft say plainly whether it is right, and where it fails?\n"
         "4. Was any count, sum or number worked out by hand? Then check it with a tool now."
         + (f"\nFound by the server:{listed}" if found else "")
+        + (
+            "\nA separate reading of the question, made without the draft. It was not checked either:\n"
+            f"<setup>\n{setup}\n</setup>\nWhere it and the draft differ, work out from the user's words which one is "
+            "right, and test it with a tool or with the property it names."
+            if setup
+            else ""
+        )
         + f"\nIf nothing is wrong, answer with the single word {KEEP}. If something needs checking, call the tool. "
         "If something is wrong, write the complete corrected reply for the user, without mentioning a draft or this "
         "check. Do not add solutions or topics the user did not ask for."
