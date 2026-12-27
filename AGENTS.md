@@ -382,7 +382,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - Answer twice (`agent/two_replies.py`, `MINERVA_AGENT_ANSWER_TWICE`, default off; thinking turns on the operator's Ollama host
   only, about three times as long): the turn runs twice from the same conversation, each attempt with its own copies of
   everything the loop changes and its own limits, and one call without tools compares the two finished replies. The first is
-  streamed; the second runs unseen and replaces it only if picked. No usable pick keeps the first, unless a limit cut it and
+  streamed; the second runs unseen and replaces it only if picked. The comparison also reads the server's record of both
+  replies (`server_record`: calls without a result, accepted results, contradicted equations), and one that spent its budget reasoning
+  is asked once, without reasoning, for the pick. No usable pick keeps the first, unless a limit cut it and
   the second is complete. **A pick is never evidence**: both replies went through their own tool checks and claim check, and
   the comparison changes neither. A second attempt that breaks or writes nothing runs once
   more if half its time is left. The reply not shown and the comparison are stored in `debug` (`other_reply`, `comparison`),
