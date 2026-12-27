@@ -448,13 +448,24 @@ How (`agent/two_replies.py`):
 
 1. The turn runs as usual and is streamed.
 2. It runs again, unseen, from the same conversation with another seed. Neither attempt sees the other's tool results.
-3. One call without tools works the problem out, compares the two finished replies and names the better one.
+3. One call without tools works the problem out, compares the two finished replies and names the better one. Beside each
+   reply it gets the server's own record of it: how many tool calls gave a result and which gave none, the results the
+   tools accepted, and equations the server found not to hold. If the call uses its whole budget on reasoning and names
+   none (19 of 201 comparisons in earlier runs), one short call without reasoning gets the end of that reasoning and
+   decides from it (`compare_conclude` in `debug.llm_calls`).
 4. If the second is picked it replaces the first when the turn ends. Without a usable pick the first stays, unless a limit
    cut it and the second is complete. Stop keeps what has arrived of the first.
 
 A second attempt that breaks or writes nothing is run once more, with yet another seed, if at least half of its time is
 left. The reply that was not shown and the text of the comparison are stored with the message (`debug.other_reply`,
 `debug.comparison`), so a wrong pick can be read in debug mode afterwards. They never reach the server log.
+
+How good the pick is. Qwen 4 compared 50 pairs of saved replies to first questions, each pair with one reply graded better than
+the other (32 different problems, the better reply first in half of them). It picked the better one in 47 with the server's
+record and in 44 without it; the three pairs that differ do not prove a gain. Every comparison ended with a pick, also those that
+used up their budget on reasoning. On cases saved because an earlier pick had failed or looked doubtful it is much weaker: about as
+many worse as better picks. What remains is judgement: the model misses the flaw in the reply it prefers. Letting it go on
+reasoning for up to two more minutes instead of the short call was no better (8 cases, 5 better picks each).
 
 The pick is a judgement of the model and never evidence: nothing is marked verified because of it.
 

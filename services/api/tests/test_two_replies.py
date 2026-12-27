@@ -100,6 +100,90 @@ def test_without_a_pick_the_first_stands(ctx: ToolContext, last: Any) -> None:
     assert message["text"] == FIRST and message["debug"]["second_reply"] == "no_pick"
 
 
+class Thinker(Script):
+    """A comparison that reasons until its reply budget is gone; held to a schema it answers from `short`."""
+
+    short: Script | None = None
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+        if len(self.turns) == 1:
+            self.turns.pop()
+            self.requests.append(list(messages))
+            yield Chunk(thinking="The slope is 3*4 = 12, so reply 2 is right. Let me check again.")
+            yield Chunk(usage=Usage(finish_reason="length"))
+            return
+        async for chunk in super().chat(messages, tools):
+            yield chunk
+
+    def with_schema(self, schema: dict[str, Any]) -> Script:
+        assert self.short is not None and "better" in schema["required"]
+        return self.short
+
+
+@pytest.mark.parametrize(
+    ("answer", "text", "outcome"),
+    [
+        ('{"reasons": "12 is right", "better": 2}', SECOND, "took_second"),
+        ('{"reasons": "11 is right", "better": 1}', FIRST, "kept_first"),
+        ('{"reasons": "cut in the mid', FIRST, "no_pick"),
+        ('{"better": 3}', FIRST, "no_pick"),
+        ("[2]", FIRST, "no_pick"),
+        (LLMError("host gone"), FIRST, "no_pick"),
+    ],
+)
+def test_a_comparison_that_only_reasoned_is_asked_for_its_pick(
+    ctx: ToolContext, answer: Any, text: str, outcome: str
+) -> None:
+    llm = Thinker(FIRST, SECOND, None)
+    llm.short = Script(answer)
+    (message,) = only(play(ctx, llm), "message")
+    assert message["text"] == text and message["debug"]["second_reply"] == outcome
+    (request,) = llm.short.requests
+    assert len(request) == 2 and request[0] == llm.requests[-1][0]
+    assert "so reply 2 is right" in request[1]["content"]
+    purposes = [call["purpose"] for call in message["debug"]["llm_calls"]]
+    assert purposes[-2:] == ["compare_replies", "compare_conclude"]
+
+
+def test_a_comparison_with_a_pick_is_not_asked_again(ctx: ToolContext) -> None:
+    llm = Script(FIRST, SECOND, PICK_2)
+    llm.with_schema = lambda _: pytest.fail("asked again")  # type: ignore[attr-defined]
+    (message,) = only(play(ctx, llm), "message")
+    assert message["debug"]["second_reply"] == "took_second"
+
+
+def test_the_comparison_is_told_what_the_tools_did(ctx: ToolContext) -> None:
+    broken = ToolCall("differentiate", {"latex": "x^", "variables": [{"name": "x"}]})
+    llm = Script(broken, FIRST, CALL, SECOND, PICK_2)
+    (message,) = only(play(ctx, llm), "message")
+    assert message["text"] == SECOND
+    asked = llm.requests[-1][0]["content"]
+    one = asked.split("<server_record_1>")[1].split("</server_record_1>")[0]
+    two = asked.split("<server_record_2>")[1].split("</server_record_2>")[0]
+    assert "0 answered, 1 gave no result (differentiate: parse_error)" in one
+    assert "accepted" not in one
+    assert "1 answered, 0 gave no result" in two and "3 x^{2}" in two
+
+
+def test_the_server_record() -> None:
+    assert two_replies.server_record({"stop_reason": "completed", "trace": [], "blocks": []}) == ""
+    step = {"name": "integrate", "status": "unsupported", "verified_latex": ["never shown"]}
+    same = {"name": "simplify", "status": "unchanged"}
+    long = {"name": "simplify", "status": "ok", "verified_latex": ["x" * 301, "y = 2"]}
+    wrong = {"type": "math", "value": "1 = 2", "status": "contradicted"}
+    text = two_replies.server_record(
+        {
+            "stop_reason": "time_limit",
+            "trace": [step, step, same, long],
+            "blocks": [{"type": "text", "segments": [wrong, {"type": "text", "value": "so"}]}],
+        }
+    )
+    assert "cut this reply off" in text and "(integrate: unsupported x2)" in text
+    assert "2 answered, 2 gave no result" in text and "unchanged" not in text
+    assert "never shown" not in text and "xxx" not in text
+    assert "- $y = 2$" in text and "- $1 = 2$" in text
+
+
 def test_a_second_attempt_that_breaks_leaves_the_first(
     ctx: ToolContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -112,7 +196,7 @@ def test_a_second_attempt_that_breaks_leaves_the_first(
     async def crash(*_: Any) -> Any:
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(two_replies, "_compare", crash)
+    monkeypatch.setattr(two_replies, "compare", crash)
     (message,) = only(play(ctx, Script(FIRST, SECOND)), "message")
     assert message["text"] == FIRST and message["debug"]["second_reply"] == "failed"
 
