@@ -37,7 +37,13 @@ from minerva_knowledge.problems import disclosure_markers
 from ..logging import error_fields
 from . import second_look
 from .arguments import repair_arguments
-from .budget import estimate_tokens, fit_history_shortening, message_chars, request_chars
+from .budget import (
+    estimate_tokens,
+    fit_history_shortening,
+    message_chars,
+    request_chars,
+    words_limit,
+)
 from .card_equations import result_formula, result_restrictions
 from .choice import delegation_active, names_a_method, numbers_in
 from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
@@ -225,6 +231,11 @@ class AgentLimits:
     # The turn runs twice and one more model call picks the better reply (`two_replies.py`). Each attempt has the
     # limits above to itself, so a turn takes two to three times as long.
     answer_twice: bool = False
+    # The counts above (steps, tool calls, repeated or unproductive calls) are there to bound the time a turn
+    # takes. While at least a third of `max_seconds` is left, a turn may use up to twice as many steps and tool
+    # calls, and a count that would still end it asks the model for its answer, with thinking and the second
+    # look, instead of the short closing call. `max_seconds` is unchanged and still ends the turn.
+    use_time_left: bool = False
 
     @property
     def longest_seconds(self) -> float:
@@ -374,6 +385,14 @@ STEP_BUDGET_NOTE = (
     "note from Minerva: one more step with tools remains in this answer, then you must answer without "
     "them. If the results above are enough, answer the user now."
 )
+# Instead of that closing call when a count ended the tool calls and the turn has time left
+# (`AgentLimits.use_time_left`): a full answer, so the model may finish the working itself.
+ANSWER_NOW_NOTICE = (
+    NOTICE_PREFIX
+    + "No more tool calls in this answer. Answer the user's whole question now. Use the tool results above, "
+    "and finish by your own working what they do not cover, step by step. Say which results a tool verified "
+    "and which steps are your own working that no tool checked."
+)
 # Stops after which the model gets one last call without tools to say what was established. A turn
 # that used every step on tool calls otherwise ends with the stop sentence alone (issue 137).
 WRAP_UP_STOPS = frozenset(
@@ -468,6 +487,7 @@ DROPPED_ASSUMPTIONS_NOTE = (
     "were meant to apply, call again with them."
 )
 MAX_UNPRODUCTIVE = 3  # consecutive executed calls that established nothing
+MAX_FRUITLESS = 6  # calls since the last result: from here on the count of calls is not extended
 MAX_REPEATS = 2  # identical calls in one turn before the turn is wrapped up
 MIN_WRAP_UP_SECONDS = 3.0
 # A model call with thinking on is made only while at least this much of the turn is left; later calls in the
@@ -1151,6 +1171,7 @@ async def _run_turn(
     failure_site: dict[str, Any] = {}  # class and code location of an unexpected exception
     failure_category: ErrorCategory | None = None
     tool_calls_made = repeats = unproductive = malformed_streak = 0
+    calls_at_result = 0  # tool_calls_made when a call last gave a result or an honest answer
     queue_total = 0  # ms the turn's sandbox calls waited for a slot (a total, not stored per step)
     # Differential equations: when the analysis offers several methods and the user's message named
     # none, a solver call is refused and the model asks which one (`needs_user_choice`).
@@ -1202,10 +1223,24 @@ async def _run_turn(
     asked_conditionally = False  # one request per turn to answer under a stated assumption
     look_now = False  # the next model call is the second look
     max_steps = limits.max_steps
+    extra_steps = 0  # steps allowed beyond `limits.max_steps` because the turn has time left
+    # The stop a count would have caused, once the model was asked for its answer instead (one per turn).
+    replaced_stop: tuple[StopReason, str | None, ErrorCategory | None] | None = None
     step = 0
 
     def remaining() -> float:
         return limits.max_seconds - (time.monotonic() - started)
+
+    def time_is_left() -> bool:
+        """Whether the turn may go past its counts (`AgentLimits.use_time_left`)."""
+        return limits.use_time_left and remaining() > max(
+            limits.max_seconds / 3, _reserve(limits, _last_call_seconds(debug))
+        )
+
+    def tool_call_cap() -> int:
+        # More calls only while they lead somewhere: a run of failures ends at the ordinary count.
+        extend = tool_calls_made - calls_at_result < MAX_FRUITLESS and time_is_left()
+        return limits.max_tool_calls * (2 if extend else 1)
 
     checking_own_step = verify_note_due(user_messages)
 
@@ -1404,8 +1439,9 @@ async def _run_turn(
                 if needed:
                     causes.setdefault(needed, "route")
         while not restated and step < max_steps:
-            last_call = debug.llm_calls[-1].ms / 1000 if debug.llm_calls else 0.0
-            if remaining() <= 0 or (step > 0 and remaining() <= _reserve(limits, last_call)):
+            if remaining() <= 0 or (
+                step > 0 and remaining() <= _reserve(limits, _last_call_seconds(debug))
+            ):
                 stop = StopReason.TIME_LIMIT
                 break
             step += 1
@@ -1417,27 +1453,32 @@ async def _run_turn(
                 distributional_followup = None
                 if routed_now is None:
                     tool_calls_made += 1
-            tools_now = _schemas_for(tool_names(active, toolset))
+            tools_now = (
+                # Asked for its answer: no tools, except to check a finding of the second look.
+                []
+                if replaced_stop is not None and not look_now
+                else _schemas_for(tool_names(active, toolset))
+            )
             system_now = prompt_for(active, toolset)
             trimmed = 0
             if params is not None:
                 reserve = min(params.num_predict or 4096, params.num_ctx // 4)
                 current = messages[1 + kept_history :]
-                fixed = (
-                    len(system_now)
-                    + len(json.dumps(tools_now))
-                    + sum(message_chars(m) for m in current)
-                )
+                tools_chars = len(json.dumps(tools_now))
+                fixed = len(system_now) + tools_chars + sum(message_chars(m) for m in current)
                 limit = params.num_ctx - reserve
-                kept, _, shortened = fit_history_shortening(
-                    history, fixed_chars=fixed, limit_tokens=limit
+                kept, trimmed, shortened = fit_history_shortening(
+                    history,
+                    fixed_chars=fixed,
+                    limit_tokens=limit,
+                    words_limit_tokens=words_limit(params.num_ctx, reserve, tools_chars),
                 )
                 if params.history_tokens:
-                    kept, _, more = fit_history_shortening(
+                    kept, more_dropped, more = fit_history_shortening(
                         kept, fixed_chars=0, limit_tokens=params.history_tokens
                     )
                     shortened += more
-                trimmed = len(history) - len(kept)
+                    trimmed += more_dropped
                 debug.history_shortened = max(debug.history_shortened, shortened)
                 messages = [{"role": "system", "content": system_now}, *kept, *current]
                 kept_history = len(kept)
@@ -1910,7 +1951,10 @@ async def _run_turn(
                 full_text.append(text)
                 order.append(text)
             if not calls:
-                if _finish(result) == "length":
+                if replaced_stop is not None and not text:
+                    # Asked for its answer and wrote nothing: the turn ends as it would have without that.
+                    stop, stop_trigger, failure_category = replaced_stop
+                elif _finish(result) == "length":
                     # Cut off by the model's own length limit, mid-sentence or mid-reasoning: not an
                     # answer. Said plainly, so the user (and the next turn) know what happened.
                     stop = StopReason.OUTPUT_LIMIT
@@ -1926,10 +1970,11 @@ async def _run_turn(
                 }
             )
             all_malformed = all(c.malformed or not c.name for c in calls)
+            step_failures: set[tuple[str, object]] = set()  # what failed in this step's calls
             for call in calls:
                 log_name = _sanitized(call.name)
-                if tool_calls_made >= limits.max_tool_calls or remaining() <= 0:
-                    capped = tool_calls_made >= limits.max_tool_calls
+                capped = tool_calls_made >= tool_call_cap()
+                if capped or remaining() <= 0:
                     if stop is StopReason.COMPLETED:
                         stop = StopReason.TOOL_CALL_LIMIT if capped else StopReason.TIME_LIMIT
                     call_id = uuid.uuid4().hex[:8]
@@ -2035,6 +2080,9 @@ async def _run_turn(
                     refusal = _error(call.name, NEEDS_CHOICE, ErrorCategory.NEEDS_USER_CHOICE.value)
                 policy: str | None = None
                 fresh_signature = False  # this call failed about something not reported before
+                # The same failure as another call of this step: those calls were sent together, before the
+                # model could read the first refusal, so they count as one failure.
+                same_failure = False
                 if (
                     refusal is None
                     and fail_counts.get(call.name, 0) >= limits.max_failures_per_tool
@@ -2151,7 +2199,7 @@ async def _run_turn(
                         # The one deterministic correction, before the model hears about the failure.
                         alternative = (
                             rerun_arguments(call.name, arguments, output)
-                            if run_tool is execute and tool_calls_made < limits.max_tool_calls
+                            if run_tool is execute and tool_calls_made < tool_call_cap()
                             else None
                         )
                         if alternative is not None:
@@ -2209,18 +2257,30 @@ async def _run_turn(
                     if not output.arguments_valid:
                         invalid_seen[key] = output.for_model
                     failure_class = classify(output)
+                    if failure_class is None:
+                        calls_at_result = tool_calls_made
                     if failure_class is not None and failure_class is not FailureClass.TIMEOUT:
                         if output.arguments_valid:
                             failed_seen[key] = output.for_model
                         signature = failure_signature(output)
                         reported = failure_signatures.setdefault(call.name, set())
+                        # Invalid arguments name a position (`matrices.1`), so one mistake reads differently.
+                        failed_as = (
+                            call.name,
+                            signature
+                            or (
+                                output.for_model if output.arguments_valid else "invalid arguments"
+                            ),
+                        )
+                        same_failure = failed_as in step_failures
+                        step_failures.add(failed_as)
                         if signature is not None and signature not in reported:
                             # A failure about something not reported before is the model converging on a
                             # readable input: it does not use up the budget. The same one again does, so a
                             # model cycling through the same mistakes still ends in budget_exhausted.
                             reported.add(signature)
                             fresh_signature = True
-                        elif failure_class in BUDGETED:
+                        elif failure_class in BUDGETED and not same_failure:
                             fail_counts[call.name] = fail_counts.get(call.name, 0) + 1
                     elif output.status == "ok":
                         fail_counts[call.name] = 0  # consecutive failures: a result starts afresh
@@ -2414,7 +2474,7 @@ async def _run_turn(
                     if (accepted or answered)
                     else (
                         unproductive
-                        if new_code and unproductive < MAX_UNPRODUCTIVE - 1
+                        if same_failure or (new_code and unproductive < MAX_UNPRODUCTIVE - 1)
                         else unproductive + 1
                     )
                 )
@@ -2516,7 +2576,7 @@ async def _run_turn(
                             and field_result.singular_hint
                             and info.routing
                             and step < limits.max_steps
-                            and tool_calls_made < limits.max_tool_calls
+                            and tool_calls_made < tool_call_cap()
                         ):
                             distributional_followup = Route(
                                 "vector_calculus",
@@ -2550,18 +2610,37 @@ async def _run_turn(
                 )
             else:
                 malformed_streak = 0
-            if stop is not StopReason.COMPLETED:
+            if stop is StopReason.TOOL_CALL_LIMIT:
+                pass  # below: the answer is asked for if the turn has time left
+            elif stop is not StopReason.COMPLETED:
                 break
-            if repeats >= MAX_REPEATS or unproductive >= MAX_UNPRODUCTIVE:
+            elif repeats >= MAX_REPEATS or unproductive >= MAX_UNPRODUCTIVE:
                 stop = StopReason.REPEATED_CALLS
                 failure_category = ErrorCategory.REPEATED_CALL
                 stop_trigger = (
                     "identical_repeat" if repeats >= MAX_REPEATS else "unproductive_streak"
                 )
+            elif step >= max_steps:
+                if extra_steps < limits.max_steps and time_is_left():
+                    max_steps += 1
+                    extra_steps += 1
+                elif limits.use_time_left and held.draft is None:
+                    stop = StopReason.STEP_LIMIT
+            if stop is not StopReason.COMPLETED:
+                if replaced_stop is None and held.draft is None and time_is_left():
+                    # A count ended the tool calls and there is time: the model writes its answer in an
+                    # ordinary call (thinking, the second look), not in the short closing call.
+                    replaced_stop = (stop, stop_trigger, failure_category)
+                    debug.replaced_stop = stop.value
+                    stop, stop_trigger, failure_category = StopReason.COMPLETED, None, None
+                    messages.append({"role": "user", "content": ANSWER_NOW_NOTICE})
+                    max_steps = max(max_steps, step + 1)
+                    continue
                 break
             if (
                 step == limits.max_steps - 1
                 and limits.max_steps > 1
+                and not time_is_left()
                 and messages
                 and messages[-1].get("role") == "tool"
             ):
@@ -3112,6 +3191,10 @@ def _reserve(limits: AgentLimits, last_call_seconds: float = 0.0) -> float:
     if limits.max_seconds < 4 * reserve:
         return 0.0
     return max(reserve, min(last_call_seconds, limits.max_seconds / 4))
+
+
+def _last_call_seconds(debug: TurnDebug) -> float:
+    return debug.llm_calls[-1].ms / 1000 if debug.llm_calls else 0.0
 
 
 def _claim_verdict(data: Mapping[str, Any]) -> str | None:

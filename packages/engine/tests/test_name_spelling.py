@@ -37,6 +37,8 @@ def _unicode(name: str) -> str:
         (r"\hbar", "hbar"),
         (r"\ell_1", "ell_1"),
         (" \\mu ", "mu"),
+        (r"\\theta", "theta"),  # a backslash doubled by a second round of escaping
+        (r"\\theta_{1}", "theta_1"),
     ],
 )
 def test_a_command_is_read_as_the_name_the_parser_gives_it(written: str, name: str) -> None:

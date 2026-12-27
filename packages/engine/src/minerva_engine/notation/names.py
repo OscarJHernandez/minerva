@@ -122,6 +122,9 @@ def alias_in_latex(
     return aliases, notes
 
 
+_DOUBLED_BACKSLASH = re.compile(r"\\{2,}(?=[A-Za-z])")
+
+
 def read_command_name(name: str) -> str | None:
     """The bare name a field means by `\\nu`, a Unicode Greek letter, `\\theta_{1}`, `\\hbar` or `v_{new}` (`nu`,
     `theta_1`, `hbar`, `v_new`).
@@ -131,7 +134,8 @@ def read_command_name(name: str) -> str | None:
     commands (`GREEK_COMMANDS`, `LETTER_COMMANDS`, one optional subscript of letters and digits) and the Unicode
     letters of `transport.GREEK` are read. None: not such a spelling (a plain name, `\\Gamma`, `\\dot{x}`...).
     """
-    text = name.strip()
+    # `\\\\theta`: a backslash doubled by a second round of escaping, removed as `clean_transport` does in a formula.
+    text = _DOUBLED_BACKSLASH.sub(r"\\", name.strip())
     decorated = _DECORATED_NAME.match(text)
     if (
         decorated is not None

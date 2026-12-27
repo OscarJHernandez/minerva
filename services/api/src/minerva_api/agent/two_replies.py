@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import re
+import time
 from collections.abc import AsyncGenerator, Mapping, Sequence
 from contextlib import aclosing
 from dataclasses import replace
@@ -39,6 +40,7 @@ log = structlog.get_logger()
 COMPARE_SECONDS = 420.0  # as measured; the longest comparison took 241 s
 MAX_EARLIER = 6  # earlier messages shown to the comparison
 MAX_EARLIER_CHARS = 4_000  # of each of them
+MAX_KEPT_CHARS = 20_000  # of the other reply and of the comparison, in the debug record
 SEED_STEP = 1_000  # far from the neighbouring seeds that repeated benchmark runs use
 
 COMPARE_REQUEST = """\
@@ -115,13 +117,30 @@ def _adopt(table: EquationTable | None, chosen: EquationTable | None) -> None:
         vars(table).update(vars(chosen))
 
 
-def _other_client(llm: LLMClient) -> LLMClient:
+def _usable(message: Mapping[str, Any] | None) -> bool:
+    return (
+        message is not None
+        and message["stop_reason"] not in _FAILED
+        and bool(str(message["text"]).strip())
+    )
+
+
+def _kept(message: Mapping[str, Any]) -> dict[str, Any]:
+    """The reply that is not shown, for the stored debug record."""
+    return {
+        "text": str(message.get("text") or "")[:MAX_KEPT_CHARS],
+        "stop_reason": message.get("stop_reason"),
+        "tools": [{"name": t["name"], "status": t["status"]} for t in message.get("trace") or []],
+    }
+
+
+def _other_client(llm: LLMClient, attempt: int = 1) -> LLMClient:
     """The same model with another seed; without a fixed seed the host samples anew by itself."""
     switch = getattr(llm, "with_other_seed", None)
-    return switch(SEED_STEP) if callable(switch) else llm
+    return switch(SEED_STEP * attempt) if callable(switch) else llm
 
 
-async def _compare(llm: LLMClient, request: str) -> tuple[int | None, LLMCallDebug]:
+async def _compare(llm: LLMClient, request: str) -> tuple[int | None, str, LLMCallDebug]:
     from .loop import _finish, _model_step, _Step, _thinking_fields
 
     step = _Step()
@@ -146,7 +165,7 @@ async def _compare(llm: LLMClient, request: str) -> tuple[int | None, LLMCallDeb
         prompt_tokens_per_s=usage.prompt_tokens_per_s if usage else None,
         **_thinking_fields(step),
     )
-    return read_pick(step.text), record
+    return read_pick(step.text), step.text, record
 
 
 async def answer_twice(
@@ -188,29 +207,40 @@ async def answer_twice(
     second: dict[str, Any] | None = None
     outcome: Outcome = "failed"
     compared: LLMCallDebug | None = None
+    reasons = ""
+    retries = 0
+    started = time.monotonic()
     try:
         # Unseen, so it has a snapshot of its own (Stop keeps the first reply) and sends nothing to the log: one
         # request stays one turn there. What it cost is in the stored debug record.
-        unseen = replace(info, snapshot=TurnSnapshot(), sink=None)
-        attempt = run_agent(
-            _other_client(llm),
-            history,
-            replace(ctx),
-            once,
-            info=unseen,
-            equations=tables[1],
-            **conversation,
-        )
-        async with aclosing(attempt) as events:
-            async for event in events:
-                if event["event"] == "message":
-                    second = event["data"]
-        if second is not None and second["stop_reason"] not in _FAILED and second["text"].strip():
+        # One that breaks or writes nothing runs once more in what is left of its own time, if that is at least
+        # half of it, so the whole turn keeps its bound (`AgentLimits.longest_seconds`).
+        for number in (1, 2):
+            left = limits.max_seconds - (time.monotonic() - started)
+            if number == 2:
+                if _usable(second) or left < limits.max_seconds / 2:
+                    break
+                retries = 1
+            tables[1] = copy.deepcopy(equations)
+            attempt = run_agent(
+                _other_client(llm, number),
+                history,
+                replace(ctx),
+                replace(once, max_seconds=left),
+                info=replace(info, snapshot=TurnSnapshot(), sink=None),
+                equations=tables[1],
+                **conversation,
+            )
+            async with aclosing(attempt) as events:
+                async for event in events:
+                    if event["event"] == "message":
+                        second = event["data"]
+        if second is not None and _usable(second):
             yield {"event": "phase", "data": {"phase": "comparing"}}
             pick: int | None = 1
             if second["text"].strip() != first["text"].strip():
                 request = compare_request(history, question, first["text"], second["text"])
-                pick, compared = await _compare(llm, request)
+                pick, reasons, compared = await _compare(llm, request)
             done = StopReason.COMPLETED.value
             if pick is None:
                 outcome = "no_pick"
@@ -227,6 +257,9 @@ async def answer_twice(
     debug["second_reply"] = outcome
     debug["other_reply_ms"] = unused.get("duration_ms", 0)
     debug["other_reply_calls"] = len(unused.get("llm_calls", []))
+    debug["other_reply"] = _kept(other) if other else {}
+    debug["comparison"] = reasons[:MAX_KEPT_CHARS]
+    debug["second_reply_retries"] = retries
     if compared is not None:
         debug["llm_calls"].append(compared.model_dump(mode="json"))
     debug["duration_ms"] += debug["other_reply_ms"] + (compared.ms if compared else 0)

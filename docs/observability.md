@@ -108,7 +108,8 @@ Settings (see `.env.example`):
 | `MINERVA_AGENT_MAX_SECONDS` | 180 | wall clock per answer |
 | `MINERVA_AGENT_MAX_SECONDS_THINKING` | 420 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
 | `MINERVA_AGENT_MAX_TOOL_CALLS` | 12 | tool calls per answer |
-| `MINERVA_AGENT_ANSWER_TWICE` | `false` | answer a thinking turn twice and keep the reply the model judges better; each attempt has the limits above to itself. `debug.second_reply` says `kept_first`, `took_second`, `no_pick` or `failed` |
+| `MINERVA_AGENT_ANSWER_TWICE` | `false` | answer a thinking turn twice and keep the reply the model judges better; each attempt has the limits above to itself. `debug.second_reply` says `kept_first`, `took_second`, `no_pick` or `failed`; `debug.other_reply` and `debug.comparison` keep the reply that was not shown and what the comparison wrote (conversation content: debug mode and the copied report only, never the log), `debug.second_reply_retries` counts a second attempt that gave nothing and was run once more |
+| `MINERVA_AGENT_USE_TIME_LEFT` | `true` | thinking turns on the operator's Ollama host: while at least a third of the turn's time is left, up to twice as many steps and tool calls are allowed, and a count that would still end the turn asks the model for its answer instead (`debug.replaced_stop` names that count). The time limit is unchanged |
 
 The stored trace and its events are kept at every setting; the setting only controls the server log.
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -20,7 +21,7 @@ FIRST = "The slope at 2 is $$f'(2) = 11$$."
 SECOND = "The slope at 2 is $$f'(2) = 12$$."
 ASK = "What is the slope of $x^3$ at 2?"
 PICK_2 = "The second is right.\nREPLY 1: not correct\nREPLY 2: correct\n**BETTER: 2**"
-CALL = ToolCall("differentiate", {"latex": "x^3", "variable": "x"})
+CALL = ToolCall("differentiate", {"latex": "x^3", "variables": [{"name": "x"}]})
 
 
 @pytest.fixture(scope="module")
@@ -114,6 +115,41 @@ def test_a_second_attempt_that_breaks_leaves_the_first(
     monkeypatch.setattr(two_replies, "_compare", crash)
     (message,) = only(play(ctx, Script(FIRST, SECOND)), "message")
     assert message["text"] == FIRST and message["debug"]["second_reply"] == "failed"
+
+
+@pytest.mark.parametrize("bad", ["", LLMError("host gone")])
+def test_a_second_attempt_that_gave_nothing_is_run_once_more(ctx: ToolContext, bad: Any) -> None:
+    turns = [bad, bad] if isinstance(bad, LLMError) else [bad, bad, bad]
+    for count in range(
+        1, len(turns) + 1
+    ):  # how many model calls an attempt makes before it gives up
+        llm = Script(FIRST, *turns[:count], SECOND, PICK_2)
+        (message,) = only(play(ctx, llm), "message")
+        if message["debug"]["second_reply_retries"]:
+            break
+    assert message["debug"]["second_reply_retries"] == 1
+    assert message["text"] == SECOND and message["debug"]["second_reply"] == "took_second"
+
+
+def test_no_retry_without_time_for_it(ctx: ToolContext, monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = iter([0.0, 0.0, 1e6])  # the start, the first attempt, the question of a retry
+    monkeypatch.setattr(two_replies, "time", SimpleNamespace(monotonic=lambda: next(clock, 1e6)))
+    broken = LLMError("host gone")
+    (message,) = only(play(ctx, Script(FIRST, broken, broken)), "message")
+    assert message["text"] == FIRST and message["debug"]["second_reply_retries"] == 0
+
+
+def test_the_other_reply_and_the_comparison_are_kept_for_triage(ctx: ToolContext) -> None:
+    sink: list[Any] = []
+    llm = Script(FIRST, CALL, SECOND, "BETTER: 1")
+    info = TurnInfo(sink=lambda *a, **k: sink.append((a, k)))
+    (message,) = only(play(ctx, llm, info=info), "message")
+    debug = message["debug"]
+    assert debug["other_reply"]["text"] == SECOND and debug["comparison"] == "BETTER: 1"
+    assert debug["other_reply"]["tools"] == [{"name": "differentiate", "status": "ok"}]
+    assert debug["other_reply"]["stop_reason"] == "completed"
+    assert "12" not in message["text"]
+    assert SECOND not in str(sink) and SECOND not in str(debug["events"])
 
 
 def test_equal_replies_are_not_compared(ctx: ToolContext) -> None:

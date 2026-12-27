@@ -1958,6 +1958,17 @@ export interface TurnDebug {
   max_steps: number;
   max_seconds: number;
   duration_ms: number;
+  /** The count that would have ended the turn when the model was asked for its answer instead. */
+  replaced_stop?: string;
+  /** Answered twice: which reply is shown, the one that is not, and what the comparison wrote. */
+  second_reply?: string;
+  other_reply?: {
+    text?: string;
+    stop_reason?: string;
+    tools?: { name: string; status: string }[];
+  };
+  comparison?: string;
+  second_reply_retries?: number;
   llm_calls: LLMCall[];
   claims: {
     value: string;

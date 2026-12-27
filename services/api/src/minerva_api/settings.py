@@ -142,6 +142,9 @@ class Settings(BaseSettings):
     # Under test, off until measured: answer twice and keep the reply the model judges better (`two_replies.py`).
     # Only with thinking on the operator's model host; a turn takes two to three times as long.
     agent_answer_twice: bool = False
+    # A turn with thinking on the operator's model host may go past its step and tool-call counts while at least a
+    # third of its time is left (`AgentLimits.use_time_left`); the time limit is unchanged.
+    agent_use_time_left: bool = True
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content
     # (expressions, tool arguments or results, model text); see docs/observability.md.

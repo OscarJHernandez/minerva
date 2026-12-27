@@ -1479,6 +1479,9 @@ async def send_message(
         answer_twice=(
             settings.agent_answer_twice and bool(params.think) and provider_label == "ollama"
         ),
+        use_time_left=(
+            settings.agent_use_time_left and bool(params.think) and provider_label == "ollama"
+        ),
         second_look=(
             settings.agent_second_look and bool(params.think) and provider_label == "ollama"
         ),

@@ -463,7 +463,7 @@ def transform(
     }
     cut = " The search was cut short by its time budget." if search.truncated else ""
     if finals:
-        _, best, steps = finals[0]
+        chosen, best, steps = finals[0]
         return TransformResult(
             status=Status.OK,
             result_latex=best.result_latex,
@@ -472,6 +472,7 @@ def transform(
             verification=best.verification,
             alternatives=[chain for _, chain, _ in finals[1:]],
             blocked=blocked,
+            decimal=constant_decimal(chosen.expr),
             message=f"{len(steps)} verified step(s). {CAVEAT}{cut}",
             **common,
         )
@@ -481,6 +482,7 @@ def transform(
             result_latex=input_latex,
             result_text=str(expr),
             blocked=blocked,
+            decimal=constant_decimal(expr),
             message="Identities that would improve this expression match, but their conditions "
             "are not provable from the declared assumptions, so nothing was changed." + cut,
             **common,

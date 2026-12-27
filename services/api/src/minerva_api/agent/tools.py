@@ -1451,13 +1451,15 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         f"status={result.status.value}; goal={args.goal}; {_as_read(result.input_latex)}"
         + (
             f"result=${result.result_latex}$; "
+            + (f"decimal={result.decimal}; " if result.decimal is not None else "")
             if result.status.value == "ok"
             else (
                 "result=none (the input could not be read, so nothing was simplified; "
                 "fix the input as the message says and send it again); "
                 if result.status.value == "parse_error"
-                else f"value=${result.result_latex}$, decimal={result.decimal} (the input is a number, already "
-                "in simplest form; this is the result); "
+                else f"value=${result.result_latex}$, decimal={result.decimal} (the input is a number"
+                + (", already in simplest form" if result.status.value == "unchanged" else "")
+                + "; this is the result); "
                 if result.decimal is not None
                 else "result=none (the input is unchanged: no rewrite was applied, so there is no "
                 "simplified form to report; this is the answer, so do not try the same input with another "
