@@ -45,7 +45,7 @@ from .budget import (
     words_limit,
 )
 from .card_equations import result_formula, result_restrictions
-from .choice import delegation_active, names_a_method, numbers_in
+from .choice import asks_for_the_solution, delegation_active, names_a_method, numbers_in
 from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
 from .constrained import parse_arguments, recoverable_name, schema_of
 from .constrained import with_notice as constrained_messages
@@ -1187,6 +1187,9 @@ async def _run_turn(
         messages[-1] = noted
     cross_check = bounded_cross_check(user_text)
     method_named = names_a_method(user_text, replying=replying)
+    # An initial-value problem to solve: the closed form is tried without a menu. Any other method (and the
+    # numerical one, whose interval is the user's) still waits for the user.
+    closed_form_first = asks_for_the_solution(user_text)
     # The user's messages of the whole conversation (the route passes them; the history window may have
     # dropped old ones): did they hand the numbers over, and which numbers did they write?
     user_messages = (
@@ -2076,6 +2079,11 @@ async def _run_turn(
                     and call.name in ODE_SOLVERS
                     and len(offered) >= 2
                     and not method_named
+                    and not (
+                        closed_form_first
+                        and call.name == "ode_solve_symbolic"
+                        and arguments.get("method", "closed_form") == "closed_form"
+                    )
                 ):
                     refusal = _error(call.name, NEEDS_CHOICE, ErrorCategory.NEEDS_USER_CHOICE.value)
                 policy: str | None = None

@@ -327,6 +327,7 @@ def test_modes_are_left_out_not_guessed_when_the_time_budget_is_used_up() -> Non
 
 
 @pytest.mark.extended
+@pytest.mark.wallclock
 @pytest.mark.parametrize("declared", [False, True], ids=["no assumptions", "positive parameters"])
 def test_the_double_pendulum_fits_the_production_limit(declared: bool) -> None:
     """Issue 137 timed out at the deployed 10 s. Wall-clock dependent, so not part of the pull-request tier."""

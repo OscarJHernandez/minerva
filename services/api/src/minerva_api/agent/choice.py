@@ -4,6 +4,9 @@
 none: the assistant then lists them and asks, instead of running the first. The reading is a fixed set of
 words about the user's own message; it never reads the model's text, and a doubt means "not named" (the
 assistant asks), which costs one question and never a wrong answer.
+
+An initial-value problem to solve needs no menu either: its answer is one function, so the closed form is
+tried first (`asks_for_the_solution`) and the other methods are mentioned.
 """
 
 from __future__ import annotations
@@ -17,7 +20,12 @@ _METHOD_WORDS = re.compile(
     r"\bgeneral solution\b|\bnumeric(?:al(?:ly)?)?\b|\brunge\b|\bsimulat\w+|\bpower series\b|"
     r"\btaylor\b|\bseries (?:solution|expansion)\b|\bperturb\w*|\bpoincar\w*|\blindstedt\b|"
     r"\bsmall parameter\b|\bphase (?:plane|portrait)\b|\bequilibri\w*|\bstability\b|\bstable\b|"
-    r"\bfixed points?\b",
+    r"\bfixed points?\b|"
+    # The textbook ways to a closed form: each of them asks for the formula itself.
+    r"\bseparat\w+\s+(?:of\s+)?(?:the\s+)?variables\b|\bseparable\b(?!\s*\?)|\bintegrating\s+factors?\b|"
+    r"\blaplace(?:\s+transforms?)?\b(?!'?s?\s+equation)|\bvariation\s+of\s+(?:the\s+)?(?:parameters?|constants?)\b|"
+    r"\b(?:method\s+of\s+)?undetermined\s+coefficients\b|\bcharacteristic\s+(?:equation|polynomial)\b|"
+    r"\breduction\s+of\s+order\b|\bmatrix\s+exponential\b",
     re.IGNORECASE,
 )
 # "Derive $q(t)$", "find $y(x)$": what is asked for is the function itself, which is the closed form.
@@ -34,6 +42,30 @@ _REPLY_WORDS = re.compile(
     r"\b(?:option|method|number)\s*[1-9]\b",
     re.IGNORECASE,
 )
+
+
+# "Solve ... with $y(0) = 1$": a value of the unknown, or of one of its derivatives, at a point.
+_INITIAL_VALUE = re.compile(
+    r"(?:[A-Za-z]|\\(?:dot|ddot)\s*(?:\{\s*\\?[A-Za-z]+\s*\}|[A-Za-z]))(?:_(?:\w|\{\w+\}))?"
+    r"\s*(?:'{1,4}|\^\s*\{?\s*(?:\\prime\s*)+\}?|\^\s*\{\s*\(\d\)\s*\})?"
+    r"\s*(?:\\left\s*)?\(\s*(?:-?\s*\d+(?:\.\d+)?|t_\{?0\}?|x_\{?0\}?)\s*(?:\\right\s*)?\)\s*="
+)
+_SOLVE = re.compile(
+    r"\b(?:solve|solving|solution|find|determine|derive|obtain|compute|calculate|work\s+out)\b",
+    re.I,
+)
+_ABOUT_METHODS = re.compile(
+    r"\b(?:which|what)\b[^.?!]*\b(?:methods?|approach(?:es)?|techniques?|ways?)\b|\bhow\s+(?:can|could|should|would|do)\b",
+    re.I,
+)
+
+
+def asks_for_the_solution(text: str) -> bool:
+    """True for an initial-value problem to solve: the message asks to solve or find, and states a value of the
+    unknown at a point. A question about which methods there are is not one."""
+    return bool(
+        _SOLVE.search(text) and _INITIAL_VALUE.search(text) and not _ABOUT_METHODS.search(text)
+    )
 
 
 def names_a_method(text: str, *, replying: bool = False) -> bool:

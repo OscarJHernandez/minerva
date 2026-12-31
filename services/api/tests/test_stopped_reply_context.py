@@ -1,7 +1,7 @@
-"""A reply the client abandons keeps what had finished (A-006): the cards, their trace steps, the events.
+"""A reply the user stops keeps what had finished (A-006): the cards, their trace steps, the events.
 
-Everything goes through the real chat route with a replayed model. The model stream is cut the way a closed
-tab cuts it (the route's generator is cancelled or closed), after a tool has finished and some prose has
+Everything goes through the real chat route with a replayed model. The turn is ended the way Stop
+ends it (the stop route, while the model is still writing), after a tool has finished and some prose has
 arrived. `turn_context` rebuilds `@rN`, restrictions and provenance from the stored trace joined to the
 cards, so a later turn can reuse the result; nothing that did not finish can be in it.
 """
@@ -64,7 +64,7 @@ def _hanging(client: TestClient, replies: list[list[Chunk]], at: int) -> _Hangs:
 
 
 def _abandon(client: TestClient, cid: str, text: str, llm: _Hangs, **body: Any) -> None:
-    """Send `text` over a real request and cancel it once the model has hung: Stop or a closed tab."""
+    """Send `text` over a real request and, once the model has hung, leave it and press Stop."""
 
     async def go() -> None:
         llm.hung = asyncio.Event()
@@ -81,6 +81,8 @@ def _abandon(client: TestClient, cid: str, text: str, llm: _Hangs, **body: Any) 
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task
+            stopped = await http.post(f"/v1/chat/conversations/{cid}/stop")
+            assert stopped.status_code == 204
 
     asyncio.run(go())
 

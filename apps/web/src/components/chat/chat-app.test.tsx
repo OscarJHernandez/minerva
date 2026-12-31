@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api";
 import { ChatApp } from "./chat-app";
 
 const sendMessage = vi.fn();
 const get = vi.fn();
+const answering = vi.fn();
+const stop = vi.fn();
 const router = { push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api", async (original) => ({
@@ -22,13 +25,28 @@ vi.mock("@/lib/chat-api", () => ({
       ],
     }),
     get: (...args: unknown[]) => get(...args),
+    answering: (...args: unknown[]) => answering(...args),
+    stop: (...args: unknown[]) => stop(...args),
   },
 }));
 vi.mock("./composer", () => ({
-  Composer: ({ onSend, disabled }: { onSend: (text: string) => void; disabled: boolean }) => (
-    <button disabled={disabled} onClick={() => onSend("Question")}>
-      Send mock
-    </button>
+  Composer: ({
+    onSend,
+    onStop,
+    busy,
+    disabled,
+  }: {
+    onSend: (text: string) => void;
+    onStop: () => void;
+    busy: boolean;
+    disabled: boolean;
+  }) => (
+    <>
+      <button disabled={disabled} onClick={() => onSend("Question")}>
+        Send mock
+      </button>
+      {busy && <button onClick={onStop}>Stop mock</button>}
+    </>
   ),
 }));
 vi.mock("./message-view", () => ({
@@ -169,5 +187,116 @@ describe("Chat sidebar", () => {
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name: "Show sidebar" }));
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("a reply that goes on without the page", () => {
+  const user = { id: "u1", role: "user", content: { text: "My question" } };
+  const reply = { id: "r1", role: "assistant", content: { text: "The answer" } };
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    for (const mock of [sendMessage, get, answering, stop]) mock.mockReset();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    return () => vi.useRealTimers();
+  });
+
+  const openFirst = async () =>
+    fireEvent.click((await screen.findByText("First")).closest("button")!);
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it("opens a conversation that is still being answered and shows the reply when it is there", async () => {
+    get.mockResolvedValueOnce({ title: "First", messages: [user], answering_seconds: 90 });
+    answering
+      .mockResolvedValueOnce({ seconds: 93 })
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce({ seconds: null });
+    get.mockResolvedValueOnce({ title: "First", messages: [user, reply], answering_seconds: null });
+    render(<ChatApp />);
+    await openFirst();
+    expect(await screen.findByText(/Still answering/)).toBeInTheDocument();
+    expect(screen.getByText("Stop mock")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Send mock")); // one question at a time
+    expect(sendMessage).not.toHaveBeenCalled();
+    await wait(6500);
+    expect(screen.getByText(/Still answering/)).toBeInTheDocument();
+    await wait(3500);
+    expect(await screen.findByText("The answer")).toBeInTheDocument();
+    expect(screen.queryByText(/Still answering/)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(answering).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["ends early", "breaks"])("waits for the reply when the stream %s", async (how) => {
+    get.mockResolvedValueOnce({ title: "First", messages: [] });
+    sendMessage.mockImplementationOnce(async (...args: unknown[]) => {
+      (args[2] as (e: unknown) => void)({ event: "text", data: { delta: "So far" } });
+      if (how === "breaks") throw new TypeError("network error");
+    });
+    answering.mockResolvedValueOnce({ seconds: null });
+    get.mockResolvedValueOnce({ title: "First", messages: [user, reply] });
+    render(<ChatApp />);
+    await openFirst();
+    await waitFor(() => expect(screen.getByText("Send mock")).toBeEnabled());
+    fireEvent.click(screen.getByText("Send mock"));
+    expect(await screen.findByText(/Still answering/)).toBeInTheDocument();
+    expect(screen.getByText("So far")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await wait(3500);
+    expect(await screen.findByText("The answer")).toBeInTheDocument();
+    expect(screen.queryByText("So far")).toBeNull();
+  });
+
+  it("stops on the server, and only after the server has the message", async () => {
+    get.mockResolvedValueOnce({ title: "First", messages: [] });
+    stop.mockResolvedValue(undefined);
+    let accept!: () => void;
+    sendMessage.mockImplementationOnce((...args: unknown[]) => {
+      const signal = args[3] as AbortSignal;
+      accept = args[7] as () => void;
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(new DOMException("", "AbortError"))),
+      );
+    });
+    render(<ChatApp />);
+    await openFirst();
+    await waitFor(() => expect(screen.getByText("Send mock")).toBeEnabled());
+    fireEvent.click(screen.getByText("Send mock"));
+    fireEvent.click(await screen.findByText("Stop mock"));
+    await wait(50);
+    expect(stop).not.toHaveBeenCalled();
+    accept();
+    await waitFor(() => expect(stop).toHaveBeenCalledWith("a"));
+    await waitFor(() => expect(screen.queryByText("Stop mock")).toBeNull());
+  });
+
+  it("does not stop the reply when another conversation is opened", async () => {
+    get.mockImplementation(async (id: string) => ({ id, title: id, messages: [] }));
+    sendMessage.mockImplementationOnce(() => new Promise(() => {}));
+    render(<ChatApp />);
+    await openFirst();
+    await waitFor(() => expect(screen.getByText("Send mock")).toBeEnabled());
+    fireEvent.click(screen.getByText("Send mock"));
+    await waitFor(() => expect(sendMessage).toHaveBeenCalled());
+    fireEvent.click(screen.getByText("Second").closest("button")!);
+    await wait(100);
+    expect((sendMessage.mock.calls[0]![3] as AbortSignal).aborted).toBe(true); // stopped reading
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it("shows the running reply when the server refuses a second question", async () => {
+    get.mockResolvedValueOnce({ title: "First", messages: [] });
+    sendMessage.mockRejectedValueOnce(
+      new ApiError(409, "Minerva is still answering in this conversation."),
+    );
+    get.mockResolvedValueOnce({ title: "First", messages: [user], answering_seconds: 4 });
+    answering.mockResolvedValue({ seconds: 8 });
+    render(<ChatApp />);
+    await openFirst();
+    await waitFor(() => expect(screen.getByText("Send mock")).toBeEnabled());
+    fireEvent.click(screen.getByText("Send mock"));
+    expect(await screen.findByText("My question")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("still answering");
+    expect(screen.getByText(/The reply appears here/)).toBeInTheDocument();
   });
 });

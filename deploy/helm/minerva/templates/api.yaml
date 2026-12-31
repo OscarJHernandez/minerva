@@ -17,7 +17,9 @@ metadata:
     {{- include "minerva.labels" . | nindent 4 }}
 spec:
   replicas: 1   # rate limits are per process; scale out only after moving them to a shared store
-  strategy: { type: Recreate }
+  # A deploy must not cost anyone the answer that is being written: the new pod starts first, and the old one takes no
+  # new requests, finishes its running turns and then ends (running_turns.py). For that while there are two pods.
+  strategy: { type: RollingUpdate, rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
   selector:
     matchLabels:
       {{- include "minerva.selector" (dict "root" . "component" "api") | nindent 6 }}
@@ -27,6 +29,7 @@ spec:
         {{- include "minerva.selector" (dict "root" . "component" "api") | nindent 8 }}
     spec:
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ add .Values.api.shutdownGraceSeconds 60 }}
       {{- include "minerva.affinity" (dict "ctx" . "stateful" false) | nindent 6 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{ toYaml . | nindent 8 }}
@@ -50,6 +53,7 @@ spec:
             - name: MINERVA_ALLOWED_ORIGINS
               value: {{ if .Values.hosts.app }}{{ printf "https://%s" .Values.hosts.app | quote }}{{ else }}""{{ end }}
             - { name: MINERVA_TRUSTED_IP_HEADER, value: {{ .Values.api.trustedIpHeader | quote }} }
+            - { name: MINERVA_SHUTDOWN_GRACE_SECONDS, value: {{ .Values.api.shutdownGraceSeconds | quote }} }
             - { name: MINERVA_ALLOW_REGISTRATION, value: {{ .Values.api.allowRegistration | quote }} }
             - { name: MINERVA_COMPUTE_TIMEOUT_SECONDS, value: {{ .Values.api.compute.timeoutSeconds | quote }} }
             - { name: MINERVA_COMPUTE_MEMORY_MB, value: {{ .Values.api.compute.memoryMb | quote }} }

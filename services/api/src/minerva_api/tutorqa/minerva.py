@@ -444,6 +444,7 @@ class HttpMinerva:
             try:
                 reply = await self._stream(url, text[:4000])
             except httpx.HTTPError as exc:
+                await self._stop(conversation)
                 return Reply(
                     text="",
                     error=f"transport: {type(exc).__name__}",
@@ -451,11 +452,18 @@ class HttpMinerva:
                 )
             if reply is not None:
                 reply.seconds = time.monotonic() - started
+                if reply.error.startswith("transport"):
+                    await self._stop(conversation)
                 return reply
             await asyncio.sleep(
                 self.rate_limit_wait * (attempt + 1)
             )  # 429: the chat is rate limited per user
         return Reply(text="", error="rate_limited", seconds=time.monotonic() - started)
+
+    async def _stop(self, conversation: str) -> None:
+        """End a turn this harness no longer reads: the server would finish it otherwise, and answer 409 meanwhile."""
+        with contextlib.suppress(httpx.HTTPError):
+            await self.client.post(f"{self.base}/v1/chat/conversations/{conversation}/stop")
 
     async def _stream(self, url: str, text: str) -> Reply | None:
         final: dict[str, Any] | None = None

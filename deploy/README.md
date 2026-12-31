@@ -77,6 +77,10 @@ Step by step, with checks and rollback: [../docs/openrouter-setup.md](../docs/op
 
 - The API is never exposed: a NetworkPolicy allows it to be reached only from the web pods (which proxy
   `/api/v1/*`) and from `helm test`. Rate limits are per process, so the API runs a single replica.
+- An answer goes on when the page that asked for it is closed, and through a deployment: the new API pod starts first,
+  and the old one finishes its answers for up to `api.shutdownGraceSeconds` (default 2400) before it stops. During that
+  time both pods run, so the namespace needs room for a second API pod, and `kubectl get pods` shows the old one as
+  `Terminating`. Set the value to `5` to have it stop at once; answers being written are then cut off and saved as far as they got.
 - Registration is open by default (`api.allowRegistration`); set it to `false` for a private instance.
 - Putting the app hostname behind Cloudflare Access instead of (or in addition to) Minerva's own accounts is a
   decision for the Cloudflare repository; the chart works either way.

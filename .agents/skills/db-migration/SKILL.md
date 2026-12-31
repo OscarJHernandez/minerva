@@ -22,6 +22,9 @@ migrations. Name files `NNNN_topic.py` following the existing sequence.
 ## 2. Rules
 
 - Migrations are additive and reversible where possible; give `downgrade()` a real body.
+- The Helm chart starts the new API pod before the old one stops, and the old one may finish long chat answers for
+  up to 40 minutes. The previous release must therefore keep working on the migrated schema: add in one release, and
+  drop or rename in a later one.
 - No user data, emails or real identifiers in migrations, fixtures or tests.
 - New columns on populated tables need a default or a backfill step.
 - Never log or print row contents.

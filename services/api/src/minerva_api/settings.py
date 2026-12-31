@@ -150,6 +150,9 @@ class Settings(BaseSettings):
     # (expressions, tool arguments or results, model text); see docs/observability.md.
     agent_events: Literal["off", "summary", "all"] = "summary"
     chat_rate_per_minute: int = 20
+    # How long a server that is told to stop waits for the answers it is still writing. A deployment gives the
+    # longest turn (the Helm chart does); the default keeps a local restart short.
+    shutdown_grace_seconds: float = Field(default=5.0, ge=0, le=7200)
 
     @model_validator(mode="after")
     def _hosts(self) -> Settings:

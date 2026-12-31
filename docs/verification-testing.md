@@ -86,7 +86,7 @@ Noncommuting symbols and distributions are `unsupported` there: use `ncverify` a
 | Tier | Runs | Command | Time |
 | --- | --- | --- | --- |
 | Pull request | every pull request, in the test shards; heavy corpora (benchmarks, property suites, the capability record) only when the change can affect them (`scripts/test_gates.json`) | `make check-py` (or `uv run pytest`) | the suite is within noise of before (measured: 6:18 against 6:31 wall) |
-| Extended | nightly and on demand ([extended.yml](../.github/workflows/extended.yml)) | `make test-extended`, `make reference-extended` | tens of minutes |
+| Extended | nightly and on demand ([extended.yml](../.github/workflows/extended.yml)) | `make test-extended`, `make reference-extended`, `scripts/eval_corruptions.py --full --shard 1/3` | tens of minutes: six jobs side by side |
 | Model evaluation | by hand, when a model host is configured ([model-eval.yml](../.github/workflows/model-eval.yml)) | `make eval`, `scripts/eval_models.py` | hours |
 
 `MINERVA_TEST_TIER=extended` runs tests marked `extended` (skipped otherwise, before sharding) and every gated module;
@@ -94,6 +94,12 @@ Noncommuting symbols and distributions are `unsupported` there: use `ncverify` a
 instead of 8 derandomized ones. A failure found in the extended tier is **pinned**: add the minimal example with
 `@example(...)` (or the seed triple to `FOUND` in `test_properties_extended.py`) so the pull-request tier keeps it, and add a
 row to the adversarial corpus or a problem to the reference corpus.
+
+The nightly parts are separate jobs (property tests in two shards; wall-clock limits, capability record, reference
+problems and verification report; the corruption sweep in three shards), so one slow or failing part no longer hides the
+others. When a scheduled night does not pass, the `alert` job opens one issue ("Nightly extended checks are failing") or
+adds to the open one, and closes it after a good night. A test that asserts a real time limit is marked `wallclock` and
+runs alone.
 
 **Gated corpora.** The heaviest modules are listed in `scripts/test_gates.json` with the source they depend on
 (`scripts/test_gates.py`: the subpackages a gate's roots import; a change to engine or handbook code that no gate imports,

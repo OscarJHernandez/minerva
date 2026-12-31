@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from minerva_api.agent.choice import names_a_method
+from minerva_api.agent.choice import asks_for_the_solution, names_a_method
 
 
 @pytest.mark.parametrize(
@@ -34,6 +34,14 @@ def test_a_bare_equation_or_a_plain_solve_names_no_method(text: str) -> None:
         "find the equilibria and their stability",
         "Give the general solution",
         "use Runge-Kutta",
+        "Solve $y' = x y$ by separation of variables",
+        "Separate variables and integrate",
+        "Use an integrating factor on $y' + 2y = x$",
+        "solve it with the Laplace transform",
+        "Solve by variation of parameters",
+        "use variation of constants",
+        "I tried undetermined coefficients",
+        "What does the characteristic equation give?",
     ],
 )
 def test_naming_a_method_is_recognised(text: str) -> None:
@@ -48,6 +56,44 @@ def test_a_pick_by_position_counts_only_as_a_reply_to_a_list(text: str) -> None:
 
 def test_a_number_inside_a_sentence_is_not_a_pick() -> None:
     assert not names_a_method("y(0)=2 and y'(0)=1", replying=True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Solve Laplace's equation on a disc", "Is this equation separable?", "variation in the data"],
+)
+def test_a_similar_word_is_not_a_method(text: str) -> None:
+    assert not names_a_method(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Solve $y' = -2y$ with $y(0) = 3$",
+        "Solve $y'' + 4y = \\sin x$, $y(0)=0$, $y'(0)=1$.",
+        r"Find the solution of $\ddot{x} + \omega^2 x = 0$ with $x(0)=A$ and $\dot{x}(0)=0$",
+        r"Determine the motion if $v\left(0\right) = v_0$",
+        r"Solve $y^{\prime\prime} = y$, $y^{\prime}(0) = 1$",
+        "Solve N' = r N where N(t_0) = N_0",
+    ],
+)
+def test_an_initial_value_problem_to_solve_asks_for_the_solution(text: str) -> None:
+    assert asks_for_the_solution(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Solve $y' = y$",  # no initial value: the menu stays
+        "$y' = y$, $y(0) = 1$",  # nothing is asked
+        "Which method would solve $y' = y$, $y(0) = 1$?",
+        "How should I solve $y' = y^2$ with $y(0) = 1$?",
+        "Find $y(x)$ where it crosses 2",
+        "Solve $f(x) = 0$",
+    ],
+)
+def test_anything_less_still_gets_the_list_of_methods(text: str) -> None:
+    assert not asks_for_the_solution(text)
 
 
 # --- numbers: the user hands the choice to the assistant --------------------------------------

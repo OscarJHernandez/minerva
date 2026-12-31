@@ -498,6 +498,11 @@ DIFFERENT = "different_verified_result"
 UNTYPED = "untyped_failure"
 OUTCOMES = (DIFFERENT, UNTYPED, SAME, SAME_AFTER_CLEANING, DIAGNOSED)
 DEFECTS = (DIFFERENT, UNTYPED)
+# The clean reference call itself did not get an answer from the engine. Two calls that both ran out of time look
+# alike, so without this a dead engine scores 100% recovered. No reference call ends this way on a working engine
+# (honest refusals such as `unsupported` or `not_verified` do, and are compared as answers).
+CLEAN_FAILED = "clean_call_failed"
+NO_ANSWER = frozenset({"error", "resource_limit"})
 
 
 @dataclass(frozen=True)
@@ -565,6 +570,13 @@ def classify(clean: ToolOutput, corrupted: ToolOutput) -> str:
     return UNTYPED
 
 
+def shard(refs: list[Reference], part: int, parts: int) -> list[Reference]:
+    """The `part`-th (from 1) of `parts` disjoint slices of the reference calls, dealt round robin."""
+    if not 1 <= part <= parts:
+        raise ValueError(f"shard {part}/{parts}: the part must be between 1 and {parts}")
+    return refs[part - 1 :: parts]
+
+
 def _tally() -> dict[str, int]:
     return dict.fromkeys(OUTCOMES, 0)
 
@@ -591,6 +603,7 @@ def run_corruptions(
     skipped: Counter[str] = Counter()
     defects: list[dict[str, str]] = []
     ran: Counter[tuple[str, str]] = Counter()
+    not_comparable = 0  # corrupted calls with no clean answer to compare with
 
     for name, operator in chosen.items():
         for ref in pool:
@@ -609,6 +622,18 @@ def run_corruptions(
                 ran[(name, ref.tool)] += 1
                 if ref.case not in clean_cache:
                     clean_cache[ref.case] = run_call(ref.tool, ref.arguments, ctx, clean=clean)
+                    if clean_cache[ref.case].status in NO_ANSWER:
+                        defects.append(
+                            {
+                                "operator": "none",
+                                "tool": ref.tool,
+                                "case": ref.case,
+                                "outcome": CLEAN_FAILED,
+                            }
+                        )
+                if clean_cache[ref.case].status in NO_ANSWER:
+                    not_comparable += 1
+                    continue
                 outcome = classify(
                     clean_cache[ref.case], run_call(ref.tool, damaged, ctx, clean=clean)
                 )
@@ -637,6 +662,7 @@ def run_corruptions(
         "by_operator": {k: dict(v) for k, v in sorted(by_operator.items())},
         "by_tool": {k: dict(v) for k, v in sorted(by_tool.items())},
         "not_applicable": dict(sorted(skipped.items())),
+        "not_comparable": not_comparable,
         "defects": defects,
     }
 
@@ -668,6 +694,12 @@ def markdown(report: dict[str, Any]) -> str:
             f"| {name} | {sum(tally.values())} | {tally[SAME]} | {tally[SAME_AFTER_CLEANING]} | "
             f"{tally[DIAGNOSED]} | {tally[UNTYPED]} | {tally[DIFFERENT]} |"
         )
+    if report["not_comparable"]:
+        out += [
+            "",
+            f"{report['not_comparable']} corrupted calls were not compared: the clean call itself got no answer "
+            "from the engine.",
+        ]
     if report["defects"]:
         out += ["", "## Defects", ""]
         out += [

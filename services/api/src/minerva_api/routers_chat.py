@@ -11,7 +11,7 @@ import json
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from datetime import datetime
 from typing import Any, Literal
 
@@ -72,7 +72,7 @@ from .agent.tracing import (
 )
 from .agent.turn_context import _declaration_inputs, declarations_of, turn_context
 from .agent.vision import FormulaReader, clean_candidates
-from .db import ChatMessage, Conversation, User, utcnow
+from .db import ChatMessage, Conversation, RunningTurn, User, utcnow
 from .deps import DbDep, EngineDep, KbDep, LimiterDep, SettingsDep, UserDep, current_user
 from .llm_hosts import HostBoard
 from .logging import error_fields, get_logger
@@ -88,6 +88,14 @@ from .providers import (
     provider_status,
     resolve_llm,
     server_key_allowed,
+)
+from .running_turns import (
+    MAX_TURNS_PER_USER,
+    TurnRunner,
+    TurnRunning,
+    answering_seconds,
+    claim,
+    running_for_user,
 )
 from .settings import Settings
 
@@ -167,6 +175,12 @@ class ConversationDetail(ConversationOut):
     # The highest equation number ever given out in this conversation (a high-water mark: it stays above the
     # numbers of messages that were replaced). A debug report carries it so a replay numbers like the live chat.
     equation_counter: int = 0
+    # Set while a reply is being written (whoever started it, whether or not anybody watches): for how long.
+    answering_seconds: int | None = None
+
+
+class AnsweringOut(BaseModel):
+    seconds: int | None  # None: no reply is being written
 
 
 class NewConversation(BaseModel):
@@ -577,6 +591,7 @@ def get_conversation(
     conversation_id: uuid.UUID, user: UserDep, db: DbDep, compact: bool = False
 ) -> ConversationDetail:
     row = _owned(db, conversation_id, user.id)
+    answering = answering_seconds(db, row.id)  # read before the messages, see below
     messages = list(
         db.scalars(
             select(ChatMessage)
@@ -599,7 +614,29 @@ def get_conversation(
             for m in messages
         ],
         equation_counter=row.equation_counter,
+        # A reply is stored just before its turn is over: with the reply here there is nothing to wait for.
+        answering_seconds=answering if messages and messages[-1].role == "user" else None,
     )
+
+
+def _turns(request: Request) -> TurnRunner:
+    return request.app.state.turns  # type: ignore[no-any-return]
+
+
+@router.get("/conversations/{conversation_id}/answering", response_model=AnsweringOut)
+def answering(conversation_id: uuid.UUID, user: UserDep, db: DbDep) -> AnsweringOut:
+    """Is a reply still being written? What a page asks every few seconds while it waits for one."""
+    return AnsweringOut(seconds=answering_seconds(db, _owned(db, conversation_id, user.id).id))
+
+
+@router.post("/conversations/{conversation_id}/stop", status_code=status.HTTP_204_NO_CONTENT)
+async def stop_answering(
+    conversation_id: uuid.UUID, request: Request, user: UserDep, db: DbDep
+) -> None:
+    """The user's Stop: ends the running turn, which stores what had arrived. Nothing running: nothing to do."""
+    conv_id = _owned(db, conversation_id, user.id).id
+    db.rollback()  # the turn writes while this waits: hold no transaction
+    await _turns(request).stop(conv_id)
 
 
 @router.patch("/conversations/{conversation_id}", response_model=ConversationOut)
@@ -613,11 +650,19 @@ def rename_conversation(
 
 
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_conversation(conversation_id: uuid.UUID, user: UserDep, db: DbDep) -> None:
+def delete_conversation(
+    conversation_id: uuid.UUID, request: Request, user: UserDep, db: DbDep
+) -> None:
     row = _owned(db, conversation_id, user.id)
+    db.execute(delete(RunningTurn).where(RunningTurn.conversation_id == row.id))
     db.execute(delete(ChatMessage).where(ChatMessage.conversation_id == row.id))
     db.delete(row)
     db.commit()
+    # A turn that is still running finds no conversation to write to; stop it rather than let it work on.
+    _turns(request).cancel_from_thread(conversation_id)
+
+
+STILL_ANSWERING = "Minerva is still answering in this conversation."
 
 
 def _run_tool_directly(
@@ -643,6 +688,8 @@ def _run_tool_directly(
     if not limiter.allow(f"compute:{user.id}", settings.compute_rate_per_minute):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests; slow down.")
     conversation = _owned(db, conversation_id, user.id)
+    if answering_seconds(db, conversation.id) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, STILL_ANSWERING)
     trace_id = uuid.uuid4().hex
     tracer = Tracer(trace_id, _event_sink(settings.agent_events))
     activate(tracer, engine)
@@ -1170,7 +1217,7 @@ def _store_stopped(
     snapshot: TurnSnapshot | None = None,
     trace_id: str = "",
 ) -> None:
-    """Keep what had arrived when the client went away, so the conversation shows it as stopped.
+    """Keep what had arrived when the turn was stopped, so the conversation shows it as stopped.
 
     Without this the user's message would sit with no reply, or a reply they saw would be gone after a
     reload. Nothing arrived and no finished draft was held back: nothing is stored. The partial prose is not
@@ -1218,16 +1265,17 @@ def _store_stopped(
         model_info=model,
     )
     with session_factory() as session:
+        conv = session.get(Conversation, conv_id)
+        if conv is None:  # deleted meanwhile
+            return
         session.add(
             ChatMessage(
                 conversation_id=conv_id, role="assistant", content=message.model_dump(mode="json")
             )
         )
-        conv = session.get(Conversation, conv_id)
-        if conv is not None:
-            conv.updated_at = utcnow()
-            if equations is not None:
-                conv.equation_counter = max(conv.equation_counter, equations.counter)
+        conv.updated_at = utcnow()
+        if equations is not None:
+            conv.equation_counter = max(conv.equation_counter, equations.counter)
         session.commit()
 
 
@@ -1272,14 +1320,15 @@ def _store_failed(
         ),
     )
     with session_factory() as session:
+        conv = session.get(Conversation, conv_id)
+        if conv is None:  # deleted meanwhile
+            return
         session.add(
             ChatMessage(
                 conversation_id=conv_id, role="assistant", content=message.model_dump(mode="json")
             )
         )
-        conv = session.get(Conversation, conv_id)
-        if conv is not None:
-            conv.updated_at = utcnow()
+        conv.updated_at = utcnow()
         session.commit()
 
 
@@ -1334,7 +1383,7 @@ async def _with_keepalive(
 
     The agent runs in ONE task that feeds a queue, so its context variables (the tracer, the engine observer)
     hold across its steps exactly as when it was iterated directly; waiting for the queue never interrupts a
-    slow model call. When the consumer goes away (a closed tab, Stop), the task is cancelled, as before."""
+    slow model call. When the consumer goes away (Stop), the task is cancelled, as before."""
     queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
 
     async def pump() -> None:
@@ -1399,6 +1448,14 @@ async def send_message(
     if not limiter.allow(f"chat:{user.id}", settings.chat_rate_per_minute):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many messages; slow down.")
     conversation = _owned(db, conversation_id, user.id)
+    if answering_seconds(db, conversation.id) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, STILL_ANSWERING)
+    if running_for_user(db, user.id) >= MAX_TURNS_PER_USER:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Minerva is already answering in {MAX_TURNS_PER_USER} of your conversations. "
+            "Wait for one of them or stop it.",
+        )
     try:
         params = resolve(settings, body.params, user.email)
     except ParamError as exc:
@@ -1423,6 +1480,13 @@ async def send_message(
         llm, "with_params"
     ):  # a turn's parameters are its own: never set on the shared client
         llm = llm.with_params(params)
+    trace_id = (
+        uuid.uuid4().hex
+    )  # one per agent request: joins the stored trace, the events and the log
+    try:  # from here to the commit nothing is awaited, so the claim and the message are stored together
+        claim(db, conversation.id, trace_id)
+    except TurnRunning as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, STILL_ANSWERING) from exc
     text = body.content
     reused: ChatMessage | None = None  # retry / edit: the user message is kept, not stored again
     if body.mode != "new":
@@ -1486,9 +1550,6 @@ async def send_message(
             settings.agent_second_look and bool(params.think) and provider_label == "ollama"
         ),
     )
-    trace_id = (
-        uuid.uuid4().hex
-    )  # one per agent request: joins the stored trace, the events and the log
     info = TurnInfo(
         request_id=str(getattr(request.state, "request_id", "")),
         mode=settings.llm_mode,
@@ -1505,14 +1566,14 @@ async def send_message(
         else "custom"
     )
 
-    async def stream() -> AsyncIterator[str]:
+    async def turn_chunks() -> AsyncGenerator[str]:
         started = time.monotonic()
         outcome = "error"
         counts: dict[str, Any] = {"steps": 0, "tool_calls": 0, "tool_errors": 0}  # numbers only
         stop_reason = "error"
         arrived: list[
             str | Card
-        ] = []  # prose and cards sent so far, in order (kept if the client leaves)
+        ] = []  # prose and cards sent so far, in order (kept if the turn is stopped)
         replied = False
         # Who is answering, asked of the host now (never the status cache) and again when the reply is done.
         reply_model: ModelInfo | None = None
@@ -1614,23 +1675,25 @@ async def send_message(
                             reply_budget=params.num_predict,
                         ).model_dump(mode="json")
                     with session_factory() as session:
+                        conv = session.get(Conversation, conv_id)
+                        if conv is None:  # deleted meanwhile: there is nowhere to write to
+                            return
                         reply = ChatMessage(
                             conversation_id=conv_id, role="assistant", content=event["data"]
                         )
                         session.add(reply)
-                        conv = session.get(Conversation, conv_id)
-                        if conv is not None:
-                            conv.updated_at = utcnow()
-                            conv.equation_counter = max(conv.equation_counter, equations.counter)
+                        conv.updated_at = utcnow()
+                        conv.equation_counter = max(conv.equation_counter, equations.counter)
                         session.commit()
-                    # Only now is the reply stored: a client that leaves while it is being stamped or written
+                    # Only now is the reply stored: a turn stopped while it is being stamped or written
                     # is a stopped reply (`_store_stopped`), never a turn with no stored answer.
                     replied = True
                     event["data"] = {**event["data"], "message_id": str(reply.id)}
                 yield _sse(event["event"], {**event["data"], "trace_id": trace_id})
             yield _sse("done", {"trace_id": trace_id})
         except (asyncio.CancelledError, GeneratorExit):
-            # The browser went away (Stop, a closed tab, a dropped connection) before the reply was stored.
+            # Stopped before the reply was stored: by the user, or by a server that could wait no longer. (A
+            # browser that goes away stops nothing: it only stops reading, see `running_turns.py`.)
             if not replied:
                 outcome = "error"
                 stop_reason = StopReason.STOPPED.value
@@ -1671,7 +1734,7 @@ async def send_message(
             )
 
     return StreamingResponse(
-        stream(),
+        _turns(request).start(conv_id, trace_id, turn_chunks()),
         media_type="text/event-stream",
         headers={
             # no-transform: a proxy (the web app's, a CDN) must not compress the stream, which makes it
