@@ -27,12 +27,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setError(null);
     try {
       await (isRegister ? api.register(email, password) : api.login(email, password));
-      // Back to the page the user came from (the proxy adds `next`), if it is a path on this site.
-      router.push(safeNext(new URLSearchParams(window.location.search).get("next")));
-      router.refresh();
+      // Back to the page the user came from (the proxy adds `next`), if it is a path on this site. A full
+      // page load, not router.push: the header's links were prefetched while logged out, and the router
+      // would reuse that answer ("go to /login") and show this form again.
+      window.location.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
-    } finally {
       setBusy(false);
     }
   }
