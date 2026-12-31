@@ -33,4 +33,6 @@ EXPOSE 8100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8100/healthz', timeout=3).status == 200 else 1)"
 # Migrations run first; the app refuses to start outside development with placeholder secrets.
-CMD ["sh", "-c", "alembic -c services/api/alembic.ini upgrade head && exec uvicorn minerva_api.main:app_from_env --factory --host 0.0.0.0 --port 8100 --no-server-header --no-access-log"]
+# Told to stop, uvicorn waits for open requests before the app may drain its turns, and a page reading an answer is an
+# open request: it is cut off after 20 s (the page then asks for the stored reply) and the answer itself goes on.
+CMD ["sh", "-c", "python -m minerva_api.migrate services/api/alembic.ini && exec uvicorn minerva_api.main:app_from_env --factory --host 0.0.0.0 --port 8100 --no-server-header --no-access-log --timeout-graceful-shutdown 20"]

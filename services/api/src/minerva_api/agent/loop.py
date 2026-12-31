@@ -45,7 +45,7 @@ from .budget import (
     words_limit,
 )
 from .card_equations import result_formula, result_restrictions
-from .choice import asks_for_the_solution, delegation_active, names_a_method, numbers_in
+from .choice import asks_for_the_closed_form, delegation_active, names_a_method, numbers_in
 from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
 from .constrained import parse_arguments, recoverable_name, schema_of
 from .constrained import with_notice as constrained_messages
@@ -1189,7 +1189,7 @@ async def _run_turn(
     method_named = names_a_method(user_text, replying=replying)
     # An initial-value problem to solve: the closed form is tried without a menu. Any other method (and the
     # numerical one, whose interval is the user's) still waits for the user.
-    closed_form_first = asks_for_the_solution(user_text)
+    closed_form_first = asks_for_the_closed_form(user_text)
     # The user's messages of the whole conversation (the route passes them; the history window may have
     # dropped old ones): did they hand the numbers over, and which numbers did they write?
     user_messages = (

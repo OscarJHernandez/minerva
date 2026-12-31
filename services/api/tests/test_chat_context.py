@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from minerva_api.agent.llm import Chunk
 from minerva_api.agent.replay import ReplayLLM, call, say
 
-from .conftest import build_app, register
+from .conftest import begin_turn, build_app, register
 from .test_chat import sse
 
 
@@ -270,6 +270,7 @@ def test_what_arrived_before_the_client_left_is_kept_as_stopped() -> None:
             client.app.state.session_factory,  # type: ignore[attr-defined]
             uuid.UUID(cid),
             ["The answer begins $x", card, "and goes on"],
+            trace_id=begin_turn(client, cid),
         )
         (message,) = stored(client, cid)
         content = message["content"]
@@ -278,7 +279,12 @@ def test_what_arrived_before_the_client_left_is_kept_as_stopped() -> None:
         assert [b["kind"] for b in content["blocks"]] == ["text", "card", "text"]
         assert "$x" in content["text"]
     for client, cid, _llm in start():
-        _store_stopped(client.app.state.session_factory, uuid.UUID(cid), [])  # type: ignore[attr-defined]
+        _store_stopped(
+            client.app.state.session_factory,  # type: ignore[attr-defined]
+            uuid.UUID(cid),
+            [],
+            trace_id=begin_turn(client, cid),
+        )
         assert stored(client, cid) == []  # nothing arrived: nothing is stored
 
 

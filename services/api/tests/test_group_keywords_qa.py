@@ -62,10 +62,15 @@ def test_everyday_wordings_of_the_december_review_are_recognised(text: str, grou
     [
         ("a couple of questions about integrals", "statistics"),
         ("the running time grows like $\\sim n \\log n$", "statistics"),
+        (r"for large x, $f(x) \sim \exp(x)$", "statistics"),
         ("Show that |f(x)| = f(|x|) for even f", "statistics"),
         ("The energies are $E_n = \\hbar\\omega(n + 1/2)$", "recurrence"),
         ("The coefficients satisfy $c_n = b_n + b_{n-1}$", "recurrence"),
         ("H = -J s_i s_{i+1}", "recurrence"),
+        # Two different indices: a relation between two sequences of labels, not a recurrence.
+        ("$a_n = a_{m-1} + 1$", "recurrence"),
+        ("$x_{k+1} = 2x_n$", "recurrence"),
+        ("f(n) = f(m-1)", "recurrence"),
         ("Don't simplify it - just expand", "ode"),
     ],
 )

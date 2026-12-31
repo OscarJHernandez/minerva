@@ -81,6 +81,9 @@ Step by step, with checks and rollback: [../docs/openrouter-setup.md](../docs/op
   and the old one finishes its answers for up to `api.shutdownGraceSeconds` (default 2400) before it stops. During that
   time both pods run, so the namespace needs room for a second API pod, and `kubectl get pods` shows the old one as
   `Terminating`. Set the value to `5` to have it stop at once; answers being written are then cut off and saved as far as they got.
+- A rollback leaves the database as the newer release migrated it, and the older image starts on it. The images from
+  before that rule (the first one with migration `0006` was the first to have it) stop with `Can't locate revision`:
+  run `alembic -c services/api/alembic.ini downgrade 0005` in the newer image first.
 - Registration is open by default (`api.allowRegistration`); set it to `false` for a private instance.
 - Putting the app hostname behind Cloudflare Access instead of (or in addition to) Minerva's own accounts is a
   decision for the Cloudflare repository; the chart works either way.

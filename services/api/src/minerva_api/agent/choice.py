@@ -6,7 +6,8 @@ words about the user's own message; it never reads the model's text, and a doubt
 assistant asks), which costs one question and never a wrong answer.
 
 An initial-value problem to solve needs no menu either: its answer is one function, so the closed form is
-tried first (`asks_for_the_solution`) and the other methods are mentioned.
+tried first and the other methods are mentioned. A textbook way to the closed form (separation of variables, a
+Laplace transform) opens the closed form too, and nothing else (`asks_for_the_closed_form`).
 """
 
 from __future__ import annotations
@@ -20,13 +21,28 @@ _METHOD_WORDS = re.compile(
     r"\bgeneral solution\b|\bnumeric(?:al(?:ly)?)?\b|\brunge\b|\bsimulat\w+|\bpower series\b|"
     r"\btaylor\b|\bseries (?:solution|expansion)\b|\bperturb\w*|\bpoincar\w*|\blindstedt\b|"
     r"\bsmall parameter\b|\bphase (?:plane|portrait)\b|\bequilibri\w*|\bstability\b|\bstable\b|"
-    r"\bfixed points?\b|"
-    # The textbook ways to a closed form: each of them asks for the formula itself.
-    r"\bseparat\w+\s+(?:of\s+)?(?:the\s+)?variables\b|\bseparable\b(?!\s*\?)|\bintegrating\s+factors?\b|"
+    r"\bfixed points?\b",
+    re.IGNORECASE,
+)
+# The textbook ways to a closed form: each of them asks for the formula itself, never for a numerical run or a series.
+_TEXTBOOK_WORDS = re.compile(
+    r"\bseparat\w+\s+(?:of\s+)?(?:the\s+)?variables\b|\bseparable\b|\bintegrating\s+factors?\b|"
     r"\blaplace(?:\s+transforms?)?\b(?!'?s?\s+equation)|\bvariation\s+of\s+(?:the\s+)?(?:parameters?|constants?)\b|"
     r"\b(?:method\s+of\s+)?undetermined\s+coefficients\b|\bcharacteristic\s+(?:equation|polynomial)\b|"
     r"\breduction\s+of\s+order\b|\bmatrix\s+exponential\b",
     re.IGNORECASE,
+)
+_SENTENCE_END = re.compile(r"(?<=[.?!])\s+|\n+")
+# "Do not use an integrating factor", "without separating variables", "anything but Laplace".
+_NEGATED = re.compile(
+    r"\b(?:not|never|without|avoid\w*|cannot|\w+n['\u2019]t|instead\s+of|rather\s+than|(?:anything|everything)\s+but|except)\b"
+    r"[^,;:]*$",
+    re.IGNORECASE,
+)
+# "Is it separable or linear?", "Does an integrating factor exist?" ask about the equation. "Can you solve it with
+# an integrating factor?" and "What does the characteristic equation give?" ask for the method.
+_CLASSIFYING = re.compile(
+    r"^\W*(?:and\s+|so\s+|but\s+)?(?:is|are|was|does|do|why|when)\b.*\?\s*$", re.I | re.S
 )
 # "Derive $q(t)$", "find $y(x)$": what is asked for is the function itself, which is the closed form.
 # "Solve $y' = y$" still names none.
@@ -46,7 +62,9 @@ _REPLY_WORDS = re.compile(
 
 # "Solve ... with $y(0) = 1$": a value of the unknown, or of one of its derivatives, at a point.
 _INITIAL_VALUE = re.compile(
-    r"(?:[A-Za-z]|\\(?:dot|ddot)\s*(?:\{\s*\\?[A-Za-z]+\s*\}|[A-Za-z]))(?:_(?:\w|\{\w+\}))?"
+    # A whole name, so that the end of `sin(0) =` is not an unknown `n`.
+    r"(?<![A-Za-z\\])(?:\\(?:dot|ddot)\s*(?:\{\s*\\?[A-Za-z]+\s*\}|\\?[A-Za-z]+)|"
+    r"\\?(?!(?:a|arc)?(?:sin|cos|tan|cot|sec|csc)h?(?![A-Za-z])|(?:exp|ln|log|sqrt|erf|sgn)(?![A-Za-z]))[A-Za-z]+)(?:_(?:\w|\{\w+\}))?"
     r"\s*(?:'{1,4}|\^\s*\{?\s*(?:\\prime\s*)+\}?|\^\s*\{\s*\(\d\)\s*\})?"
     r"\s*(?:\\left\s*)?\(\s*(?:-?\s*\d+(?:\.\d+)?|t_\{?0\}?|x_\{?0\}?)\s*(?:\\right\s*)?\)\s*="
 )
@@ -55,15 +73,30 @@ _SOLVE = re.compile(
     re.I,
 )
 _ABOUT_METHODS = re.compile(
-    r"\b(?:which|what)\b[^.?!]*\b(?:methods?|approach(?:es)?|techniques?|ways?)\b|\bhow\s+(?:can|could|should|would|do)\b",
+    r"\b(?:which|what)\b[^.?!]*\b(?:methods?|approach(?:es)?|techniques?|ways?)\b|\bhow\s+(?:can|could|should|would|do)\b|"
+    # Whether there is a solution, or only one, is another question than what it is.
+    r"\b(?:unique(?:ness)?|exist(?:s|ence)?)\b|\b(?:have|has|having)\s+(?:an?\s+|any\s+|more\s+than\s+one\s+)?solutions?\b",
     re.I,
 )
 
 
-def asks_for_the_solution(text: str) -> bool:
-    """True for an initial-value problem to solve: the message asks to solve or find, and states a value of the
-    unknown at a point. A question about which methods there are is not one."""
-    return bool(
+def _names_a_textbook_way(text: str) -> bool:
+    """The user chose a textbook way to the closed form: not one they rule out or only ask about."""
+    if _ABOUT_METHODS.search(text):
+        return False
+    for sentence in _SENTENCE_END.split(text):
+        if _CLASSIFYING.search(sentence):
+            continue
+        for match in _TEXTBOOK_WORDS.finditer(sentence):
+            if not _NEGATED.search(sentence[: match.start()]):
+                return True
+    return False
+
+
+def asks_for_the_closed_form(text: str) -> bool:
+    """True if the closed form may run without a menu, and only that: an initial-value problem to solve (the
+    message asks to solve or find, and states a value of the unknown at a point), or a textbook way to it."""
+    return _names_a_textbook_way(text) or bool(
         _SOLVE.search(text) and _INITIAL_VALUE.search(text) and not _ABOUT_METHODS.search(text)
     )
 

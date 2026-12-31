@@ -91,11 +91,14 @@ from .providers import (
 )
 from .running_turns import (
     MAX_TURNS_PER_USER,
+    TooManyTurns,
     TurnRunner,
     TurnRunning,
     answering_seconds,
     claim,
+    release,
     running_for_user,
+    still_owns,
 )
 from .settings import Settings
 
@@ -599,7 +602,8 @@ def get_conversation(
             .order_by(ChatMessage.created_at, ChatMessage.id)
         )
     )
-    _backfill_numbers(db, row, messages)
+    if _backfill_numbers(db, row, messages):
+        db.commit()
     return ConversationDetail(
         id=row.id,
         title=row.title,
@@ -663,6 +667,10 @@ def delete_conversation(
 
 
 STILL_ANSWERING = "Minerva is still answering in this conversation."
+TOO_MANY_ANSWERS = (
+    f"Minerva is already answering in {MAX_TURNS_PER_USER} of your conversations. "
+    "Wait for one of them or stop it."
+)
 
 
 def _run_tool_directly(
@@ -775,8 +783,15 @@ def _run_tool_directly(
         stop_reason="completed",
     ).model_dump(mode="json")
     row = ChatMessage(conversation_id=conversation.id, role="assistant", content=content)
+    # A turn may have begun during the computation: its question must not get this card for an answer. Holding the
+    # conversation for the write itself decides that; the row is gone again when the transaction commits.
+    try:
+        claim(db, conversation.id, trace_id)
+    except TurnRunning as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, STILL_ANSWERING) from exc
     db.add(row)
     conversation.updated_at = utcnow()
+    release(db, conversation.id, trace_id)
     db.commit()
     log.info(
         "compute",
@@ -1215,7 +1230,8 @@ def _store_stopped(
     model: ModelInfo | None = None,
     equations: EquationTable | None = None,
     snapshot: TurnSnapshot | None = None,
-    trace_id: str = "",
+    *,
+    trace_id: str,
 ) -> None:
     """Keep what had arrived when the turn was stopped, so the conversation shows it as stopped.
 
@@ -1266,8 +1282,8 @@ def _store_stopped(
     )
     with session_factory() as session:
         conv = session.get(Conversation, conv_id)
-        if conv is None:  # deleted meanwhile
-            return
+        if conv is None or not still_owns(session, conv_id, trace_id):
+            return  # deleted meanwhile, or another turn answers here now
         session.add(
             ChatMessage(
                 conversation_id=conv_id, role="assistant", content=message.model_dump(mode="json")
@@ -1289,7 +1305,7 @@ def _store_failed(
     session_factory: Any,
     conv_id: uuid.UUID,
     order: list[str | Card],
-    trace_id: str = "",
+    trace_id: str,
     site: dict[str, Any] | None = None,
     model: ModelInfo | None = None,
 ) -> None:
@@ -1321,8 +1337,8 @@ def _store_failed(
     )
     with session_factory() as session:
         conv = session.get(Conversation, conv_id)
-        if conv is None:  # deleted meanwhile
-            return
+        if conv is None or not still_owns(session, conv_id, trace_id):
+            return  # deleted meanwhile, or another turn answers here now
         session.add(
             ChatMessage(
                 conversation_id=conv_id, role="assistant", content=message.model_dump(mode="json")
@@ -1332,22 +1348,24 @@ def _store_failed(
         session.commit()
 
 
-def _backfill_numbers(db: Any, conversation: Conversation, messages: list[ChatMessage]) -> None:
+def _backfill_numbers(db: Any, conversation: Conversation, messages: list[ChatMessage]) -> bool:
     """Number the equations of a conversation that predates equation numbers (and was not numbered yet).
 
     The same reading-order rule as a live reply, so the numbers are the ones it would have had, and they
-    are written back so they never change. A conversation with nothing to number is left alone.
+    are written back so they never change. A conversation with nothing to number is left alone. True if there
+    was something to write; the caller commits.
     """
     if conversation.equation_counter or not messages:
-        return
+        return False
     table = EquationTable()
     contents = [(m.role, copy.deepcopy(m.content)) for m in messages]
     if not number_stored(contents, table):
-        return
+        return False
     for m, (_, content) in zip(messages, contents, strict=True):
         m.content = content  # a new object: the JSON column notices the change
     conversation.equation_counter = table.counter
-    db.commit()
+    db.flush()
+    return True
 
 
 def _prior_matrices(messages: list[ChatMessage], current: str = "") -> list[str]:
@@ -1451,22 +1469,17 @@ async def send_message(
     if answering_seconds(db, conversation.id) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, STILL_ANSWERING)
     if running_for_user(db, user.id) >= MAX_TURNS_PER_USER:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            f"Minerva is already answering in {MAX_TURNS_PER_USER} of your conversations. "
-            "Wait for one of them or stop it.",
-        )
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_ANSWERS)
     try:
         params = resolve(settings, body.params, user.email)
     except ParamError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
-    previous = list(
-        db.scalars(
-            select(ChatMessage)
-            .where(ChatMessage.conversation_id == conversation.id)
-            .order_by(ChatMessage.created_at, ChatMessage.id)
-        )
+    in_order = (
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation.id)
+        .order_by(ChatMessage.created_at, ChatMessage.id)
     )
+    previous = list(db.scalars(in_order))
     host = await choose_host(request, settings, body.provider, _last_host(previous))
     llm, provider_label = resolve_llm(request, settings, user, limiter, body.provider, host)
     board: HostBoard | None = getattr(request.app.state, "hosts", None)
@@ -1484,9 +1497,15 @@ async def send_message(
         uuid.uuid4().hex
     )  # one per agent request: joins the stored trace, the events and the log
     try:  # from here to the commit nothing is awaited, so the claim and the message are stored together
-        claim(db, conversation.id, trace_id)
+        claim(db, conversation.id, trace_id, user_id=user.id)
     except TurnRunning as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, STILL_ANSWERING) from exc
+    except TooManyTurns as exc:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_ANSWERS) from exc
+    # Choosing a host takes a moment in which a short turn may have come and gone: only what is read after the
+    # claim is the conversation this turn answers.
+    db.refresh(conversation)
+    previous = list(db.scalars(in_order.execution_options(populate_existing=True)))
     text = body.content
     reused: ChatMessage | None = None  # retry / edit: the user message is kept, not stored again
     if body.mode != "new":
@@ -1676,8 +1695,8 @@ async def send_message(
                         ).model_dump(mode="json")
                     with session_factory() as session:
                         conv = session.get(Conversation, conv_id)
-                        if conv is None:  # deleted meanwhile: there is nowhere to write to
-                            return
+                        if conv is None or not still_owns(session, conv_id, trace_id):
+                            return  # deleted meanwhile, or another turn answers here now
                         reply = ChatMessage(
                             conversation_id=conv_id, role="assistant", content=event["data"]
                         )
@@ -1704,7 +1723,7 @@ async def send_message(
                     reply_model,
                     equations,
                     info.snapshot,
-                    trace_id,
+                    trace_id=trace_id,
                 )
             raise
         except Exception as exc:

@@ -1212,7 +1212,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     r"\bat random\b|\brandomly (?:split|seat|divid|assign|arrang|chosen|select|draw|pick)\w*|\bexpected (?:number|value)|married couples?|"
     r"(?:belief|bayes(?:ian)?) net\w*|\bbayes'?(?:s'?)? (?:rule|theorem|factor)|conditional(?:ly)? (?:probabilit|densit|distribut|independen)\w*|"
     r"\bp(?:r|rob)?\s*(?:\\left)?\([^()\n]{1,60}(?:\||\\mid\b)[^()\n]{1,60}\)|\bjoint (?:probabilit|densit|distribut|pdf|pmf)\w*|"
-    r"(?:\\sim|~)\s*\\?(?:(?:mathrm|mathcal|text|operatorname)\s*\{)?\s*(?:bin\w*|poi\w*|exp\w*|unif\w*|geom\w*|bern\w*|gamma|beta|n|u)\s*\}?\s*(?:\\left)?\s*\(|"
+    r"(?:\\sim|~)\s*\\?(?:(?:mathrm|mathcal|text|operatorname)\s*\{)?\s*(?:bin\w*|poi\w*|(?<!\\)exp\w*|unif\w*|geom\w*|bern\w*|gamma|beta|n|u)\s*\}?\s*(?:\\left)?\s*\(|"
     r"(?:\\prod(?:uct)?(?![a-z])|\bproduct\s*\()[^$\n]*?(?:\bexp\b|\be\s*\^)|"
     "product of (?:scalar )?exponentials|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson(?! bracket)|binomial|lognormal|log-normal|weibull|pareto|gamma distribution|beta distribution|chi-squared distribution|student'?s? t distribution|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
@@ -1223,9 +1223,9 @@ GROUP_KEYWORDS: dict[str, str] = {
     "plot": "\\bcontours?\\b|\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci|"
     # Written out: T_n = 3 T_{n-1} + 2^n, a_{k+1} = ..., f(n) = f(n-1) + n.
-    r"(?<![a-z\\])(?P<back>[a-z])_\{?[nkm]\}?\s*=[^=?!\n]{0,80}(?<![a-z\\])(?P=back)_\{?[nkm]\s*-\s*\d|"
-    r"(?<![a-z\\])(?P<ahead>[a-z])_\{?[nkm]\s*\+\s*\d\}?\s*=[^=?!\n]{0,80}(?<![a-z\\])(?P=ahead)_\{?[nkm]\b|"
-    r"(?<![a-z\\])(?P<seq>[a-z])\([nkm]\)\s*=[^=?!\n]{0,80}(?<![a-z\\])(?P=seq)\([nkm]\s*-\s*\d\)",
+    r"(?<![a-z\\])(?P<back>[a-z])_\{?(?P<bk>[nkm])\}?\s*=[^=?!\n]{0,80}(?<![a-z\\])(?P=back)_\{?(?P=bk)\s*-\s*\d|"
+    r"(?<![a-z\\])(?P<ahead>[a-z])_\{?(?P<ak>[nkm])\s*\+\s*\d\}?\s*=[^=?!\n]{0,80}(?<![a-z\\])(?P=ahead)_\{?(?P=ak)\b|"
+    r"(?<![a-z\\])(?P<seq>[a-z])\((?P<sk>[nkm])\)\s*=[^=?!\n]{0,80}(?<![a-z\\])(?P=seq)\((?P=sk)\s*-\s*\d\)",
     "hamiltonian": "poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform|\\bhamiltonian mechanics|phase[- ]space flow",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation|circular (?:equatorial )?(?:timelike |null )?geodesic|schwarzschild[^.?!]{0,120}circular|photon sphere",
     "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral|\bc_?0\b.{0,20}triangle|triangle.{0,20}\bc_?0\b|qed vertex|\bf_?2 ?\( ?0 ?\)|counterterms?|self[- ]energy|renormali[sz]|sunset|two[- ]loop|gordon|spinor bilinear|\\bar\s*\{?u\}?|(?:dirac|on-shell) spinors?|\\sigma_\{?\s*\\mu\s*\\nu|\\sigma\^\{?\s*\\mu\s*\\nu|bilinear identit|gamma[- ]matri\w* (?:identity|equal)|\bpions?\b|\bnucleons?\b|nuclear force|nucleon[- ]nucleon|\bnn (?:potential|interaction|force)|one[- ]pion|two[- ]pion|\bopep?\b|\btpe\b|chiral (?:perturbation|lagrangian|effective)|weinberg[- ]tomozawa|isospin|\\tau_[12]|\\sigma_[12]|tensor (?:force|operator)|\bs_?\{?12\b|deuteron|partial wave",

@@ -126,6 +126,7 @@ export function ChatApp({
   const abortRef = useRef<AbortController | null>(null);
   const acceptedRef = useRef<Promise<void>>(Promise.resolve()); // the server has the message, or refused it
   const stoppingRef = useRef<Promise<unknown>>(Promise.resolve()); // a Stop the server is still carrying out
+  const stoppedByUser = useRef(false); // the last reply was stopped here: a missing one is no surprise
   // Each navigation owns its asynchronous work. A late response may finish, but cannot paint
   // into a different conversation.
   const viewGeneration = useRef(0);
@@ -410,6 +411,8 @@ export function ChatApp({
   /** Shows that a reply is being written which this page cannot see arrive; the effect below asks for it. */
   function waitForReply(elapsedMs: number) {
     const before = pendingRef.current;
+    // A reply that goes on is not the one a failed Stop left on the screen.
+    setMessages((m) => m.filter((message) => !message.id.startsWith(STOPPED_ID)));
     pendingRef.current = {
       items: before?.items ?? [],
       tools: before?.tools ?? [],
@@ -422,17 +425,26 @@ export function ChatApp({
 
   /** Asks whether the reply is finished. True when there is nothing left to wait for. */
   async function askForReply(id: string, signal: AbortSignal): Promise<boolean> {
+    const generation = viewGeneration.current;
+    // Another conversation is open, or a new question is being sent: this answer no longer belongs on the screen.
+    const moved = () =>
+      signal.aborted ||
+      generation !== viewGeneration.current ||
+      activeIdRef.current !== id ||
+      abortRef.current !== null;
     try {
-      if ((await chatApi.answering(id, signal)).seconds !== null) return false;
+      const { seconds } = await chatApi.answering(id, signal);
+      if (moved()) return true;
+      if (seconds !== null) return false;
       const detail = await chatApi.get(id, signal, !debugOn);
-      if (signal.aborted) return true;
+      if (moved()) return true;
       if (detail.answering_seconds != null) return false;
       setMessages(detail.messages);
       setEquationCounter(detail.equation_counter ?? null);
-      if (detail.messages.at(-1)?.role !== "assistant")
+      if (detail.messages.at(-1)?.role !== "assistant" && !stoppedByUser.current)
         setError("The reply was not completed. Your message was kept.");
     } catch (e) {
-      if (signal.aborted) return true;
+      if (moved()) return true;
       // Offline, or the server is being replaced: ask again. Logged out or deleted: say so.
       if (!(e instanceof ApiError) || e.status >= 500 || e.status === 429) return false;
       fail(e);
@@ -466,16 +478,20 @@ export function ChatApp({
     await acceptedRef.current; // a message the server does not have yet cannot be stopped there
     const id = activeIdRef.current;
     if (generation !== viewGeneration.current || !id) return reading?.abort();
+    stoppedByUser.current = true;
     const stopped = chatApi.stop(id);
     stoppingRef.current = stopped.catch(() => undefined);
     reading?.abort();
+    // The user may have gone on while the server was stopping the reply.
+    const here = () => generation === viewGeneration.current && abortRef.current === null;
     try {
       await stopped;
-      if (!reading && generation === viewGeneration.current)
-        await askForReply(id, new AbortController().signal);
     } catch (e) {
-      if (generation === viewGeneration.current) fail(e);
+      stoppedByUser.current = false; // it was not stopped: the reply goes on
+      if (here()) fail(e);
     }
+    // The server says what it kept. It may also still be writing: the Stop failed, or takes long to arrive.
+    if (here() && !(await askForReply(id, new AbortController().signal)) && here()) waitForReply(0);
   }
 
   /** Shows one reply as it arrives; the ref lets Stop keep what had arrived. */
@@ -492,6 +508,10 @@ export function ChatApp({
   async function send(text: string, mode: SendMode = "new"): Promise<boolean> {
     const generation = viewGeneration.current;
     if (loadRef.current || abortRef.current || pendingRef.current) return false;
+    // The model and key of the moment Send was pressed: the settings may change before the request leaves.
+    const provider = providerChoice(modelSettings.get());
+    const asked = messages.filter((m) => m.role === "user").length;
+    stoppedByUser.current = false;
     // A prefilled prompt is used once: it must not come back when the composer is rebuilt for the new conversation.
     setReplaceRequest(null);
     pendingRef.current = { items: [], tools: [], cards: 0, startedAt: Date.now() };
@@ -579,7 +599,7 @@ export function ChatApp({
           }
         },
         controller.signal,
-        providerChoice(modelSettings.get()),
+        provider,
         debugOn && Object.keys(paramOverrides).length > 0 ? paramOverrides : undefined,
         mode === "new" ? undefined : mode,
         () => {
@@ -605,6 +625,24 @@ export function ChatApp({
           setMessages((m) => [...m, stoppedMessage(partial, m.length)]);
         }
         return true;
+      }
+      const unsure = !(e instanceof ApiError) || e.status >= 500;
+      if (!started && unsure && bubble && id) {
+        // No answer to the request says nothing about the message: the server may have it and be answering.
+        // Giving the text back then would ask the question twice.
+        const detail = await chatApi.get(id, controller.signal, !debugOn).catch(() => null);
+        if (generation !== viewGeneration.current) return true;
+        if (detail && detail.messages.filter((m) => m.role === "user").length > asked) {
+          setMessages(detail.messages);
+          setEquationCounter(detail.equation_counter ?? null);
+          abortRef.current = null;
+          pendingRef.current = null;
+          setPending(null);
+          if (detail.answering_seconds != null) waitForReply(detail.answering_seconds * 1000);
+          else if (detail.messages.at(-1)?.role !== "assistant")
+            setError("The reply was not completed. Your message was kept.");
+          return true;
+        }
       }
       if (!started) {
         // Nothing was sent: take the message off the screen and give the text back to the composer.
@@ -1209,6 +1247,8 @@ function appendText(p: Pending, delta: string): Pending {
 type SendMode = "new" | "retry" | "edit";
 
 /** What had arrived when the user pressed Stop, kept on screen and marked as stopped. */
+const STOPPED_ID = "stopped-";
+
 function stoppedMessage(p: Pending, index: number): StoredMessage {
   const blocks: Block[] = p.items.map((item) =>
     item.kind === "card"
@@ -1217,7 +1257,7 @@ function stoppedMessage(p: Pending, index: number): StoredMessage {
   );
   const text = p.items.flatMap((i) => (i.kind === "text" ? [i.text] : [])).join("\n\n");
   return {
-    id: `stopped-${index}`,
+    id: `${STOPPED_ID}${index}`,
     role: "assistant",
     created_at: new Date().toISOString(),
     content: { text, blocks, truncated: true, stop_reason: "stopped" },

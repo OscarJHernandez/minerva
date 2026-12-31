@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from minerva_api.agent.choice import asks_for_the_solution, names_a_method
+from minerva_api.agent.choice import asks_for_the_closed_form, names_a_method
 
 
 @pytest.mark.parametrize(
@@ -34,14 +34,6 @@ def test_a_bare_equation_or_a_plain_solve_names_no_method(text: str) -> None:
         "find the equilibria and their stability",
         "Give the general solution",
         "use Runge-Kutta",
-        "Solve $y' = x y$ by separation of variables",
-        "Separate variables and integrate",
-        "Use an integrating factor on $y' + 2y = x$",
-        "solve it with the Laplace transform",
-        "Solve by variation of parameters",
-        "use variation of constants",
-        "I tried undetermined coefficients",
-        "What does the characteristic equation give?",
     ],
 )
 def test_naming_a_method_is_recognised(text: str) -> None:
@@ -75,10 +67,12 @@ def test_a_similar_word_is_not_a_method(text: str) -> None:
         r"Determine the motion if $v\left(0\right) = v_0$",
         r"Solve $y^{\prime\prime} = y$, $y^{\prime}(0) = 1$",
         "Solve N' = r N where N(t_0) = N_0",
+        r"Solve $\ddot\theta = -\theta$ with $\theta(0) = 1$ and $\dot{\theta}(0) = 0$",
+        "Solve the system with $y_1(0) = 1$, $y_2(0) = 0$",
     ],
 )
-def test_an_initial_value_problem_to_solve_asks_for_the_solution(text: str) -> None:
-    assert asks_for_the_solution(text)
+def test_an_initial_value_problem_to_solve_asks_for_the_closed_form(text: str) -> None:
+    assert asks_for_the_closed_form(text)
 
 
 @pytest.mark.parametrize(
@@ -90,10 +84,54 @@ def test_an_initial_value_problem_to_solve_asks_for_the_solution(text: str) -> N
         "How should I solve $y' = y^2$ with $y(0) = 1$?",
         "Find $y(x)$ where it crosses 2",
         "Solve $f(x) = 0$",
+        # A value of a known function is not an initial value.
+        "Solve $y' = y$; recall that $\\sin(0) = 0$",
+        "Solve y' = y using exp(0) = 1",
+        "Solve $y' = y$, noting $\\ln(1) = 0$",
+        # Whether there is a solution is another question than what it is.
+        "Determine whether $y' = \\sqrt{y}$, $y(0) = 0$ has a unique solution",
+        "Find out if solutions exist for $y' = y^2$, $y(0) = 1$",
     ],
 )
 def test_anything_less_still_gets_the_list_of_methods(text: str) -> None:
-    assert not asks_for_the_solution(text)
+    assert not asks_for_the_closed_form(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Solve $y' = x y$ by separation of variables",
+        "Separate variables and integrate",
+        "Use an integrating factor on $y' + 2y = x$",
+        "Can you solve it with an integrating factor?",
+        "solve it with the Laplace transform",
+        "Solve by variation of parameters",
+        "use variation of constants",
+        "I tried undetermined coefficients",
+        "What does the characteristic equation give?",
+        "It is not linear. Use separation of variables.",
+    ],
+)
+def test_a_textbook_way_opens_the_closed_form_and_nothing_else(text: str) -> None:
+    assert asks_for_the_closed_form(text)
+    assert not names_a_method(text)  # a numerical run or a series still waits for the user
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Solve $y' = y$ but do not use separation of variables",
+        "Solve it without an integrating factor",
+        "Don\u2019t use the Laplace transform",
+        "Anything but variation of parameters, please",
+        "Is $y' = x y$ separable or linear?",
+        "Does an integrating factor exist?",
+        "Which methods apply: separation of variables or an integrating factor?",
+        "What is the best way, Laplace or undetermined coefficients?",
+    ],
+)
+def test_a_textbook_way_that_is_ruled_out_or_asked_about_is_no_choice(text: str) -> None:
+    assert not asks_for_the_closed_form(text)
 
 
 # --- numbers: the user hands the choice to the assistant --------------------------------------

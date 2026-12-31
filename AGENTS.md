@@ -422,11 +422,15 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   the HTTP response only reads it, so a closed tab, another chat or a dropped connection leaves it running and its reply is
   stored. Only Stop (`POST /v1/chat/conversations/{id}/stop`, 204 once what it had is stored), deleting the conversation or a
   shutdown that runs out of time ends it. The row in `running_turns` is the lock (one turn per conversation: a second send,
-  retry, edit or card form is 409; more than `MAX_TURNS_PER_USER` running turns is 429) and holds ids and times only; a row
-  without a heartbeat for `STALE_SECONDS` belongs to a dead process and is taken over. A page that opens a conversation being
-  answered reads `answering_seconds` and asks `GET .../answering` every few seconds until the stored reply is there. At
-  shutdown the API waits up to `MINERVA_SHUTDOWN_GRACE_SECONDS` for running turns (`drain`), then stops them, which stores what
-  they had; the chart starts the new pod first, so for that time the old code runs on the new database schema. A
+  retry, edit or card form is 409; more than `MAX_TURNS_PER_USER` running turns is 429, counted again under the claim) and holds
+  ids and times only; a row without a heartbeat for `STALE_SECONDS` belongs to a dead process and is taken over. Whatever a turn
+  stores, it stores with `still_owns` in the same transaction: one that lost its row writes nothing. Read the conversation
+  after the claim, never before it. A page that opens a conversation being
+  answered reads `answering_seconds` and asks `GET .../answering` every few seconds until the stored reply is there. The page
+  does the same after its own Stop and when a request got no answer, and shows what the server has. At
+  shutdown uvicorn cuts open streams after 20 s (`--timeout-graceful-shutdown`; without it the drain would never begin), then the API waits up to `MINERVA_SHUTDOWN_GRACE_SECONDS` for running turns (`drain`), then stops them, which stores what
+  they had; the chart starts the new pod first, so for that time the old code runs on the new database schema
+  (and `minerva_api.migrate` lets an older image start on a database that a newer one has migrated: a rollback). A
   stopped turn gets what had arrived stored as a `stop_reason: "stopped"` message
   (`StopReason.STOPPED`, `_store_stopped`; nothing arrived: nothing stored) together with the tool steps that had FINISHED
   (`TurnInfo.snapshot`, `loop.TurnSnapshot`, updated just before each card is sent: trace steps, result ids, debug so far, events;
@@ -609,11 +613,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `resource_limit` carries a fixed hint not to repeat the call and to make a smaller one only if it is what the user asked
   for (`tools.RESOURCE_LIMIT_HINTS`). Differential equations: when `ode_analyze` lists two or more applicable methods and the
   user's message names none (`agent/choice.py`: closed form, numerically, series, perturbation, phase plane, equilibria;
-  a textbook way to the closed form such as separation of variables or a Laplace transform;
   a request to find or derive the function itself, `q(t)`, names the closed form;
   a pick by position counts only as a reply to that list), `ode_solve_symbolic` and `ode_solve_numerical` are refused
   (`needs_user_choice`) and the assistant lists the methods and asks. The server enforces it; the prompt only says it. An
-  initial-value problem to solve whose values the message states (`asks_for_the_solution`) opens the closed form only:
+  initial-value problem to solve whose values the message states, or a textbook way to the closed form (separation of
+  variables, a Laplace transform; not one that is ruled out or only asked about), `asks_for_the_closed_form`, opens the closed form only:
   never a numerical run, a series or a perturbation expansion.
 - A formula in the model's prose is marked `from_tool` only if a *verified* result (or a machine-checked handbook entry)
   produced it. The user's own input as read, a `stated` handbook entry, an identity that was not applied and anything from
