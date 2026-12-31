@@ -16,7 +16,6 @@ import json
 import os
 import re
 import sys
-import time
 from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
@@ -49,6 +48,7 @@ from minerva_engine.matrix import MatrixCalculusInput
 from minerva_engine.models import ExpressionInput, TensorInput
 from minerva_engine.ode import OdeAnalyzeInput, OdeNumericInput, OdeSolveInput
 from minerva_engine.recurrence import RecurrenceInput
+from minerva_engine.testing import SEARCH_TIME_FACTOR
 from minerva_knowledge import KnowledgeBase
 from minerva_knowledge.identities import (
     find_identities,
@@ -1014,13 +1014,6 @@ class TimeCutError(RuntimeError):
     """An example's search was ended by the clock, so its report would depend on how busy the machine is."""
 
 
-DISCOVERY_ATTEMPTS = 5
-# Seconds to wait before attempt k (k = 1, 2, ...): a cut search means the machine was several times slower than
-# usual (1.6 s of a 6.8 s deadline on a quiet one), usually a burst of other jobs on a shared CI runner. Waiting
-# lets the burst pass; it never changes what a search that finishes reports.
-DISCOVERY_RETRY_PAUSE = 15.0
-
-
 def _time_cut(r: Any) -> bool:
     return (
         r.stop_reason == "time_budget"
@@ -1031,33 +1024,24 @@ def _time_cut(r: Any) -> bool:
 
 def run_discovery(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     system = spec.get("system", "lagrangian")
-    # The ladder stops at a wall-clock deadline of its own (`discovery.DEADLINE_FRACTION` of the budget), which
-    # the engine's timeout does not move. A search it cut short lists fewer families than the same search on a
-    # quiet machine, so the page would differ from run to run: try again, and if it is still cut, refuse to
-    # produce output rather than print a shorter report. Load may turn an answer into a failure here, never
-    # into a different generated page.
-    for attempt in range(DISCOVERY_ATTEMPTS):
-        if attempt:
-            time.sleep(DISCOVERY_RETRY_PAUSE * attempt)
-        r = engine.discover_invariants(
-            spec["input"],
-            spec["coordinates"],
-            system,
-            spec.get("momenta"),
-            spec.get("angles", []),
-            spec.get("budget", "standard"),
-            # A pinned family keeps a long search off the clock, so the page never depends on runner speed.
-            pins=Pins(**spec["pins"]) if "pins" in spec else None,
-            time=spec.get("time", "t"),
-            assumptions=spec.get("assumptions"),
-        )
-        if not _time_cut(r):
-            break
-    else:
+    r = engine.discover_invariants(
+        spec["input"],
+        spec["coordinates"],
+        system,
+        spec.get("momenta"),
+        spec.get("angles", []),
+        spec.get("budget", "standard"),
+        pins=Pins(**spec["pins"]) if "pins" in spec else None,
+        time=spec.get("time", "t"),
+        assumptions=spec.get("assumptions"),
+    )
+    # A search the clock cut lists fewer families than the same search on a quiet machine. The engine of this script
+    # gives it ten times the budget's clock (`_new_engine`), so this means something is wrong: refuse to produce
+    # output rather than print a shorter report.
+    if _time_cut(r):
         raise TimeCutError(
-            f"example {spec.get('id')!r}: the discovery search was cut by its time budget in "
-            f"{DISCOVERY_ATTEMPTS} attempts (machine too busy); nothing was generated. Run it again on a "
-            "quieter machine; do not commit a shorter report."
+            f"example {spec.get('id')!r}: the discovery search was cut by its time budget; nothing was generated. "
+            "Do not commit a shorter report."
         )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
@@ -3319,8 +3303,10 @@ EXAMPLE_TIMEOUT_SECONDS = 120.0
 def _new_engine() -> tuple[Engine, KnowledgeBase]:
     # Generous on purpose: a result must not depend on how fast the machine is. With the default 10 s, five
     # examples near their limit turned into `resource_limit` on a slow or busy runner and the generated files
-    # no longer matched. A call that really cannot finish is still stopped by its own size and step caps.
-    return Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS)), KnowledgeBase.load()
+    # no longer matched. A call that really cannot finish is still stopped by its own size and step caps. The same
+    # holds for a discovery search, whose budget has a clock of its own: the families are the budget's, its clock is not.
+    limits = Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS, search_time_factor=SEARCH_TIME_FACTOR)
+    return Engine(limits), KnowledgeBase.load()
 
 
 def _worker(specs: list[dict[str, Any]], todo: Any, done: Any) -> None:
@@ -3359,11 +3345,6 @@ def _run_parallel(specs: list[dict[str, Any]], jobs: int) -> list[dict[str, Any]
     return [results[number] for number in range(len(specs))]
 
 
-def _clocked(ex: dict[str, Any]) -> bool:
-    """An example whose output depends on finishing before a wall-clock deadline (a discovery ladder, not pinned)."""
-    return ex["op"] == "discovery" and "pins" not in ex
-
-
 def build(jobs: int = 1) -> dict[str, Any]:
     """Run every example and assemble the record. `jobs` > 1 runs the examples in that many processes (they are
     independent: each has its own engine); the record is the same, in the same order, whatever `jobs` is."""
@@ -3400,14 +3381,7 @@ def build(jobs: int = 1) -> dict[str, Any]:
             seen.add(ex["id"])
     specs = [ex for cap in spec["capabilities"] for ex in cap.get("examples", [])]
     if jobs > 1:
-        # A discovery search without pinned families stops at a wall-clock deadline of its own, so it runs alone
-        # after the pool: beside the other examples in a CPU-capped CI container it was cut on every attempt
-        # (discovery-kepler-spherical, 1.6 s of 6.8 s on a quiet machine). The record is the same either way.
-        clocked = [ex for ex in specs if _clocked(ex)]
-        results = _run_parallel([ex for ex in specs if not _clocked(ex)], jobs)
-        if clocked:
-            engine, _ = _new_engine()
-            results += [RUNNERS[ex["op"]](ex, engine, kb) for ex in clocked]
+        results = _run_parallel(specs, jobs)
     else:
         engine, _ = _new_engine()
         results = [RUNNERS[ex["op"]](ex, engine, kb) for ex in specs]

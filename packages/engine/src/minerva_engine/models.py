@@ -253,6 +253,10 @@ class Limits(BaseModel):
     max_int_digits: int = 40
     max_pow_exponent: int = 10_000
     timeout_seconds: float = 10.0
+    # Multiplies the wall-clock time of a budgeted search (`discovery.BUDGETS`) and nothing else: which families are
+    # searched, their size caps and every check are the budget's. The app runs with 1; a generator or a test, whose
+    # output must not depend on how busy the machine is, raises it (`testing.SEARCH_TIME_FACTOR`).
+    search_time_factor: float = Field(default=1.0, ge=1.0, allow_inf_nan=False)
     memory_mb: int = 1_024
     max_concurrency: int = 4
 

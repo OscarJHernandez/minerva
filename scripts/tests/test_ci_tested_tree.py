@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 SPEC = importlib.util.spec_from_file_location(
     "ci_tested_tree", Path(__file__).resolve().parents[1] / "ci_tested_tree.py"
@@ -157,3 +158,22 @@ def test_only_a_push_to_main_can_skip_ci() -> None:
     assert not MODULE.may_skip_event("workflow_dispatch")
     assert not MODULE.may_skip_event("pull_request")
     assert not MODULE.may_skip_event("")
+
+
+def test_a_pull_request_that_left_out_unaffected_corpora_still_attests_its_tree() -> None:
+    """The gates decide what a change can affect; a merge of the same tree must not run what they left out."""
+    root = Path(__file__).resolve().parents[2]
+    jobs = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())["jobs"]
+    record = next(s for s in jobs["ci-ok"]["steps"] if "tested-tree" in s.get("run", ""))
+    for needed in (
+        "github.event_name == 'pull_request'",
+        "github.event.pull_request.head.repo.full_name == github.repository",
+        "needs.changes.outputs.python == 'true'",
+        "needs.changes.outputs.web == 'true'",
+    ):
+        assert needed in record["if"], needed
+    assert record["if"].count("&&") == 3  # and nothing about the gated corpora
+    # The step comes after the one that fails the job, so a failed or cancelled suite is never attested; every
+    # job that tests something is waited for.
+    assert jobs["ci-ok"]["steps"].index(record) > 0
+    assert set(jobs) - {"ci-ok"} == set(jobs["ci-ok"]["needs"])

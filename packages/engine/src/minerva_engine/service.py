@@ -1664,7 +1664,11 @@ class Engine:
         format: Literal["latex", "text"] = "latex",
     ) -> DiscoveryReport:
         """Adaptive search for conserved quantities of a Lagrangian or Hamiltonian, sandboxed."""
-        seconds = BUDGETS[budget].seconds if budget in BUDGETS else self.limits.timeout_seconds
+        seconds = (
+            BUDGETS[budget].seconds * self.limits.search_time_factor
+            if budget in BUDGETS
+            else self.limits.timeout_seconds
+        )
         outcome, ms = self._run(
             "discover_invariants",
             {

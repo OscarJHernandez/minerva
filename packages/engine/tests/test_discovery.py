@@ -4,15 +4,18 @@ The expected invariants below are written out here, by hand, and compared with w
 they are never given to the engine.
 """
 
+import dataclasses
+
 import pytest
 import sympy as sp
+from minerva_engine import Engine, discovery
 from minerva_engine.discovery import DiscoveryReport, Pins, discover_invariants
 from minerva_engine.flow import lagrangian_flow
 from minerva_engine.latexparse import parse_latex
 from minerva_engine.models import Limits, Status
 from minerva_engine.testing import budget_limits
 
-LIMITS = Limits(timeout_seconds=120)
+LIMITS = budget_limits(timeout_seconds=120)
 KEPLER = r"\frac{1}{2}m(\dot{r}^2+r^2\dot{\theta}^2)+\frac{k}{r}"
 KEPLER_H = r"\frac{p_r^2}{2m}+\frac{p_\theta^2}{2 m r^2}-\frac{k}{r}"
 KEPLER_CARTESIAN = r"\frac{1}{2}m(\dot{x}^2+\dot{y}^2)+\frac{k}{\sqrt{x^2+y^2}}"
@@ -762,3 +765,59 @@ def test_a_cyclic_coordinate_the_reduction_refuses_leaves_a_resource_limit() -> 
     assert report.status is Status.RESOURCE_LIMIT and report.reduction is None
     assert "405 unknown coefficients (limit 350)" in report.message
     assert any("were not reduced" in n and "linear" in n for n in report.notes)
+
+
+# -- the wall clock of a budget --------------------------------------------------------------------------------
+def test_the_app_runs_a_search_on_the_clock_of_its_budget() -> None:
+    assert Limits().search_time_factor == 1.0
+    with pytest.raises(ValueError):
+        Limits(search_time_factor=0.5)  # never a shorter search than the budget says
+
+
+def test_the_time_factor_lifts_the_clock_and_not_the_families(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def search(factor: float) -> DiscoveryReport:
+        limits = Limits(timeout_seconds=120, search_time_factor=factor)
+        return discover_invariants(
+            "lagrangian", OSCILLATOR, ["x", "y"], None, [], "quick", None, "t", {}, limits
+        )
+
+    def families(report: DiscoveryReport) -> list[tuple[str, int, str]]:
+        return [(t.code, t.unknowns, t.outcome) for t in report.tiers]
+
+    whole = search(1.0)
+    assert whole.stop_reason != "time_budget"
+    # A machine far too slow for the budget: the same budget with next to no seconds.
+    quick = discovery.BUDGETS["quick"]
+    monkeypatch.setitem(discovery.BUDGETS, "quick", dataclasses.replace(quick, seconds=1e-6))
+    cut = search(1.0)
+    assert cut.stop_reason == "time_budget" and families(cut) != families(whole)
+    lifted = search(8e6)
+    assert families(lifted) == families(whole) and lifted.unexplored == whole.unexplored
+    assert [c.expression_latex for c in lifted.constants] == [
+        c.expression_latex for c in whole.constants
+    ]
+
+
+def test_the_sandbox_waits_for_a_search_with_a_lifted_clock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    quick = discovery.BUDGETS["quick"]
+    monkeypatch.setitem(discovery.BUDGETS, "quick", dataclasses.replace(quick, seconds=0.01))
+
+    def seconds_given(factor: float) -> float:
+        engine = Engine(Limits(search_time_factor=factor))
+        given: list[float] = []
+
+        def record(operation: str, payload: object, timeout: float) -> None:
+            given.append(timeout)
+            raise InterruptedError
+
+        monkeypatch.setattr(engine, "_run", record)
+        with pytest.raises(InterruptedError):
+            engine.discover_invariants(OSCILLATOR, ["x", "y"], budget="quick")
+        return given[0]
+
+    assert seconds_given(1.0) == pytest.approx(0.01)
+    assert seconds_given(10.0) == pytest.approx(0.1)

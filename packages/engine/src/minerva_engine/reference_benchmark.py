@@ -31,6 +31,7 @@ from .models import Limits
 from .reference import PROBLEMS
 from .reference.core import Judge, Problem, verdict
 from .service import Engine
+from .testing import SEARCH_TIME_FACTOR
 
 __all__ = [
     "PROBLEMS",
@@ -55,7 +56,9 @@ def _selected(tier: str) -> list[Problem]:
 
 
 def run_problems(engine: Engine | None = None, tier: str = "pr") -> list[dict[str, Any]]:
-    engine = engine or Engine(Limits(timeout_seconds=60, max_concurrency=2))
+    engine = engine or Engine(
+        Limits(timeout_seconds=60, max_concurrency=2, search_time_factor=SEARCH_TIME_FACTOR)
+    )
     rows: list[dict[str, Any]] = []
     for p in _selected(tier):
         start = time.monotonic()

@@ -11,7 +11,7 @@ from typing import Any
 
 import mpmath as mp
 import pytest
-from minerva_engine import Engine, Limits, Status
+from minerva_engine import Engine, Status
 from minerva_engine.reference import algebra
 from minerva_engine.reference.core import EVIDENCE, ORACLES, TIERS
 from minerva_engine.reference_benchmark import (
@@ -21,6 +21,7 @@ from minerva_engine.reference_benchmark import (
     deterministic,
     run_problems,
 )
+from minerva_engine.testing import budget_limits
 
 ROOT = Path(__file__).resolve().parents[3]
 PR_PROBLEMS = [p for p in PROBLEMS if p.tier == "pr"]
@@ -28,7 +29,7 @@ PR_PROBLEMS = [p for p in PROBLEMS if p.tier == "pr"]
 
 @pytest.fixture(scope="module")
 def engine() -> Engine:
-    return Engine(Limits(timeout_seconds=60, max_concurrency=2))
+    return Engine(budget_limits(max_concurrency=2))
 
 
 @pytest.fixture(scope="module")

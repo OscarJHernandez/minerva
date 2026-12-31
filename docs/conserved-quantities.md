@@ -49,6 +49,8 @@ are found only when those values are given, and the report says so.
 
 Budgets: `quick` (8 s, 150 unknowns, stops once the maximum number of independent constants is reached), `standard`
 (30 s, 350), `thorough` (90 s, 600, adds powers of t for autonomous systems; time-dependent systems always get them).
+The seconds are the only part that depends on the machine: a search the clock ends says so (`time_budget`). Generated
+pages and tests give the same families more time (`Limits.search_time_factor`, 1 in the app).
 Advanced callers can pin one family (`degree`, `power_bound`, `harmonics`, `time_degree`).
 
 **Four coordinates** (issue #152). The search takes up to four coordinates with the same budgets, unknown caps and

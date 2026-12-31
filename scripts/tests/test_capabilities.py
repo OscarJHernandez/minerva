@@ -140,51 +140,41 @@ def test_formula_image_examples_use_the_strict_parser(data: dict[str, Any]) -> N
     assert statuses == {"image-read-clean": "ok", "image-read-ambiguous": "parse_error"}
 
 
-class _CutEngine:
-    """Stands in for an engine whose discovery ladder hit its wall-clock deadline (a busy runner)."""
+def _discovery_report(stop_reason: str) -> Any:
+    from minerva_engine.discovery import DiscoveryReport, TierRecord
 
-    def __init__(self, cut_times: int) -> None:
-        self.calls = 0
-        self.cut_times = cut_times
+    return DiscoveryReport(
+        status="ok",  # type: ignore[arg-type]
+        tiers=[TierRecord(index=0, code="d1p1h1t0", description="x", unknowns=1)],
+        stop_reason=stop_reason,  # type: ignore[arg-type]
+    )
+
+
+class _CutEngine:
+    """Stands in for an engine whose discovery ladder hit its wall-clock deadline."""
 
     def discover_invariants(self, *args: Any, **kwargs: Any) -> Any:
-        from minerva_engine.discovery import DiscoveryReport, TierRecord
-
-        self.calls += 1
-        cut = self.calls <= self.cut_times
-        return DiscoveryReport(
-            status="ok",  # type: ignore[arg-type]
-            tiers=[TierRecord(index=0, code="d1p1h1t0", description="x", unknowns=1)],
-            stop_reason="time_budget" if cut else "ladder_exhausted",
-        )
+        return _discovery_report("time_budget")
 
 
 _DISCOVERY_SPEC = {"id": "x", "input": "L", "coordinates": ["q"], "title": "t", "op": "discovery"}
 
 
-def test_a_discovery_search_cut_by_the_clock_is_refused_not_printed_shorter(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(MODULE, "DISCOVERY_RETRY_PAUSE", 0.0)
-    engine = _CutEngine(cut_times=10**6)
+def test_a_discovery_search_cut_by_the_clock_is_refused_not_printed_shorter() -> None:
     with pytest.raises(MODULE.TimeCutError, match="cut by its time budget"):
-        MODULE.run_discovery(_DISCOVERY_SPEC, engine, None)
-    assert engine.calls == MODULE.DISCOVERY_ATTEMPTS
+        MODULE.run_discovery(_DISCOVERY_SPEC, _CutEngine(), None)
 
 
-def test_a_cut_that_does_not_repeat_is_rerun_and_only_the_complete_report_is_used(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(MODULE, "DISCOVERY_RETRY_PAUSE", 0.0)
-    engine = _CutEngine(cut_times=1)
-    MODULE.run_discovery(_DISCOVERY_SPEC, engine, None)
-    assert engine.calls == 2
+def test_the_examples_run_with_a_lifted_search_clock() -> None:
+    """Three deploys of December 2026 stopped because a loaded runner cut one example's search at 6.8 s."""
+    engine, _ = MODULE._new_engine()
+    assert engine.limits.search_time_factor >= 10
 
 
 def test_relation_deadline_marks_an_otherwise_complete_discovery_as_cut():
     from minerva_engine.independence import IndependenceReport
 
-    report = _CutEngine(cut_times=0).discover_invariants()
+    report = _discovery_report("ladder_exhausted")
     report.independence = IndependenceReport(relation_search_timed_out=True)
     assert MODULE._time_cut(report)
     report.independence.relation_search_timed_out = False
