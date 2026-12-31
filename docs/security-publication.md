@@ -38,5 +38,7 @@ Mitigations to apply before going public:
 ## Secret handling
 
 - Real configuration is supplied through environment variables, Kubernetes secrets and repository
-  secrets (`KUBE_CONFIG_B64`, tunnel token); none appear in this repository.
+  secrets (`KUBE_CONFIG_B64`, `HELM_EXTRA_VALUES`, tunnel token); none appear in this repository.
+- Run logs of a public repository are public, and they print the repository variables a step uses. An address or
+  name that must stay private is therefore a secret, not a variable.
 - If a secret is ever committed: rotate it first, then rewrite history, then audit access logs.
