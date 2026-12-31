@@ -27,9 +27,9 @@ bootstrap/          namespace + namespace-scoped deployer ServiceAccount/Role (a
    The tunnel token goes into `cloudflared-token` (key `token`) using the Cloudflare repository's tooling.
    Hex passwords avoid URL-encoding problems in the database URL.
 5. **GitHub:** create the `production` environment with secret `KUBE_CONFIG_B64` (the deployer's
-   namespace-scoped kubeconfig) and set repository variables `SITE_HOST`, `APP_HOST` (bare hostnames),
-   `SITE_URL`, `APP_URL` (the same with `https://`; baked into the landing page link), optional
-   `HELM_EXTRA_VALUES` (node placement, pull secrets, chat model) and finally `DEPLOY_ENABLED=true`.
+   namespace-scoped kubeconfig) and, optionally, secret `HELM_EXTRA_VALUES` (node placement, pull secrets,
+   chat model; see "Private values"), and set repository variables `SITE_HOST`, `APP_HOST` (bare hostnames),
+   `SITE_URL`, `APP_URL` (the same with `https://`; baked into the landing page link) and finally `DEPLOY_ENABLED=true`.
 6. Push to `main`: CI runs, images are published by digest, `helm upgrade --install` runs with
    `--rollback-on-failure`, and `helm test` checks the release.
 
@@ -41,10 +41,31 @@ helm lint deploy/helm/minerva -f deploy/helm/minerva/values-production.yaml \
   --set api.image.digest=$D --set web.image.digest=$D --set site.image.digest=$D
 ```
 
+## Private values
+
+`HELM_EXTRA_VALUES` holds what only your deployment knows: model host addresses, node placement, pull secrets.
+It is a **secret of the `production` environment, never a repository variable**: the deploy log of a public
+repository is public, and GitHub prints every variable a step uses. `scripts/deploy-private-values.sh` also masks
+each address in it, so an error message cannot show one.
+
+GitHub never shows a secret again, so keep the file itself somewhere private, edit it there, and store it whole:
+
+```bash
+gh secret set HELM_EXTRA_VALUES --repo <owner>/<repo> --env production < extra-values.yaml
+```
+
+Moving from the old variable (the deploy stops with an error until the secret exists):
+
+```bash
+gh variable get HELM_EXTRA_VALUES --repo <owner>/<repo> > extra-values.yaml   # keep this file private
+test -s extra-values.yaml && gh secret set HELM_EXTRA_VALUES --repo <owner>/<repo> --env production < extra-values.yaml
+gh variable delete HELM_EXTRA_VALUES --repo <owner>/<repo>                    # after the next successful deploy
+```
+
 ## Chat model
 
 Chat is off by default (`api.llm.mode: off`; the home page then says chat is not set up). To use your own
-Ollama-compatible host, put its address in the `HELM_EXTRA_VALUES` repository variable, never in this repository:
+Ollama-compatible host, put its address in the `HELM_EXTRA_VALUES` secret ("Private values"), never in this repository:
 
 ```yaml
 api:

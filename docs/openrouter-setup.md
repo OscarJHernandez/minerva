@@ -57,7 +57,7 @@ limit), "rate limiting" (wait), "this model was not accepted" (pick a model that
 
 This is for a Helm/Kubernetes deployment released by `.github/workflows/deploy.yml`. Your local `.env` file
 does **not** configure the cluster: the settings below go into the cluster Secret and the
-`HELM_EXTRA_VALUES` repository variable. The database, accounts and conversations are not touched by any step.
+`HELM_EXTRA_VALUES` secret of the `production` environment. The database, accounts and conversations are not touched by any step.
 
 You can choose how far to go. Most installs want **B-3 with `byok: true`** only (users bring keys, Ollama stays
 the default). Do the Secret steps only if you want a server-funded key.
@@ -101,11 +101,8 @@ Rotating later: `kubectl -n minerva delete secret minerva-openrouter`, create it
 ### B-3. Set the provider options in `HELM_EXTRA_VALUES`
 
 `HELM_EXTRA_VALUES` already holds your Ollama settings (and maybe node placement). **Keep what is there** and
-add the `openrouter` block under `api.llm`. Read the current value first:
-
-```bash
-gh variable get HELM_EXTRA_VALUES --repo <owner>/<repo>
-```
+add the `openrouter` block under `api.llm`. GitHub does not show a secret again, so start from your own private
+copy of the file (`extra-values.yaml`; see "Private values" in [deploy/README.md](../deploy/README.md)).
 
 Example result, keeping Ollama as the default and letting users bring their own key:
 
@@ -140,11 +137,11 @@ then see "Add your own OpenRouter API key"; keep `baseUrl`/`model` set to keep t
 Save the whole document (write it to a file, review it, then):
 
 ```bash
-gh variable set HELM_EXTRA_VALUES --repo <owner>/<repo> < extra-values.yaml
+gh secret set HELM_EXTRA_VALUES --repo <owner>/<repo> --env production < extra-values.yaml
 ```
 
-Never put a key in this file. The chart refuses an `apiKey` field, and a literal key would be visible in the
-variable. Other options: `models` (list shown in the UI), `maxTokens`, `dataCollection` (`deny` or `allow`),
+Never put a key in this file. The chart refuses an `apiKey` field, and a key belongs only in the
+Kubernetes Secret. Other options: `models` (list shown in the UI), `maxTokens`, `dataCollection` (`deny` or `allow`),
 `zdr: true` (zero-data-retention endpoints only; fewer models), `timeoutSeconds`.
 
 ### B-4. Deploy through the existing workflow

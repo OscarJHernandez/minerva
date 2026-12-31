@@ -139,13 +139,14 @@ jobs:
           SITE_DIGEST: ${{ needs.publish.outputs.site }}
           SITE_HOST: ${{ vars.SITE_HOST }}
           APP_HOST: ${{ vars.APP_HOST }}
-          # Cluster-specific values (node placement, pull secrets) live in a repository variable,
-          # not in this public repository.
-          HELM_EXTRA_VALUES: ${{ vars.HELM_EXTRA_VALUES }}
+          # Private values (model hosts, node placement, pull secrets) are a secret of the `production`
+          # environment. Never a variable: this log is public and prints every variable a step uses.
+          HELM_EXTRA_VALUES: ${{ secrets.HELM_EXTRA_VALUES }}
+          OLD_VARIABLE_SET: ${{ vars.HELM_EXTRA_VALUES != '' }}
         run: |
+          bash scripts/deploy-private-values.sh "$RUNNER_TEMP/extra-values.yaml"
           ARGS=()
-          if [ -n "$HELM_EXTRA_VALUES" ]; then
-            printf '%s\n' "$HELM_EXTRA_VALUES" > "$RUNNER_TEMP/extra-values.yaml"
+          if [ -f "$RUNNER_TEMP/extra-values.yaml" ]; then
             ARGS+=(-f "$RUNNER_TEMP/extra-values.yaml")
           fi
           VALUES=(

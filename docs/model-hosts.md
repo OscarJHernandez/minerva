@@ -16,7 +16,7 @@ MINERVA_LLM_HOST_LOAD=host-a=http://<address-a>:11500/load,host-b=http://<addres
 ```
 
 Helm: `api.llm.hosts` and `api.llm.hostLoad` (put them in your private values, for example the deploy workflow's
-`HELM_EXTRA_VALUES` repository variable). With one host, `MINERVA_LLM_BASE_URL` works as before and no picker is shown.
+`HELM_EXTRA_VALUES` secret). With one host, `MINERVA_LLM_BASE_URL` works as before and no picker is shown.
 
 Every host must have the model named by `MINERVA_LLM_MODEL`. Pull it under the same tag on each; the picker compares
 the digests and says when a host's copy differs from the default host's.

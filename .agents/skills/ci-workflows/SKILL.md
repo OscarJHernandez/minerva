@@ -19,7 +19,8 @@ cluster. Fork pull requests must never reach them. Read `docs/security-publicati
 4. **No expression injection.** Pass `${{ github.event.* }}` values (titles, branch names, bodies) through
    `env:`, never inline in `run:`.
 5. **Secrets.** Only on `push` to `main` or `workflow_dispatch`, behind the `production` environment. Never
-   echo them. No hostnames or cluster details in workflow files; use repository variables.
+   echo them. No hostnames or cluster details in workflow files. A repository variable
+   is not private: the public log prints every variable a step uses, so addresses go in a secret.
 6. **Concurrency.** PR workflows cancel in progress; deploy never does.
 7. **Timeouts.** Every job has `timeout-minutes`.
 
