@@ -30,6 +30,7 @@ from .db import Base, make_engine, make_session_factory
 from .embedding import attach_hybrid_search
 from .llm_hosts import HostBoard
 from .logging import configure_logging, error_fields, get_logger
+from .running_turns import TurnRunner
 from .security import RateLimiter
 from .settings import Settings, get_settings
 from .softdelete import maybe_purge
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None, *, create_tables: bool = False)
             Base.metadata.create_all(db_engine)
         app.state.db_engine = db_engine
         app.state.session_factory = make_session_factory(db_engine)
+        app.state.turns = TurnRunner(app.state.session_factory)
         with app.state.session_factory() as housekeeping:
             maybe_purge(housekeeping)  # deletions past their undo window become final
         app.state.kb = KnowledgeBase.load()
@@ -98,6 +100,8 @@ def create_app(settings: Settings | None = None, *, create_tables: bool = False)
         await run_in_threadpool(app.state.engine.warm_up)
         log.info("startup", status="ready")
         yield
+        # A rollout or a restart must not cost anyone the answer that is being written (running_turns.py).
+        await app.state.turns.drain(settings.shutdown_grace_seconds)
         db_engine.dispose()
 
     app = FastAPI(

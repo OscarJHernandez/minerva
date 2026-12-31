@@ -143,6 +143,8 @@ def test_stopped_restatement_keeps_arrived_card_without_new_trace(authed) -> Non
     from minerva_api.agent.loop import TurnInfo, run_agent
     from minerva_api.routers_chat import _store_stopped
 
+    from .conftest import begin_turn
+
     blocks, trace = _previous()
     text = "Show the previous card."
     selected = earlier_field_card(text, blocks, trace)
@@ -163,7 +165,13 @@ def test_stopped_restatement_keeps_arrived_card_without_new_trace(authed) -> Non
 
     card = asyncio.run(leave_after_card())
     cid = authed.post("/v1/chat/conversations", json={}).json()["id"]
-    _store_stopped(authed.app.state.session_factory, uuid.UUID(cid), [card], snapshot=info.snapshot)
+    _store_stopped(
+        authed.app.state.session_factory,
+        uuid.UUID(cid),
+        [card],
+        snapshot=info.snapshot,
+        trace_id=begin_turn(authed, cid),
+    )
     content = authed.get(f"/v1/chat/conversations/{cid}").json()["messages"][0]["content"]
     assert content["stop_reason"] == "stopped"
     assert content["trace"] == []

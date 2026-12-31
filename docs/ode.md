@@ -58,9 +58,15 @@ Each method in the ranked list carries what it needs and what limits it. "Applic
 "will succeed"; a method that does not apply is listed with its reason. Stiffness is not predicted: the
 numerical integrator is chosen from measurements during the run.
 
-When several methods are applicable and the message names none (closed form, numerically, series, perturbation, phase
-plane, equilibria), the assistant lists them in this order and asks which to run; the server refuses a solver call
-until the user chooses (error category `needs_user_choice`). The card's sections run each method with the user's own
+When several methods are applicable and the message names none, the assistant lists them in this order and asks which
+to run; the server refuses a solver call until the user chooses (error category `needs_user_choice`). Three messages need
+no menu (`agent/choice.py`). One names a method: closed form, numerically, series, perturbation, phase plane or
+equilibria. One names a textbook way to the closed form, such as separation of variables, an integrating factor, a
+Laplace transform, variation of parameters or undetermined coefficients: Minerva then finds the closed form by its own
+route and checks it by substitution; it does not promise the steps of that method. One asks to solve an initial-value
+problem whose values are stated: the closed form runs and the other methods are named in one line. A numerical run, a
+series or a perturbation expansion is never started on the last two grounds, and a method that the message rules out
+("do not use ...") or only asks about ("is it separable?", "which methods ...") is not a choice. The card's sections run each method with the user's own
 numbers.
 
 ## Methods, checks, limits

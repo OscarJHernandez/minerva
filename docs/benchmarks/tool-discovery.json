@@ -3223,7 +3223,7 @@
           ]
         }
       },
-      "mean_schemas": 19.5
+      "mean_schemas": 19.537
     },
     "auto": {
       "abstained": null,
@@ -3541,7 +3541,7 @@
           ]
         }
       },
-      "mean_schemas": 18.768
+      "mean_schemas": 18.805
     },
     "bm25": {
       "domain_top1": {

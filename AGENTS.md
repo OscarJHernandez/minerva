@@ -128,7 +128,7 @@ uv run python scripts/bench_tool_discovery.py --check  # selector coverage and r
 uv run python scripts/reference_audit.py  # citation completeness and stale independent reviews
 uv run python scripts/eval_models.py --check-cases    # the agent benchmark's ground truth against the engine (also: make eval-check)
 # evaluation statistics (intervals, paired comparison, power): `minerva_knowledge.evalstats`, used by `--compare`; docs/reliability/statistics.md
-uv run python scripts/eval_corruptions.py [--check|--full|--without-cleaning]   # every known model mistake on every benchmark reference call (`make eval-corruptions`; PR tier runs the engine once per operator and tool)
+uv run python scripts/eval_corruptions.py [--check|--full [--shard I/N]|--without-cleaning]   # every known model mistake on every benchmark reference call (`make eval-corruptions`; PR tier runs the engine once per operator and tool)
 uv run python scripts/agent_health.py api.log [--baseline earlier.log] [--feedback] > /tmp/health.html  # private aggregate report, optional ratings from configured database
 uv run python scripts/bench_chat_history.py --turns 100 --repeat 5  # scripted full and compact conversation GETs in memory
 uv run python scripts/diagnostic_codes.py api.log [--top N --since TS --json]   # most frequent tool failure codes from the API's JSON log: what to normalise next
@@ -158,7 +158,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   never as free-form model output.
 - Providers (`agent/llm.py`, `agent/openrouter.py`, `providers.py`): Ollama (the operator's host) and OpenRouter (fixed
   URL, never user-supplied). History is provider-neutral (`tool_calls` with ids, `tool_call_id`) and each client converts it.
-  A user's OpenRouter key exists only in the request that uses it: never store, log, trace or echo it, and keep it out of
+  A user's OpenRouter key exists only in the turn that uses it (in memory; the turn may outlive the page that asked): never store, log, trace or echo it, and keep it out of
   error text. A cloud turn needs `cloud_consent`; BYOK is off unless `MINERVA_OPENROUTER_BYOK`; the operator key is for
   listed emails only, with a daily cap. Never fall back from one provider to another. The key lives in a separate
   Kubernetes Secret, never in Helm values (the chart refuses `apiKey`). Guide: `docs/openrouter-setup.md`.
@@ -412,12 +412,26 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - Corruption test (`agent/evaluation/corruption.py`, `scripts/eval_corruptions.py`, `make eval-corruptions`, report
   `docs/benchmarks/corruption.md`): every known model mistake (the inverses of the cleaning rules, shape errors, velocity
   spellings) applied to every reference call of the benchmark must give the clean result or a typed refusal. A different
-  verified result or an untyped failure is a defect and both stay at zero. A registered tool needs a reference call or a
+  verified result or an untyped failure is a defect and both stay at zero. A clean reference call that gets no answer from the engine
+  (`error`, `resource_limit`) is a defect too: compared with an equally dead corrupted call it would count as recovered. A registered tool needs a reference call or a
   stated reason in `corruption.EXEMPT`.
 - Turn lifecycle in the chat: `SendMessage.mode` is `new`, `retry` (answer the last user message again) or `edit` (replace its text
   and answer again); the reply after it is deleted and the user message is kept, never stored twice (equation numbers are not
   reused: the counter is a high-water mark, and a reference to a number whose message was replaced is told "no longer exists"). A
-  client that leaves mid-reply (Stop, a closed tab) gets what had arrived stored as a `stop_reason: "stopped"` message
+  turn does not depend on the page that asked (`running_turns.py`, `TurnRunner`, `app.state.turns`): it runs in its own task and
+  the HTTP response only reads it, so a closed tab, another chat or a dropped connection leaves it running and its reply is
+  stored. Only Stop (`POST /v1/chat/conversations/{id}/stop`, 204 once what it had is stored), deleting the conversation or a
+  shutdown that runs out of time ends it. The row in `running_turns` is the lock (one turn per conversation: a second send,
+  retry, edit or card form is 409; more than `MAX_TURNS_PER_USER` running turns is 429, counted again under the claim) and holds
+  ids and times only; a row without a heartbeat for `STALE_SECONDS` belongs to a dead process and is taken over. Whatever a turn
+  stores, it stores with `still_owns` in the same transaction: one that lost its row writes nothing. Read the conversation
+  after the claim, never before it. A page that opens a conversation being
+  answered reads `answering_seconds` and asks `GET .../answering` every few seconds until the stored reply is there. The page
+  does the same after its own Stop and when a request got no answer, and shows what the server has. At
+  shutdown uvicorn cuts open streams after 20 s (`--timeout-graceful-shutdown`; without it the drain would never begin), then the API waits up to `MINERVA_SHUTDOWN_GRACE_SECONDS` for running turns (`drain`), then stops them, which stores what
+  they had; the chart starts the new pod first, so for that time the old code runs on the new database schema
+  (and `minerva_api.migrate` lets an older image start on a database that a newer one has migrated: a rollback). A
+  stopped turn gets what had arrived stored as a `stop_reason: "stopped"` message
   (`StopReason.STOPPED`, `_store_stopped`; nothing arrived: nothing stored) together with the tool steps that had FINISHED
   (`TurnInfo.snapshot`, `loop.TurnSnapshot`, updated just before each card is sent: trace steps, result ids, debug so far, events;
   a call still running or without a card is never in it), so a reload shows card, trace and debug and the next turn reuses `@rN` with
@@ -601,7 +615,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   user's message names none (`agent/choice.py`: closed form, numerically, series, perturbation, phase plane, equilibria;
   a request to find or derive the function itself, `q(t)`, names the closed form;
   a pick by position counts only as a reply to that list), `ode_solve_symbolic` and `ode_solve_numerical` are refused
-  (`needs_user_choice`) and the assistant lists the methods and asks. The server enforces it; the prompt only says it.
+  (`needs_user_choice`) and the assistant lists the methods and asks. The server enforces it; the prompt only says it. An
+  initial-value problem to solve whose values the message states, or a textbook way to the closed form (separation of
+  variables, a Laplace transform; not one that is ruled out or only asked about), `asks_for_the_closed_form`, opens the closed form only:
+  never a numerical run, a series or a perturbation expansion.
 - A formula in the model's prose is marked `from_tool` only if a *verified* result (or a machine-checked handbook entry)
   produced it. The user's own input as read, a `stated` handbook entry, an identity that was not applied and anything from
   a result that was not accepted are `quoted`: shown, never marked verified. Do not widen `known_latex` back to "anything a

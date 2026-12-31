@@ -55,12 +55,20 @@ export const chatApi = {
     }),
   create: () => json<ConversationSummary>("/v1/chat/conversations", { method: "POST", body: "{}" }),
   get: (id: string, signal?: AbortSignal, compact = false) =>
-    json<ConversationSummary & { messages: StoredMessage[]; equation_counter?: number }>(
-      `/v1/chat/conversations/${id}${compact ? "?compact=true" : ""}`,
-      {
-        signal,
-      },
-    ),
+    json<
+      ConversationSummary & {
+        messages: StoredMessage[];
+        equation_counter?: number;
+        /** A reply is still being written, for this long already (nobody has to watch it). */
+        answering_seconds?: number | null;
+      }
+    >(`/v1/chat/conversations/${id}${compact ? "?compact=true" : ""}`, { signal }),
+  /** Is a reply still being written in this conversation, and for how long? null: no. */
+  answering: (id: string, signal?: AbortSignal) =>
+    json<{ seconds: number | null }>(`/v1/chat/conversations/${id}/answering`, { signal }),
+  /** Ends the running reply; what had arrived is stored. Resolves once that is done. */
+  stop: (id: string) =>
+    json<void>(`/v1/chat/conversations/${id}/stop`, { method: "POST", body: "{}" }),
   /** Runs the numerical solution with the user's own numbers; the reply is the stored card message. */
   integrateMotion: (id: string, request: MotionRequest) =>
     json<StoredMessage>(`/v1/chat/conversations/${id}/tools/integrate_motion`, {
@@ -154,7 +162,11 @@ export async function readFormulaImage(
   return body.formulas;
 }
 
-/** Sends a message and calls `onEvent` for every streamed event until the reply is complete. */
+/**
+ * Sends a message and calls `onEvent` for every streamed event until the reply is complete. `onAccepted` is
+ * called when the server has begun the reply: from then on it is written and stored whether or not this stream
+ * is read, and only `chatApi.stop` ends it (aborting `signal` only stops the reading).
+ */
 export async function sendMessage(
   conversationId: string,
   content: string,
@@ -163,6 +175,7 @@ export async function sendMessage(
   provider?: ProviderChoice,
   params?: Partial<ModelParams>,
   mode?: "retry" | "edit",
+  onAccepted?: () => void,
 ): Promise<void> {
   const response = await fetch(`/api/v1/chat/conversations/${conversationId}/messages`, {
     method: "POST",
@@ -180,6 +193,7 @@ export async function sendMessage(
     const body: unknown = await response.json().catch(() => null);
     throw new ApiError(response.status, extractDetail(body, response.status));
   }
+  onAccepted?.();
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   const parser = new SseParser();

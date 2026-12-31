@@ -4232,7 +4232,7 @@ def run_ode_analyze(args: OdeAnalyzeArgs, ctx: ToolContext) -> ToolOutput:
     lines.extend(f"note: {n}" for n in result.notes)
     if result.status.value == "ok":
         lines.append(
-            "Offer only the applicable methods, in this order, in these words. 'Applicable' means Minerva "
+            "If you list methods, offer only the applicable ones, in this order, in these words. 'Applicable' means Minerva "
             "will try and check it, not that it will succeed. For a numerical solution the USER must give "
             "every initial value, parameter value and the end of the interval: ask; the card has a form "
             "(only if the user tells you to choose them may you pick them, and say which)."

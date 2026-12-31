@@ -59,6 +59,9 @@ services:
       MINERVA_OPENROUTER_DAILY_TURNS: ${MINERVA_OPENROUTER_DAILY_TURNS:-50}
       MINERVA_OPENROUTER_DATA_COLLECTION: ${MINERVA_OPENROUTER_DATA_COLLECTION:-deny}
       MINERVA_OPENROUTER_ZDR: ${MINERVA_OPENROUTER_ZDR:-false}
+      MINERVA_SHUTDOWN_GRACE_SECONDS: ${MINERVA_SHUTDOWN_GRACE_SECONDS:-5}
+    # 20 s for open requests, the grace above, and 15 s to store what an unfinished answer had.
+    stop_grace_period: 45s
     # Lets the container reach an Ollama running on the host: http://host.docker.internal:11434
     # (built in on Docker Desktop; this line adds it on Linux).
     extra_hosts:

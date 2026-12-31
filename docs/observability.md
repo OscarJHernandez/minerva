@@ -41,8 +41,8 @@ turn started, from a monotonic clock) and `step` (the model call it belongs to).
 
 Stop reasons: `completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`
 (the last model call hit its length limit with no tool call; the reply is cut off and says so), `model_error`,
-`malformed_output`, `internal_error`, `stopped` (the client left: Stop, a closed tab; only the chat route
-stores it, never the loop). Error categories: `invalid_arguments`, `unknown_tool`,
+`malformed_output`, `internal_error`, `stopped` (the user pressed Stop, or the server shut down before the turn could
+finish; only the chat route stores it, never the loop. Closing the page does not stop a turn). Error categories: `invalid_arguments`, `unknown_tool`,
 `parse_error`, `conditions_not_satisfied`, `unsupported`, `not_verified`, `timeout`, `resource_limit`,
 `sandbox_killed`, `busy`, `tool_failure`, `model_host`, `malformed_model_output`, `repeated_call`,
 `limit_reached`.
@@ -108,6 +108,7 @@ Settings (see `.env.example`):
 | `MINERVA_AGENT_MAX_SECONDS` | 180 | wall clock per answer |
 | `MINERVA_AGENT_MAX_SECONDS_THINKING` | 420 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
 | `MINERVA_AGENT_MAX_TOOL_CALLS` | 12 | tool calls per answer |
+| `MINERVA_SHUTDOWN_GRACE_SECONDS` | 5 | how long a server that is told to stop waits for the answers being written; after that they are stopped and what they had is stored. Before that, open requests (a page reading an answer) get 20 s and are then cut off; the page asks again for the stored reply. The Helm chart sets it from `api.shutdownGraceSeconds` (2400) |
 | `MINERVA_AGENT_ANSWER_TWICE` | `false` | answer a thinking turn twice and keep the reply the model judges better; each attempt has the limits above to itself. `debug.second_reply` says `kept_first`, `took_second`, `no_pick` or `failed`; `debug.other_reply` and `debug.comparison` keep the reply that was not shown and what the comparison wrote (conversation content: debug mode and the copied report only, never the log), `debug.second_reply_retries` counts a second attempt that gave nothing and was run once more |
 | `MINERVA_AGENT_USE_TIME_LEFT` | `true` | thinking turns on the operator's Ollama host: while at least a third of the turn's time is left, up to twice as many steps and tool calls are allowed, and a count that would still end the turn asks the model for its answer instead (`debug.replaced_stop` names that count). The time limit is unchanged |
 
@@ -248,6 +249,11 @@ One limit: the chat reply is a stream whose 200 status is sent before the turn r
 has a `request` line with 200; `chat_turn_failed` (class and location) and the stored message are the signal,
 and the debug report prints `raised: <class> at <module>:<line>` for it.
 
+An answer keeps running when its page is closed, so its `chat_turn` line can come long after its `request` line.
+Three lines belong to that: `chat_turns_draining` (the server is stopping and waits for this many answers),
+`chat_turn_heartbeat_failed` and `chat_turn_release_failed` (the row that marks a conversation as being answered could
+not be written or removed; class and location only). A row left behind is taken over after 60 seconds.
+
 ## Reading a trace
 
 Switch on "Debug mode" in the chat footer (or open the chat with `?debug=1`). Under each answer, the
@@ -257,7 +263,7 @@ retried or stopped. Below it are the raw arguments and results (conversation con
 report" copies a Markdown report with the trace id, stage timings, status codes, the same timeline, and
 a JSON block for scripts. A turn that failed is stored too, so its trace survives a reload.
 
-A reply the client abandoned (`stop_reason: "stopped"`) keeps what had *finished* (A-006): the loop records, once per
+A reply that was stopped (`stop_reason: "stopped"`) keeps what had *finished* (A-006): the loop records, once per
 tool step and just before the step's card is sent (`loop.TurnSnapshot`), the trace steps, result ids, the debug record
 so far and the events; `routers_chat._store_stopped` stores them with the cards that arrived, so a reload shows the
 timeline and a later turn can reuse `@rN` with its restrictions and provenance. A call that was still running or never

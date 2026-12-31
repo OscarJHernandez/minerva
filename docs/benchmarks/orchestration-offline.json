@@ -34,9 +34,9 @@
       "id": "wedge-original-failure",
       "pending": "",
       "timing": {
-        "claim_check_ms": 812,
-        "tool_ms": 3411,
-        "total_ms": 4336
+        "claim_check_ms": 476,
+        "tool_ms": 2422,
+        "total_ms": 2984
       }
     },
     {
@@ -72,9 +72,9 @@
       "id": "wedge-xdot-first-call",
       "pending": "",
       "timing": {
-        "claim_check_ms": 688,
-        "tool_ms": 1840,
-        "total_ms": 2682
+        "claim_check_ms": 476,
+        "tool_ms": 973,
+        "total_ms": 1528
       }
     },
     {
@@ -110,9 +110,9 @@
       "id": "wedge-wrong-format-recovered",
       "pending": "",
       "timing": {
-        "claim_check_ms": 861,
-        "tool_ms": 2180,
-        "total_ms": 3202
+        "claim_check_ms": 487,
+        "tool_ms": 1447,
+        "total_ms": 2013
       }
     },
     {
@@ -148,9 +148,9 @@
       "id": "wedge-shape-errors-repaired",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1027,
-        "tool_ms": 1900,
-        "total_ms": 3076
+        "claim_check_ms": 482,
+        "tool_ms": 971,
+        "total_ms": 1533
       }
     },
     {
@@ -187,8 +187,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1795,
-        "total_ms": 1903
+        "tool_ms": 1022,
+        "total_ms": 1100
       }
     },
     {
@@ -225,8 +225,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1741,
-        "total_ms": 1887
+        "tool_ms": 942,
+        "total_ms": 1017
       }
     },
     {
@@ -263,8 +263,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 943,
-        "total_ms": 1088
+        "tool_ms": 479,
+        "total_ms": 555
       }
     },
     {
@@ -300,9 +300,9 @@
       "id": "wedge-routed-xdot",
       "pending": "",
       "timing": {
-        "claim_check_ms": 920,
-        "tool_ms": 1763,
-        "total_ms": 2833
+        "claim_check_ms": 478,
+        "tool_ms": 966,
+        "total_ms": 1524
       }
     },
     {
@@ -338,9 +338,9 @@
       "id": "pendulum-original-failure",
       "pending": "",
       "timing": {
-        "claim_check_ms": 2501,
-        "tool_ms": 4206,
-        "total_ms": 6871
+        "claim_check_ms": 1410,
+        "tool_ms": 2253,
+        "total_ms": 3745
       }
     },
     {
@@ -376,9 +376,9 @@
       "id": "pendulum-routed-latex",
       "pending": "",
       "timing": {
-        "claim_check_ms": 2585,
-        "tool_ms": 2056,
-        "total_ms": 4807
+        "claim_check_ms": 1417,
+        "tool_ms": 1126,
+        "total_ms": 2622
       }
     },
     {
@@ -414,9 +414,9 @@
       "id": "pendulum-routed-text-velocities",
       "pending": "",
       "timing": {
-        "claim_check_ms": 2108,
-        "tool_ms": 2071,
-        "total_ms": 4305
+        "claim_check_ms": 1410,
+        "tool_ms": 1132,
+        "total_ms": 2621
       }
     },
     {
@@ -452,9 +452,9 @@
       "id": "pendulum-model-calls-with-text",
       "pending": "",
       "timing": {
-        "claim_check_ms": 2075,
-        "tool_ms": 1579,
-        "total_ms": 3811
+        "claim_check_ms": 1411,
+        "tool_ms": 1132,
+        "total_ms": 2622
       }
     },
     {
@@ -490,9 +490,9 @@
       "id": "pendulum-assignment-and-greek",
       "pending": "",
       "timing": {
-        "claim_check_ms": 2059,
-        "tool_ms": 1557,
-        "total_ms": 3740
+        "claim_check_ms": 1408,
+        "tool_ms": 1123,
+        "total_ms": 2610
       }
     },
     {
@@ -528,9 +528,9 @@
       "id": "pendulum-wrong-sign-stays-unbacked",
       "pending": "",
       "timing": {
-        "claim_check_ms": 3036,
-        "tool_ms": 1827,
-        "total_ms": 5010
+        "claim_check_ms": 2399,
+        "tool_ms": 1125,
+        "total_ms": 3602
       }
     },
     {
@@ -566,9 +566,9 @@
       "id": "cyclic-oscillator",
       "pending": "",
       "timing": {
-        "claim_check_ms": 804,
-        "tool_ms": 907,
-        "total_ms": 1814
+        "claim_check_ms": 584,
+        "tool_ms": 515,
+        "total_ms": 1177
       }
     },
     {
@@ -605,8 +605,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 2916,
-        "total_ms": 3033
+        "tool_ms": 1879,
+        "total_ms": 1955
       }
     },
     {
@@ -643,8 +643,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 16835,
-        "total_ms": 16978
+        "tool_ms": 12282,
+        "total_ms": 12360
       }
     },
     {
@@ -681,8 +681,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 9604,
-        "total_ms": 9741
+        "tool_ms": 6650,
+        "total_ms": 6726
       }
     },
     {
@@ -719,8 +719,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 2813,
-        "total_ms": 2951
+        "tool_ms": 1872,
+        "total_ms": 1948
       }
     },
     {
@@ -757,8 +757,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1385,
-        "total_ms": 1500
+        "tool_ms": 717,
+        "total_ms": 792
       }
     },
     {
@@ -795,8 +795,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 959,
-        "total_ms": 1114
+        "tool_ms": 671,
+        "total_ms": 748
       }
     },
     {
@@ -833,8 +833,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1367,
-        "total_ms": 1512
+        "tool_ms": 674,
+        "total_ms": 749
       }
     },
     {
@@ -870,9 +870,9 @@
       "id": "matrix-expansion-noncommuting",
       "pending": "",
       "timing": {
-        "claim_check_ms": 637,
-        "tool_ms": 780,
-        "total_ms": 1550
+        "claim_check_ms": 468,
+        "tool_ms": 484,
+        "total_ms": 1028
       }
     },
     {
@@ -885,7 +885,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 28108,
+        "est_tokens_in": 28174,
         "est_tokens_out": 31,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -909,8 +909,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 722,
-        "total_ms": 819
+        "tool_ms": 510,
+        "total_ms": 585
       }
     },
     {
@@ -946,9 +946,9 @@
       "id": "vector-divergence-product",
       "pending": "",
       "timing": {
-        "claim_check_ms": 680,
-        "tool_ms": 964,
-        "total_ms": 1789
+        "claim_check_ms": 466,
+        "tool_ms": 707,
+        "total_ms": 1250
       }
     },
     {
@@ -984,14 +984,14 @@
       "id": "vector-distributional-divergence",
       "pending": "",
       "timing": {
-        "claim_check_ms": 666,
-        "tool_ms": 1799,
-        "total_ms": 2564
+        "claim_check_ms": 464,
+        "tool_ms": 973,
+        "total_ms": 1515
       }
     }
   ],
   "summary": {
-    "est_tokens_in": 774240,
+    "est_tokens_in": 774306,
     "est_tokens_out": 2202,
     "format_switches": 3,
     "input_adjusted": 2,

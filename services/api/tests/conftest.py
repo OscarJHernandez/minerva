@@ -1,10 +1,12 @@
 import os
 import re
+import uuid
 from collections.abc import Iterator
 from functools import cache
 
 import pytest
 from fastapi.testclient import TestClient
+from minerva_api import running_turns
 from minerva_api.db import Base, make_engine
 from minerva_api.main import create_app
 from minerva_api.settings import Settings
@@ -94,6 +96,16 @@ def app():  # type: ignore[no-untyped-def]
 def client(app) -> Iterator[TestClient]:  # type: ignore[no-untyped-def]
     with TestClient(app) as c:
         yield c
+
+
+def begin_turn(client: TestClient, conversation_id: str) -> str:
+    """A running turn of the conversation, for a test that stores its reply directly; returns its trace id. (Only the
+    turn that has the conversation may store in it.)"""
+    trace_id = uuid.uuid4().hex
+    with client.app.state.session_factory() as db:  # type: ignore[attr-defined]
+        running_turns.claim(db, uuid.UUID(conversation_id), trace_id)
+        db.commit()
+    return trace_id
 
 
 def register(client: TestClient, email: str = "ada@example.com") -> None:

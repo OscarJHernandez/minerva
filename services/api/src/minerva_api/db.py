@@ -7,7 +7,19 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, String, Text, Uuid, create_engine
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    Uuid,
+    create_engine,
+    false,
+)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -129,6 +141,19 @@ class Conversation(Base):
     # The highest equation number ever given in this conversation (agent/equations.py). Kept here, not
     # derived from the messages, so a number is never reused after a message is removed or regenerated.
     equation_counter: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class RunningTurn(Base):
+    """A conversation that is being answered right now (`running_turns.py`): a lock and a sign of life, no content."""
+
+    __tablename__ = "running_turns"
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True
+    )
+    trace_id: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    heartbeat_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    stop_requested: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class ChatMessage(Base):

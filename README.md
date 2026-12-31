@@ -162,6 +162,8 @@ MINERVA_LLM_MODEL=qwen4:35b-a3b
 
 On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and ask Minerva to simplify $\frac{x^2-1}{x-1}$. The result card should show $x+1$ with the restriction $x\ne 1$.
 
+You can close the page while Minerva is answering. The reply is in the conversation when you come back.
+
 Local Ollama keeps conversations and tool results on your machine. If you enable hybrid search, use a local embedding host as well. Cloud chat is optional.
 
 [Self-hosting and troubleshooting](docs/self-hosting.md) · [OpenRouter setup](docs/openrouter-setup.md)

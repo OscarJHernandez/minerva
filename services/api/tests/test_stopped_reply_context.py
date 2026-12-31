@@ -1,7 +1,7 @@
-"""A reply the client abandons keeps what had finished (A-006): the cards, their trace steps, the events.
+"""A reply the user stops keeps what had finished (A-006): the cards, their trace steps, the events.
 
-Everything goes through the real chat route with a replayed model. The model stream is cut the way a closed
-tab cuts it (the route's generator is cancelled or closed), after a tool has finished and some prose has
+Everything goes through the real chat route with a replayed model. The turn is ended the way Stop
+ends it (the stop route, while the model is still writing), after a tool has finished and some prose has
 arrived. `turn_context` rebuilds `@rN`, restrictions and provenance from the stored trace joined to the
 cards, so a later turn can reuse the result; nothing that did not finish can be in it.
 """
@@ -29,6 +29,7 @@ from minerva_api.agent.turn_context import turn_context
 from minerva_engine import Engine, Limits, sandbox
 from minerva_knowledge import KnowledgeBase
 
+from .conftest import begin_turn
 from .test_chat_context import send, start, stored
 
 SIMPLIFY = call("simplify", {"latex": r"\frac{x^2-1}{x-1}"})
@@ -64,7 +65,7 @@ def _hanging(client: TestClient, replies: list[list[Chunk]], at: int) -> _Hangs:
 
 
 def _abandon(client: TestClient, cid: str, text: str, llm: _Hangs, **body: Any) -> None:
-    """Send `text` over a real request and cancel it once the model has hung: Stop or a closed tab."""
+    """Send `text` over a real request and, once the model has hung, leave it and press Stop."""
 
     async def go() -> None:
         llm.hung = asyncio.Event()
@@ -81,6 +82,8 @@ def _abandon(client: TestClient, cid: str, text: str, llm: _Hangs, **body: Any) 
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task
+            stopped = await http.post(f"/v1/chat/conversations/{cid}/stop")
+            assert stopped.status_code == 204
 
     asyncio.run(go())
 
@@ -234,6 +237,7 @@ def test_stopped_message_keeps_only_cards_that_arrived_and_moves_the_counter_on(
             result_ids={"c1": "r1", "c2": "r2"},
         )
         table = EquationTable(counter=4)
+        trace_id = begin_turn(client, cid)
         routers_chat._store_stopped(
             client.app.state.session_factory,  # type: ignore[attr-defined]
             uuid.UUID(cid),
@@ -241,11 +245,11 @@ def test_stopped_message_keeps_only_cards_that_arrived_and_moves_the_counter_on(
             None,
             table,
             snap,
-            "t" * 8,
+            trace_id=trace_id,
         )
         (message,) = stored(client, cid)
         assert [t["id"] for t in message["content"]["trace"]] == ["c1"]  # c2's card never arrived
-        assert message["content"]["debug"]["trace_id"] == "t" * 8
+        assert message["content"]["debug"]["trace_id"] == trace_id
         conv = client.get(f"/v1/chat/conversations/{cid}").json()
         assert conv["equation_counter"] == table.counter and table.counter >= 5
 
@@ -333,10 +337,13 @@ def test_a_draft_held_back_for_its_second_look_is_stored_on_stop() -> None:
 
     for client, cid, _ in start():
         store = client.app.state.session_factory  # type: ignore[attr-defined]
-        routers_chat._store_stopped(store, uuid.UUID(cid), [], snapshot=TurnSnapshot())
+        turn = begin_turn(client, cid)
+        routers_chat._store_stopped(
+            store, uuid.UUID(cid), [], snapshot=TurnSnapshot(), trace_id=turn
+        )
         assert stored(client, cid) == []  # nothing arrived and nothing was held back
         snap = TurnSnapshot(draft="It is $12$.")
-        routers_chat._store_stopped(store, uuid.UUID(cid), [], snapshot=snap)
+        routers_chat._store_stopped(store, uuid.UUID(cid), [], snapshot=snap, trace_id=turn)
         (message,) = stored(client, cid)
         assert message["content"]["stop_reason"] == "stopped"
         assert "12" in str(message["content"]["blocks"])

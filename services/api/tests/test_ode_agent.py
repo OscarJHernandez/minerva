@@ -548,6 +548,46 @@ def test_the_loop_refuses_a_solver_until_the_user_chooses(ctx: ToolContext) -> N
     assert "list the applicable methods" in refused["data"]["data"]["message"]
     named = asyncio.run(turn("Find the closed form of y''(x) = y(x)."))
     assert solver_cards(named) == ["ode_solution"]  # the user named a method: it runs
+    textbook = asyncio.run(turn("Use the characteristic equation on y''(x) = y(x)."))
+    assert solver_cards(textbook) == ["ode_solution"]
+    initial = asyncio.run(turn("Solve y''(x) = y(x) with y(0) = 1 and y'(0) = 0."))
+    assert solver_cards(initial) == ["ode_solution"]  # one function is asked for: no menu
+
+
+@pytest.mark.parametrize(
+    "question", ["Solve y' = -y with y(0) = 1.", "Solve y' = -y by separation of variables."]
+)
+def test_an_initial_value_problem_or_a_textbook_way_opens_the_closed_form_only(
+    ctx: ToolContext, question: str
+) -> None:
+    """The numerical run (its interval is the user's) and the series still wait for the user."""
+    import asyncio
+
+    from minerva_api.agent.loop import run_agent
+    from minerva_api.agent.replay import ReplayLLM, call, say
+
+    problem = {"equations": ["y' = -y"], "independent": "t", "conditions": ["y(0) = 1"]}
+
+    async def turn(name: str, extra: dict[str, Any]) -> dict[str, Any]:
+        llm = ReplayLLM([call("ode_analyze", problem), call(name, problem | extra), say("Done.")])
+        cards = [
+            e["data"]
+            async for e in run_agent(llm, [{"role": "user", "content": question}], ctx)
+            if e["event"] == "card" and e["data"]["tool"] == name
+        ]
+        return dict(cards[0])
+
+    for name, extra in (
+        ("ode_solve_numerical", {"t_end": 5.0}),
+        ("ode_solve_symbolic", {"method": "series", "order": 4}),
+    ):
+        card = asyncio.run(turn(name, extra))
+        assert "has not said which method" in str(card["data"].get("message", ""))
+
+    solved = asyncio.run(turn("ode_solve_symbolic", {}))
+    assert solved["type"] == "ode_solution"
+    # The one function that meets the stated value, not a family.
+    assert "e}^{- t}" in str(solved["data"]) and "C_{1}" not in str(solved["data"])
 
 
 # --- who chose the numbers ----------------------------------------------------------------------

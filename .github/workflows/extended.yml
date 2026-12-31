@@ -6,6 +6,10 @@ name: Extended checks
 # this repository only: a pull request from a fork never starts it (schedule and workflow_dispatch are not
 # pull-request events). A failing example is printed with its seed and reproduction blob; pin it with
 # `@example` so the pull-request tier keeps it (docs/verification-testing.md).
+#
+# The parts are separate jobs that run side by side. As one serial job the night had outgrown its 90 minutes: it was
+# cut off during the corruption sweep and everything after that never ran, with nobody told. `alert` opens an issue
+# when a scheduled night does not pass (or adds to the open one) and closes it after a good night.
 on:
   schedule:
     - cron: "17 3 * * *"
@@ -19,15 +23,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  extended:
-    name: Extended property tests and reference problems
+  properties:
+    name: Property and engine tests ${{ matrix.shard }}/2
     if: ${{ !github.event.repository.fork }}
     runs-on: minerva-runners
-    timeout-minutes: 90
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       MINERVA_TEST_TIER: extended
       MINERVA_HYPOTHESIS_PROFILE: extended
-      MINERVA_TEST_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5432/postgres
+      MINERVA_TEST_SHARD: ${{ matrix.shard }}/2
       SEED: ${{ github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,7 +50,25 @@ jobs:
         run: |
           echo "hypothesis seed: $SEED"
           uv run pytest packages/engine packages/knowledge -n 3 --dist load --durations=15 \
-            --hypothesis-seed="$SEED" -m "not wallclock"
+            --hypothesis-seed="$SEED" -m "not wallclock" -o faulthandler_timeout=600
+
+  records:
+    name: Wall-clock limits, capability record, reference problems
+    if: ${{ !github.event.repository.fork }}
+    runs-on: minerva-runners
+    timeout-minutes: 60
+    env:
+      MINERVA_TEST_TIER: extended
+      MINERVA_HYPOTHESIS_PROFILE: extended
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync --frozen
+      # Each step runs even if an earlier one failed: one bad record must not hide the state of the others.
       - name: Wall-clock limits, run alone
         # A test marked `wallclock` asserts a result within a real time limit (the triangle Lagrangian within the
         # deployed 10 s: 3.3 s alone). Run beside two other workers on a 3-CPU runner it overran every night from
@@ -51,17 +77,77 @@ jobs:
       - name: Capability record, every example re-run through the engine
         # Gated on a pull request (`scripts/test_gates.json`): it runs there only when the examples, the generator or
         # engine and handbook source change. Here the extended tier runs it every night, and the other gated corpora
-        # (benchmarks, property suites) run in the step above for the same reason.
+        # (benchmarks, property suites) run in the job above for the same reason.
+        if: ${{ !cancelled() }}
         env:
           MINERVA_CAPABILITIES_JOBS: "3"
         run: uv run pytest scripts -n 0 --durations=5
       - name: Reference problems, every tier
+        if: ${{ !cancelled() }}
         run: uv run python -m minerva_engine.reference_benchmark --check --tier extended
-      - name: Corruption sweep, every corruption on every reference call
-        # The pull-request tier runs the engine once per operator and tool; this runs all of them.
-        run: uv run python scripts/eval_corruptions.py --full
       - name: Verification report
+        if: ${{ !cancelled() }}
         run: |
           uv run python scripts/verification_report.py --check
           uv run python scripts/verification_report.py --json-out "$RUNNER_TEMP/verification-summary.json" \
             >> "$GITHUB_STEP_SUMMARY"
+
+  corruption:
+    name: Corruption sweep ${{ matrix.shard }}/3
+    if: ${{ !github.event.repository.fork }}
+    runs-on: minerva-runners
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync --frozen
+      - name: Every corruption on every reference call of this part
+        # The pull-request tier runs the engine once per operator and tool; this runs all of them.
+        env:
+          SHARD: ${{ matrix.shard }}/3
+        run: uv run python scripts/eval_corruptions.py --full --shard "$SHARD"
+
+  # One open issue at a time: GitHub mails its watchers, and a week of failures is one thread, not seven.
+  # GitHub-hosted, so that it also speaks when the self-hosted runners are what broke. It checks nothing out.
+  alert:
+    name: Tell the maintainer
+    needs: [properties, records, corruption]
+    if: ${{ always() && github.event_name == 'schedule' && !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TITLE: Nightly extended checks are failing
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      PROPERTIES: ${{ needs.properties.result }}
+      RECORDS: ${{ needs.records.result }}
+      CORRUPTION: ${{ needs.corruption.result }}
+    steps:
+      - name: Open, extend or close the issue
+        run: |
+          number="$(gh issue list --repo "$REPO" --state open --author "app/github-actions" --limit 100 \
+            --json number,title --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')"
+          results="property tests: $PROPERTIES, records and reference problems: $RECORDS, corruption sweep: $CORRUPTION"
+          if [ "$PROPERTIES $RECORDS $CORRUPTION" = "success success success" ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$REPO" --comment "All parts passed again: $RUN_URL"
+            fi
+            exit 0
+          fi
+          body="The nightly extended checks did not pass ($results). A cancelled part ran out of time. Log: $RUN_URL"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --label bug --body "$body"
+          fi

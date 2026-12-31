@@ -20,6 +20,9 @@ api:
   # Empty = use the socket peer, which behind the web proxy is one shared address.
   trustedIpHeader: ""
   compute: { timeoutSeconds: 10, memoryMb: 1024, maxConcurrency: 4 }
+  # How long a pod that is being replaced may go on writing the answers it had started. Longer than the longest
+  # turn (answering twice takes up to about 25 minutes); it ends as soon as the last answer is stored.
+  shutdownGraceSeconds: 2400
   # Chat model. "off" disables chat; "ollama" uses your own Ollama-compatible host. The host address is
   # deployment specific: pass it through extra values (HELM_EXTRA_VALUES), never commit it.
   # mode is the DEFAULT provider: off | ollama | openrouter. Ollama (baseUrl + model) stays available next

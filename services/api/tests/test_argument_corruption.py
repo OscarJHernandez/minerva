@@ -219,3 +219,28 @@ def test_the_matrix_spellings_are_harmless_on_gradient_and_identity_calls(ctx: T
     for name in names:
         assert sum(report["by_operator"][name].values()) >= 2, name
     assert report["totals"][SAME] >= 6
+
+
+def test_an_engine_that_answers_nothing_is_a_defect_not_a_full_score() -> None:
+    # Two calls that both time out have the same status: before, a dead engine recovered 100%.
+    dead = ToolContext(
+        engine=Engine(Limits(timeout_seconds=0.001, max_concurrency=1)), kb=KnowledgeBase.load()
+    )
+    one = run_corruptions(
+        dead,
+        full=True,
+        operators={"transport:code_fence": OPERATORS["transport:code_fence"]},
+        refs=[_SIMPLIFY],
+    )
+    assert [d["outcome"] for d in one["defects"]] == [corruption.CLEAN_FAILED]
+    assert one["applied"] == 0 and one["not_comparable"] == 1
+    assert "were not compared" in corruption.markdown(one)
+
+
+def test_the_shards_are_disjoint_and_cover_every_reference_call() -> None:
+    whole = corruption.references()
+    parts = [corruption.shard(whole, i, 3) for i in (1, 2, 3)]
+    assert sorted((r.tool, r.case) for p in parts for r in p) == [(r.tool, r.case) for r in whole]
+    assert max(map(len, parts)) - min(map(len, parts)) <= 1
+    with pytest.raises(ValueError, match="between 1 and 3"):
+        corruption.shard(whole, 4, 3)
