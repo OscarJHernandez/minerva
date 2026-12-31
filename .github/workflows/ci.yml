@@ -39,8 +39,6 @@ jobs:
       # Gated test groups (`scripts/test_gates.json`): `gates` run inside the test shards, `heavy` (a JSON list) each get a job.
       gates: ${{ steps.paths.outputs.gates }}
       heavy: ${{ steps.paths.outputs.heavy }}
-      # true when every gate was selected: only such a pull-request run may attest its tree for Deploy (`ci-ok`).
-      complete: ${{ steps.paths.outputs.complete }}
       # The git tree this run checked out (on a pull request: the merge of its head into the base). `ci-ok`
       # records it, and the Deploy workflow skips its own CI run when main's tree is exactly this one.
       tree: ${{ steps.paths.outputs.tree }}
@@ -84,7 +82,6 @@ jobs:
               selected=$(git diff --name-only HEAD^1 HEAD | python3 scripts/test_gates.py)
             fi
             printf '%s\n' "$selected"
-            if [ "$selected" = "$every" ]; then echo complete=true; else echo complete=false; fi
           } | tee -a "$GITHUB_OUTPUT"
 
   python:
@@ -459,11 +456,12 @@ jobs:
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) echo "::error::a required job ended as '$r'"; exit 1;; esac
           done
-      # Only a pull request from a branch of this repository, only when both test suites ran and only when every
-      # gated corpus ran: a docs-only or gated run is not attested, so Deploy runs everything on main's tree.
-      # Read by `scripts/ci_tested_tree.py` (exact message required).
+      # Only a pull request from a branch of this repository and only when both test suites ran (a docs-only run is not
+      # attested). A gated corpus this run left out is one the change cannot affect (`scripts/test_gates.py` compares
+      # it with main), so Deploy does not run it either; the nightly workflow runs every one. When main has moved since
+      # this run, its tree is another one and Deploy runs everything. Read by `scripts/ci_tested_tree.py` (exact message).
       - name: Record which tree this run tested
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.python == 'true' && needs.changes.outputs.web == 'true' && needs.changes.outputs.complete == 'true' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.python == 'true' && needs.changes.outputs.web == 'true' }}
         env:
           TREE: ${{ needs.changes.outputs.tree }}
         run: |

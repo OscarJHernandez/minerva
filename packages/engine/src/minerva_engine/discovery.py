@@ -661,6 +661,7 @@ def discover(
     the known constants, independence and report are those of the whole system."""
     started = time.monotonic() if started is None else started
     budget = BUDGETS[budget_name]
+    budget = replace(budget, seconds=budget.seconds * limits.search_time_factor)  # the clock only
     deadline = started + DEADLINE_FRACTION * min(limits.timeout_seconds, budget.seconds * 1.2)
     rec = _Recorder(started)
     whole = flow if lift is None else lift.full

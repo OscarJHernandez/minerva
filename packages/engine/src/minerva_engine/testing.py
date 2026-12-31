@@ -18,6 +18,9 @@ import os
 from minerva_engine.models import Limits
 
 DEFAULT_TEST_TIMEOUT_SECONDS = 60.0
+# A discovery search ends at a deadline of its own budget (6.8 s for `quick`), which the engine's timeout does not
+# lift; on a busy runner it was cut and listed fewer families. Ten times the clock, the same families.
+SEARCH_TIME_FACTOR = 10.0
 
 
 def shared_timeout_seconds() -> float:
@@ -35,10 +38,12 @@ def budget_limits(**overrides: int | float) -> Limits:
     """`Limits` for a test that expects a result; `overrides` (e.g. `max_concurrency=2`) are passed through.
 
     `timeout_seconds` is never lower than the shared budget: asking for less is a mistake in a test that expects
-    `ok`, and a test that wants a short limit builds `Limits(timeout_seconds=...)` itself.
+    `ok`, and a test that wants a short limit builds `Limits(timeout_seconds=...)` itself. A budgeted search gets
+    `SEARCH_TIME_FACTOR` times its clock.
     """
     values: dict[str, int | float] = dict(overrides)
     values["timeout_seconds"] = max(
         float(values.get("timeout_seconds", 0.0)), shared_timeout_seconds()
     )
+    values.setdefault("search_time_factor", SEARCH_TIME_FACTOR)
     return Limits.model_validate(values)

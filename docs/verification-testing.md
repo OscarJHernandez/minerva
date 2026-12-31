@@ -104,8 +104,9 @@ runs alone.
 **Gated corpora.** The heaviest modules are listed in `scripts/test_gates.json` with the source they depend on
 (`scripts/test_gates.py`: the subpackages a gate's roots import; a change to engine or handbook code that no gate imports,
 such as `ops.py`, triggers every gate). On a pull request `ci.yml` runs a gated module only when the paths changed can affect
-it; a push to main and the Deploy workflow run every one (a pull-request run that skipped a gate does not attest its tree,
-so Deploy tests main's tree in full before publishing), and so does the nightly workflow. Locally nothing is gated (`MINERVA_TEST_GATES` unset runs everything);
+it, and a merge whose tree is exactly the one such a run tested is deployed without testing it again: a gate it left out is
+one the change cannot affect. When main moved in between, Deploy tests main's tree in full, every gate included, and the
+nightly workflow runs every gate whatever was merged. Locally nothing is gated (`MINERVA_TEST_GATES` unset runs everything);
 `MINERVA_TEST_GATES=a,b` (or empty for none) reproduces what CI selects. A new heavy module goes into the table with the
 subpackage it exercises; `test_test_gates.py` fails if an entry is stale or a source file would trigger nothing.
 The capability record has a cheap tier on every pull request (the Markdown is the rendering of the stored JSON, the JSON

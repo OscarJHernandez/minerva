@@ -15,11 +15,11 @@ from bench import evaluate as bench_eval
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from minerva_engine.discovery import discover_invariants
-from minerva_engine.models import Limits
+from minerva_engine.testing import budget_limits
 
 pytestmark = pytest.mark.extended
 
-LIMITS = Limits(timeout_seconds=120)
+LIMITS = budget_limits(timeout_seconds=120)
 # Cheap bases (one or two degrees of freedom); each example runs the discovery ladder once.
 BASES = [
     "free2",
