@@ -7735,7 +7735,7 @@ Linear algebra, optimisation, information theory, Bayesian computation, time ser
 
 *Available in:* chat, HTTP API.
 
-Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.
+Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, the inverse, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.
 
 **Limits**
 
@@ -7755,6 +7755,16 @@ Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Choles
 - **Check:** U^T U = I and V^T V = I exactly
 - **Check:** Singular values agree with an independent mpmath SVD at 60 digits
 - **Check:** Moore-Penrose conditions A A^+ A = A and A^+ A A^+ = A^+, symmetric A A^+ and A^+ A
+
+#### Inverse of a 2 by 2 matrix, exactly and in decimals
+
+- **Tool arguments:** `{"action": "inverse", "matrix": [["2", "1"], ["1", "3"]]}`
+- **Status:** `ok`
+- **A^{-1}:** $\left[\begin{matrix}\frac{3}{5} & - \frac{1}{5}\\- \frac{1}{5} & \frac{2}{5}\end{matrix}\right]$
+- **A^{-1} in decimals:** $\left[\begin{matrix}0.6 & -0.2\\-0.2 & 0.4\end{matrix}\right]$
+- **Determinant of A:** $5$
+- **Check:** A A^{-1} = I exactly
+- **Check:** Agrees with an independent mpmath inverse at 60 digits
 
 ### Convexity, Lagrange multipliers, KKT, duality and descent methods
 
