@@ -152,14 +152,34 @@ CONCLUDE_REQUEST = (
 
 
 def conclude_request(reasoning: str) -> str:
-    """The end of a second look that was stopped while it reasoned, with the request to say what it found."""
+    """The end of a second look that was stopped while it reasoned, with the request to say what it found. The findings
+    come first, in a line of their own (`without_findings`): asked for the reply alone, a model without reasoning
+    copied the draft's verdict beside reasoning that had overturned it."""
     return (
         "[Minerva] Your check of the draft was stopped before you wrote anything. This is the end of your own reasoning; "
         f"nothing in it was checked by a tool:\n<reasoning>\n{reasoning.strip()}\n</reasoning>\n"
-        "Do not go on reasoning. If it established that the draft is wrong, write the complete corrected reply for the user "
-        "now, and say which step no tool checked. If it found no definite error, or did not settle the question, answer with "
-        f"the single word {KEEP}."
+        "Do not go on reasoning. Answer in exactly this form:\n"
+        "Found: one line with the results and the verdict your reasoning reached for the user's question, and whether the "
+        "draft's answer says the same. The user does not see this line.\n"
+        f"Reply: the single word {KEEP} if the draft says the same, or if the reasoning found no definite error or did not "
+        "settle the question. Otherwise the complete corrected reply for the user: it opens with the verdict you found, not "
+        "the draft's, gives the numbers you found, drops every statement of the draft that does not fit them, and says "
+        "which step no tool checked."
     )
+
+
+_FOUND = re.compile(r"\A[\W_]*Found[\W_]*:", re.IGNORECASE)
+_REPLY = re.compile(r"^[*_# ]*Reply[*_ ]*:[*_ ]*", re.IGNORECASE | re.MULTILINE)
+
+
+def without_findings(text: str) -> str:
+    """The reply of an answer to `conclude_request`: what follows `Reply:`, or what follows the `Found:` line. Empty
+    when only findings were written, and then the draft stands."""
+    if not _FOUND.match(text):
+        return _REPLY.sub("", text, count=1) if _REPLY.match(text) else text
+    if start := _REPLY.search(text):
+        return text[start.end() :].strip()
+    return text.strip().partition("\n")[2].strip()
 
 
 def asks_back(draft: str, trace: Sequence[TraceStep]) -> bool:

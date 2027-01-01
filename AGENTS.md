@@ -375,7 +375,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `TurnInfo.snapshot.draft` only, so an error, a cut, an empty or malformed answer or an unexpected exception shows it (the
   exception is still logged) and Stop stores it; a server summary that closes the turn replaces it. It has at least `LOOK_STEPS` model and
   `LOOK_CALLS` tool calls of its own, failures before the draft do not count against it, and a limit that would end it asks once for its
-  conclusion (`conclude_look`, no tools, may use the grace time) instead of showing a draft it may have refuted.
+  conclusion (`conclude_look`, no tools, may use the grace time) instead of showing a draft it may have refuted. A look
+  cut while reasoning answers `Found: ...` first and `Reply: ...` second (`conclude_request`); only the reply is settled and shown.
   `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
   The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
   A reply that opens with a correction but writes most of the draft again (`_written_again`) replaces the draft.
@@ -385,7 +386,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   notices after a cut and for the closing call carry the end of EVERY call's reasoning, without repeated lines and lines
   that only announce an action, because the last call may have lost a result an earlier one reached. It is never shown,
   stored as a result or treated as evidence. In a closing only result equations get ` (not checked by a tool)`, each once
-  (`loop._worth_a_mark`); the formula marks of the interface are unchanged.
+  (`loop._worth_a_mark`); the formula marks of the interface are unchanged. The closing request ends with
+  `WRITE_NOW`, below the reasoning; a closing call that gives a tool call or nothing is asked once more while there is time.
 - Time left (`AgentLimits.use_time_left`, `MINERVA_AGENT_USE_TIME_LEFT`, default on; thinking turns on the operator's Ollama
   host only): step, tool-call and repeated-call counts bound time, so while at least a third of `max_seconds` (and the
   wrap-up reserve) is left a turn may use twice the steps and tool calls (calls only until `MAX_FRUITLESS` in a row gave

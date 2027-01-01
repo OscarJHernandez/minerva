@@ -428,6 +428,16 @@ the right result stood in the turn's own reasoning, its draft or a tool result, 
   the first message of the conversation were dropped; the closing call saw only the end of the last call, a loop, and
   contradicted a result derived three times before. Now keyword-only groups give way (`toolsets.make_room`), older
   exchanges are kept in words, and the notices carry a cleaned part of each call (`reasoning.working_so_far`).
+- **A closing call that wrote a tool call lost the answer** (January 2027, a second conversation). No tool is offered there, so
+  the call was dropped and the user got the server's fixed sentence, although both estimates stood in the working. The
+  request now ends with the order to write (the working above it may end with a plan to call a tool), and a closing
+  without words is asked once more while there is time. In the same turn `differentiate` by two variables gave the
+  correct mixed partial 0 where the two first derivatives were meant; its text now says which one it is.
+- **A cut second look kept the verdict it had overturned** (same conversation). Its reasoning had the right statistic and the
+  opposite verdict, and the call for its conclusion, made without reasoning, copied the verdict of the draft. It now writes the
+  findings in a line of their own first (`Found:`, never shown) and the reply after them (`Reply:`, `without_findings`).
+- **A sum beside a typeset dot was read without its first term.** `2·7 + 6 = 20` in prose gave the equation `+ 6 = 20`, which
+  the server reported as wrong to the model and to the user. A run that starts or ends with an operator is not read now.
 - **A missing independence is answered in words.** Only the user can state it, so the conditional answer that replaces a
   bare question is asked for without tools (`second_look.user_only_premise`): a tool call would present the guess as their word.
 - **The second look ended without an answer** (14 of 29 kept drafts). It now has at least three model calls and four tool

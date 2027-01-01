@@ -400,3 +400,18 @@ def test_an_opening_that_reports_on_the_draft_is_not_shown() -> None:
     # Only a report on the draft is cut: the user's own words about a corrected answer stay.
     kept = "Your step fails at the end. Corrected answer: " + reply
     assert second_look.settle(kept, DRAFT) == kept
+
+
+def test_the_findings_of_a_cut_look_are_read_apart_from_its_reply() -> None:
+    read = second_look.without_findings
+    reply = "No: with the pairs kept together z = 1.9.\n\nSo it is not significant."
+    assert read(f"Found: z = 1.9, not significant; the draft says yes.\nReply: {reply}") == reply
+    assert read(f"**Found:** z = 1.9.\n\n**Reply:** {reply}") == reply
+    assert read(f"Found: z = 1.9.\n{reply}") == reply
+    assert read(f"Reply: {reply}") == reply
+    assert read(reply) == reply
+    assert read("I found: nothing new.") == "I found: nothing new."
+    assert read("Found: the same value.") == ""
+    assert second_look.keeps(read("Found: the same value.\nReply: KEEP"))
+    request = second_look.conclude_request("z = 1.9")
+    assert request.index("z = 1.9") < request.index("Found:") < request.index("Reply:")

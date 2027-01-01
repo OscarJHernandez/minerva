@@ -212,6 +212,12 @@ class Switching(Recorder):
     [
         (True, "The derivative is $f'(x) = 3x^2$.", "end"),
         (True, "KEEP", "draft"),
+        (True, "Found: it is $3x$, as in the draft.\nReply: KEEP", "draft"),
+        (
+            True,
+            "Found: it is $3x^2$.\nReply: No, it is $f'(x) = 3x^2$.",
+            "No, it is $f'(x) = 3x^2$.",
+        ),
         (False, "unused", "draft"),
     ],
 )
@@ -222,11 +228,11 @@ def test_a_second_look_cut_while_reasoning_says_what_it_found(
     draft = "The derivative is $f'(x) = 3x$."
     llm = Switching(draft, end, cut_at=1)
     message, shown = play(ctx, llm, "Differentiate $x^3$.", second_look=True, keep_reasoning=keep)
-    assert shown == (draft if shown_is == "draft" else end)
+    assert shown == {"draft": draft, "end": end}.get(shown_is, shown_is)
     assert llm.unthinking == int(keep) and len(llm.requests) == 2 + int(keep)
     if keep:
         assert "idea" in llm.requests[2][-1]["content"]
-        assert message["debug"]["second_look"] == ("kept" if end == "KEEP" else "revised")
+        assert message["debug"]["second_look"] == ("kept" if shown_is == "draft" else "revised")
 
 
 @pytest.mark.parametrize("keep", [True, False])

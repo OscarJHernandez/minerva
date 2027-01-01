@@ -13,6 +13,7 @@ from minerva_api.agent.llm import Chunk, ToolCall, Usage
 from minerva_api.agent.loop import (
     ALREADY_SHOWN_NOTE,
     CLOSING_REASONING,
+    WRITE_NOW,
     AgentLimits,
     _reasoning_so_far,
     _worth_a_mark,
@@ -24,8 +25,10 @@ from minerva_api.agent.tools import (
     TO_SOLVE_HINT,
     TOOLS,
     CheckIdentityArgs,
+    DifferentiateArgs,
     ToolContext,
     run_check_identity,
+    run_differentiate,
 )
 from minerva_api.agent.toolsets import group_of, groups_in_text, make_room
 from minerva_engine import Engine
@@ -281,3 +284,71 @@ def test_an_answer_beside_a_tool_call_is_not_asked_for_again(ctx: ToolContext) -
     assert told(f"{FIXED} {FIXED}") == 1  # once, whatever the number of calls
     assert told("Let me check $P(2) = 6$ with a tool.") == 0
     assert told("I look at the shape of the curve first. " * 12) == 0
+
+
+class CallsToTheEnd:
+    """Has its result in its reasoning, runs out of time, and answers the closing request with one more call."""
+
+    name, provider, think = "calls", "test", True
+
+    def __init__(self, closings: list[Chunk]) -> None:
+        self.closings = closings
+        self.asked: list[str] = []
+
+    def without_thinking(self) -> CallsToTheEnd:
+        return self
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+        if tools:
+            for _ in range(10_000):
+                await asyncio.sleep(0.01)
+                yield Chunk(thinking="The share is 3/8. Next I call evaluate_numeric.\n")
+        self.asked.append(messages[-1]["content"])
+        yield self.closings[min(len(self.asked), len(self.closings)) - 1]
+        yield Chunk(usage=Usage(finish_reason="stop"))
+
+
+def close(llm: CallsToTheEnd, ctx: ToolContext) -> dict[str, Any]:
+    limits = AgentLimits(
+        max_seconds=1, wrap_up_reserve_seconds=0, wrap_up_grace_seconds=30, keep_reasoning=True
+    )
+
+    async def go() -> list[dict[str, Any]]:
+        history = [{"role": "user", "content": "Which share is left?"}]
+        return [e async for e in run_agent(llm, history, ctx, limits)]
+
+    data: dict[str, Any] = next(e["data"] for e in asyncio.run(go()) if e["event"] == "message")
+    return data
+
+
+def test_a_closing_that_calls_a_tool_is_asked_once_more_for_words(ctx: ToolContext) -> None:
+    call = Chunk(tool_calls=[ToolCall("simplify", {"latex": "3/8"})])
+    words = Chunk(text="The share that is left is 3/8, from my own working; no tool checked it.")
+    llm = CallsToTheEnd([call, words])
+    message = close(llm, ctx)
+    assert "3/8" in str(message["blocks"]) and message["debug"]["closing"] == "model_wrap_up"
+    assert len(llm.asked) == 2 and llm.asked[1].startswith(llm.asked[0])
+    # The request ends with what to do, not with the plan of a call.
+    assert llm.asked[0].endswith(WRITE_NOW) and "3/8" in llm.asked[0]
+    wrap_ups = [c for c in message["debug"]["llm_calls"] if c["purpose"] == "wrap_up"]
+    assert [c["finish_reason"] for c in wrap_ups] == ["tool_calls", "stop"]
+    # Once: a model that never writes ends the turn as before.
+    stubborn = CallsToTheEnd([call])
+    assert close(stubborn, ctx)["debug"]["closing"] != "model_wrap_up" and len(stubborn.asked) == 2
+    # An answer at the first request is not asked for again.
+    fine = CallsToTheEnd([words])
+    close(fine, ctx)
+    assert len(fine.asked) == 1
+
+
+def test_two_variables_in_one_call_are_said_to_be_one_mixed_partial(ctx: ToolContext) -> None:
+    def text(*names: str) -> str:
+        args = DifferentiateArgs.model_validate(
+            {"latex": "3 a^2 + 5 \\ln(b)", "variables": [{"name": n} for n in names]}
+        )
+        return run_differentiate(args, ctx).for_model
+
+    both = text("a", "b")
+    assert "derivative=$0$" in both
+    assert "ONE derivative, by a and then by b (a mixed partial)" in both
+    assert "mixed partial" not in text("a")

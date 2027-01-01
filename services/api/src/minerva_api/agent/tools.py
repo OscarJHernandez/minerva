@@ -1693,6 +1693,7 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         )
         + result.message
         + "".join(f" note: {n}" for n in result.notes)
+        + (_mixed_partial_note(result) if result.result_latex else "")
     )
     known = [
         x
@@ -1710,6 +1711,18 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         [*known, *result.restrictions_latex],
         result.status.value,
         operation=_derivative_record(result, args),
+    )
+
+
+def _mixed_partial_note(result: DifferentiateResult) -> str:
+    """Two variables in one call are one mixed partial. A model that wanted the two first derivatives of a
+    log-likelihood read its correct 0 as a fault of the tool (QA chat b02)."""
+    names = [v.name for v in result.variables]
+    if len(names) < 2:
+        return ""
+    return (
+        f" note: This is ONE derivative, by {' and then by '.join(names)} (a mixed partial), not the separate first "
+        "derivatives. For a gradient or score equations, call the tool once per variable."
     )
 
 

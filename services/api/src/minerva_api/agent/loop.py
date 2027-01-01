@@ -359,17 +359,22 @@ def _conditional_request(words_only: bool) -> str:
 
 
 def _reasoning_so_far(
-    working: Sequence[str], notice: str, then: str = GO_ON, total: int = NOTICE_REASONING
+    working: Sequence[str],
+    notice: str,
+    then: str = GO_ON,
+    total: int = NOTICE_REASONING,
+    last: str = "",
 ) -> str:
     """The notice of a cut call with the working of this turn's calls, so that the next call goes on from there. All
     calls, because the last one may have lost a result that an earlier one reached; in the notice, because a chat
-    template may leave the `thinking` of messages before the latest user message out of the prompt."""
+    template may leave the `thinking` of messages before the latest user message out of the prompt. `last` stands below
+    the reasoning, which may itself end with a plan to call a tool."""
     tail = working_so_far(working, REASONING_TAIL, CARRIED_REASONING, total)
     if not tail.strip():
         return notice
     return (
         f"{notice}\nThis is the end of your own reasoning so far, of each step in order. Nothing in it was checked. {then}:\n"
-        f"<reasoning>\n{tail.strip()}\n</reasoning>"
+        f"<reasoning>\n{tail.strip()}\n</reasoning>" + (f"\n{last}" if last else "")
     )
 
 
@@ -410,6 +415,12 @@ WRAP_UP_NOTICE = (
 # closing but marked (`CLOSING_UNCHECKED_MARK`), so words and the checked results are preferred, and a hint
 # the user asked for must come in words (QA after PR 311: a student's request for a hint ended with the fixed
 # summary).
+# The last line of a closing request: the working above it may end with the plan of a tool call, and a model that
+# follows the plan writes nothing (QA chat b02: 36 tokens of a call, and the answer was lost).
+CLOSING_EMPTY_NOTE = (
+    "Your last reply was a tool call or empty, and the user saw nothing. Write the answer in words."
+)
+WRITE_NOW = "No tool can be called any more, whatever the reasoning planned. Write the answer to the user now."
 TIME_LIMIT_WRAP_UP_NOTE = (
     " The time for this answer is up, so be brief and explain in words around the equations: Minerva marks "
     "every equation that no tool checked as unchecked. If the user asked for a hint or the next step, "
@@ -941,6 +952,25 @@ class _Step:
     thinking_chars: int = 0  # its full length
     # Its working without repeated and announcing lines (`reasoning.without_loops`), for later calls of this turn only.
     thinking_tail: str = ""
+
+
+def _wrap_up_debug(call: _Step) -> LLMCallDebug:
+    usage = call.usage
+    return LLMCallDebug(
+        ms=call.latency_ms,
+        text_chars=len(call.text),
+        tool_calls=0,  # no tool is offered here, and none is run
+        purpose="wrap_up",
+        tools_offered=0,
+        first_token_ms=call.first_token_ms,
+        finish_reason=_finish(call),
+        prompt_tokens=usage.prompt_tokens if usage else None,
+        completion_tokens=usage.completion_tokens if usage else None,
+        cost_usd=usage.cost_usd if usage else None,
+        gen_tokens_per_s=usage.gen_tokens_per_s if usage else None,
+        prompt_tokens_per_s=usage.prompt_tokens_per_s if usage else None,
+        **_thinking_fields(call),
+    )
 
 
 async def _model_step(
@@ -1783,6 +1813,8 @@ async def _run_turn(
                 continue
             if held.draft is not None and not calls:
                 # The second look ended: the draft stands, is replaced or gets a correction (`settle`).
+                if look_finished:
+                    text = second_look.without_findings(text)
                 revised = (
                     second_look.settle(text, held.draft)
                     if text.strip() and _finish(result) == "stop" and not looks_like_tool_call(text)
@@ -2883,7 +2915,9 @@ async def _run_turn(
             if stop is StopReason.TIME_LIMIT:
                 notice += TIME_LIMIT_WRAP_UP_NOTE
             if limits.keep_reasoning:
-                notice = _reasoning_so_far(working, notice, ANSWER_FROM_IT, CLOSING_REASONING)
+                notice = _reasoning_so_far(
+                    working, notice, ANSWER_FROM_IT, CLOSING_REASONING, WRITE_NOW
+                )
                 _without_carried(messages)
             messages.append({"role": "user", "content": notice})
             if params is not None and messages[0].get("role") == "system":
@@ -2931,13 +2965,30 @@ async def _run_turn(
                 and not prior_results
             )
             hold_closing = bool(exploration_now().active) or time_limit_close
-            async for ev in _model_step(
-                closer, messages, [], remaining() + grace, hold=hold_closing
-            ):
-                if ev["event"] == "_step":
-                    summary = ev["data"]
-                else:
-                    yield ev
+            for attempt in (1, 2):
+                async for ev in _model_step(
+                    closer, messages, [], remaining() + grace, hold=hold_closing
+                ):
+                    if ev["event"] == "_step":
+                        summary = ev["data"]
+                    else:
+                        yield ev
+                written = bool(summary.text.strip()) and not looks_like_tool_call(summary.text)
+                if (
+                    written
+                    or attempt == 2
+                    or summary.error is not None
+                    or summary.timed_out
+                    or remaining() + grace <= MIN_WRAP_UP_SECONDS
+                ):
+                    break
+                # A tool call, or nothing at all, where only words can be used: asked once more.
+                debug.llm_calls.append(_wrap_up_debug(summary))
+                tracer.emit(AgentRetry, step, reason=RetryReason.EMPTY_REPLY, attempt=1)
+                messages[-1] = {
+                    "role": "user",
+                    "content": f"{messages[-1]['content']}\n{CLOSING_EMPTY_NOTE}",
+                }
             withheld_equation = False
             if time_limit_close and summary.text:
                 closing_segments = split_segments(
@@ -3031,27 +3082,7 @@ async def _run_turn(
                     else:
                         yield gev
                 summary.text = guarded
-            debug.llm_calls.append(
-                LLMCallDebug(
-                    ms=summary.latency_ms,
-                    text_chars=len(summary.text),
-                    tool_calls=0,
-                    purpose="wrap_up",
-                    tools_offered=0,
-                    first_token_ms=summary.first_token_ms,
-                    finish_reason=_finish(summary)
-                    if summary.error or summary.timed_out
-                    else "stop",
-                    prompt_tokens=summary.usage.prompt_tokens if summary.usage else None,
-                    completion_tokens=summary.usage.completion_tokens if summary.usage else None,
-                    cost_usd=summary.usage.cost_usd if summary.usage else None,
-                    gen_tokens_per_s=summary.usage.gen_tokens_per_s if summary.usage else None,
-                    prompt_tokens_per_s=summary.usage.prompt_tokens_per_s
-                    if summary.usage
-                    else None,
-                    **_thinking_fields(summary),
-                )
-            )
+            debug.llm_calls.append(_wrap_up_debug(summary))
             tracer.emit(
                 LLMResponse,
                 step,
