@@ -360,6 +360,7 @@ def repair_arguments(
     _default_assumption(fields, out, notes)
     _nested_numbers(fields, out, notes)
     _quantity_names(model, out, notes)
+    _missing_numeric_action(model, out, notes)
 
     return (out if notes else arguments), tuple(notes)
 
@@ -855,6 +856,21 @@ _THEOREM_FIELD_KIND = {
     "divergence_theorem": "vector",
     "stokes_theorem": "vector",
 }
+
+
+def _missing_numeric_action(
+    model: type[BaseModel], out: dict[str, Any], notes: list[Normalization]
+) -> None:
+    """An expression with at most values and no action is `evaluate`: every other action needs a field of its own
+    (data, points, counts, a bracket), and an equation would be a root."""
+    if model.__name__ != "NumericArgs" or out.get("action") not in (None, ""):
+        return
+    latex = out.get("latex")
+    given = {name for name, value in out.items() if value not in (None, "", [], {})}
+    plain = {"latex", "values", "assumptions", "digits", "format"}
+    if isinstance(latex, str) and latex.strip() and "=" not in latex and given <= plain:
+        out["action"] = "evaluate"
+        notes.append(_note("action", "missing", "evaluate", "an expression and its values only"))
 
 
 def _theorem_expression(

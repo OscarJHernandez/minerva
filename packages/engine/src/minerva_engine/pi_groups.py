@@ -824,6 +824,25 @@ def _refusal(code: InputCode, field_name: str, symbols: list[str]) -> InputDiagn
     return InputDiagnostic(code=code, field=field_name, symbols=symbols, recoverable=True)
 
 
+def _same_constant(
+    symbols: set[str], units: dict[str, Dim], unknown: list[str]
+) -> list[tuple[str, str]]:
+    """`eps0` declared, `\\varepsilon_0` written: a subscripted name of the equation takes the unit of the one
+    declared name spelt without the underscore (or `eps` for `epsilon`) that the equation never writes."""
+    renamed: list[tuple[str, str]] = []
+    for written in sorted(symbols - units.keys() - set(unknown)):
+        stem, _, index = written.rpartition("_")
+        if not stem or not index.isdigit():
+            continue
+        stems = (stem, "eps") if stem == "epsilon" else (stem,)
+        spellings = {s + joint + index for s in stems for joint in ("", "_")}
+        found = sorted((spellings & units.keys()) - symbols)
+        if len(found) == 1:
+            units[written] = units[found[0]]
+            renamed.append((found[0], written))
+    return renamed
+
+
 def check_units(
     equation_latex: str,
     quantities: list[QuantitySpec],
@@ -887,6 +906,7 @@ def check_units(
         return fail(Status.PARSE_ERROR, str(exc))
     units = {n: d for n, d in zip(names, dims, strict=True)}
     symbols = {s.name for p in parsed for s in p.free_symbols}
+    renamed = _same_constant(symbols, units, unknown)
     _time_derivatives(symbols, units, readings, unknown)
     lacking = sorted(symbols - units.keys() - set(unknown))
     if lacking:
@@ -918,6 +938,8 @@ def check_units(
             "wrong as written."
         ],
     )
+    for declared, written in renamed:
+        report.notes.append(f"The quantity {declared} was read as the {written} of the equation.")
     for name, spelling, _ in respelled:
         report.notes.append(f"The unknown {spelling} was read as the name {name}.")
     if any(

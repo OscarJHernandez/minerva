@@ -145,7 +145,7 @@ def _parser() -> argparse.ArgumentParser:
         "--turn-seconds",
         type=float,
         default=None,
-        help="time limit of one Minerva turn (in process); default as the server: 420 with --think, "
+        help="time limit of one Minerva turn (in process); default as the server: 600 with --think, "
         "else 180",
     )
 
@@ -232,7 +232,7 @@ def _backends(args: argparse.Namespace) -> list[MinervaBackend]:
                 HttpMinerva(args.minerva_url, email, password, register=args.register, host=label)
             )
     hosts = [h.strip() for h in (args.ollama_url or "").split(",") if h.strip()]
-    seconds = args.turn_seconds or (420.0 if args.think else 180.0)
+    seconds = args.turn_seconds or (600.0 if args.think else 180.0)
     for model in [m.strip() for m in args.models.split(",") if m.strip()]:
         if not hosts:
             raise SystemExit("--ollama-url is required for --models")

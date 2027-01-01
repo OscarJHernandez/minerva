@@ -124,21 +124,22 @@ class Settings(BaseSettings):
     agent_max_seconds: float = Field(default=180.0, gt=0, le=900)
     # A turn with thinking requested gets this much time instead: a reasoning model spends 60-120 s thinking per
     # call on a hard problem, and a 180 s turn cut such answers off (tutor QA, 2026-12-06).
-    agent_max_seconds_thinking: float = Field(default=420.0, gt=0, le=900)
+    agent_max_seconds_thinking: float = Field(default=600.0, gt=0, le=900)
     agent_max_tool_calls: int = Field(default=12, ge=1, le=40)
     # One model call may reason for at most this long before it writes or calls a tool; then it is asked again
     # with thinking off (tutor QA 2026-12-07: calls that thought past ~230 s never answered).
-    agent_max_thinking_seconds: float = Field(default=180.0, gt=0, le=900)
+    agent_max_thinking_seconds: float = Field(default=240.0, gt=0, le=900)
     # In a turn with thinking on the operator's model host, the model reads a draft that states mathematics once
     # more, with what the server found in it, before the user sees it. Replies take longer.
     agent_second_look: bool = True
     # A call may reason for at most this long after an earlier call of the turn was cut (`agent_max_thinking_seconds`).
-    agent_retry_thinking_seconds: float = Field(default=90.0, gt=0, le=900)
-    # Under test, off until measured: go on from cut reasoning, read the question again without the draft, and
-    # answer under a stated assumption instead of only asking back (the last two are part of the second look).
-    agent_keep_reasoning: bool = False
-    agent_setup_check: bool = False
-    agent_answer_conditionally: bool = False
+    agent_retry_thinking_seconds: float = Field(default=150.0, gt=0, le=900)
+    # Keep the end of a call's reasoning for the later calls of the turn, read the question again without the
+    # draft, and answer under a stated assumption instead of only asking back (the last two are part of the
+    # second look). Measured together with the three time limits above (docs/agent-reliability.md, "Answer twice").
+    agent_keep_reasoning: bool = True
+    agent_setup_check: bool = True
+    agent_answer_conditionally: bool = True
     # Under test, off until measured: answer twice and keep the reply the model judges better (`two_replies.py`).
     # Only with thinking on the operator's model host; a turn takes two to three times as long.
     agent_answer_twice: bool = False

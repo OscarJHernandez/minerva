@@ -257,8 +257,13 @@ def _split(text: str) -> tuple[str, str]:
 
 def _parse_entry(text: str, limits: Limits) -> sp.Expr:
     expr = parse_latex(text, limits=limits)
-    if expr.has(sp.I) or expr.is_real is False:
-        raise UnsupportedInput("identity works over the real numbers: an entry is not real")
+    # a bare `i` or `I` parses as a letter: sampled as a real parameter it would refute a true identity
+    unit = any(s.name in ("i", "I") for s in expr.free_symbols)
+    if unit or expr.has(sp.I) or expr.is_real is False:
+        raise UnsupportedInput(
+            "identity works over the real numbers only. For complex entries (i) use action evaluate on "
+            "each side, writing i as \\mathrm{i}; Pauli commutators: quantum_operators (relation pauli)"
+        )
     return expr
 
 

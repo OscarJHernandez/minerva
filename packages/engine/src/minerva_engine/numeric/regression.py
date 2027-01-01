@@ -463,6 +463,9 @@ def regression(data: NumericInput) -> NumericResult:
 # ------------------------------------------------------------------------------------------- evaluate_rows
 
 
+UNDEFINED_ROW = "undefined at these values (a division by zero, a logarithm of zero or similar)"
+
+
 def evaluate_rows(data: NumericInput, limits: Limits) -> NumericResult:
     if not data.expression:
         raise _refuse(Status.PARSE_ERROR, "nothing_to_compute", "give the expression to evaluate")
@@ -534,49 +537,72 @@ def evaluate_rows(data: NumericInput, limits: Limits) -> NumericResult:
     comparison = compute._Comparison(ROWS_ROUTE)
     exact_rows: list[sp.Expr] = []
     mp_rows: list[mp.mpc] = []
+    undefined: list[int] = []  # rows with no number; the others are still shown
     for i in range(rows):
         fractions = [series[s.name][i] for s in symbols]
         subs = {s: compute._rational(f) for s, f in zip(symbols, fractions, strict=True)}
         for s in symbols:
             compute._check_assumptions(s, subs[s], s.name)
-        cancelled = any(
-            compute._is_undefined(dn.xreplace(subs)) or dn.xreplace(subs) == 0
-            for dn in denominators
-        )
+        cancelled = compute.vanishing(denominators, subs)
         exact = compute._exact_value(expr, subs)
         independent = compute._independent_value(expr, symbols, fractions)
-        if cancelled or compute._is_undefined(exact) or isinstance(independent, compute._Undefined):
-            raise _refuse(
-                Status.UNSUPPORTED,
-                "undefined_at_values",
-                f"the expression is not defined at row {i + 1} (a division by zero, a logarithm of "
-                "zero or similar); there is no number to give",
-            )
-        exact_rows.append(exact)
-        if independent is None:
+        no_exact = compute._is_undefined(exact)
+        no_value = independent is None or isinstance(independent, compute._Undefined)
+        if cancelled or (no_exact and no_value):
+            undefined.append(i)
+            continue
+        if no_exact or independent is None or isinstance(independent, compute._Undefined):
+            # one route has a number and the other has none: that is a disagreement, not an undefined row
             comparison.same(False)
-            mp_rows.append(mp.mpc(0))
         else:
+            exact_rows.append(exact)
             mp_rows.append(independent)
+    if comparison.check.compared:  # only failures are counted so far
+        return compute._finish("evaluate_rows", [], comparison, d, [])
+    if not exact_rows:
+        raise _refuse(
+            Status.UNSUPPORTED,
+            "undefined_at_values",
+            "the expression is not defined at any row (a division by zero, a logarithm of zero or "
+            "similar); there is no number to give",
+        )
     values: list[NumericValue] = []
+    defined = iter(exact_rows)
     if "rows" in show:
-        for i, e in enumerate(exact_rows):
-            values.append(compute._value(f"row:{i + 1}", f"row {i + 1}", e, d))
+        for i in range(rows):
+            key, label = f"row:{i + 1}", f"row {i + 1}"
+            if i in undefined:
+                values.append(NumericValue(key=key, label=label, undefined=UNDEFINED_ROW))
+            else:
+                values.append(compute._value(key, label, next(defined), d))
     for e, m in zip(exact_rows, mp_rows, strict=True):
         comparison.mp(e, m)
+    named = ", ".join(str(i + 1) for i in undefined)
     if "sum" in show:
-        total = sp.Add(*exact_rows)
-        values.append(compute._value("sum", f"sum over the {rows} rows", total, d))
-        with mp.workdps(compute.DPS):
-            comparison.mp(total, mp.fsum(mp_rows))
+        label = f"sum over the {rows} rows"
+        if undefined:
+            values.append(
+                NumericValue(key="sum", label=label, undefined=f"no sum: row {named} is undefined")
+            )
+        else:
+            total = sp.Add(*exact_rows)
+            values.append(compute._value("sum", label, total, d))
+            with mp.workdps(compute.DPS):
+                comparison.mp(total, mp.fsum(mp_rows))
     if "sum_of_squares" in show:
-        squares = sp.Add(*[e * e for e in exact_rows])
         label = f"sum of squares over the {rows} rows"
-        values.append(compute._value("sum_of_squares", label, squares, d))
-        with mp.workdps(compute.DPS):
-            comparison.mp(squares, mp.fsum(m * m for m in mp_rows))
+        if undefined:
+            why = f"no sum of squares: row {named} is undefined"
+            values.append(NumericValue(key="sum_of_squares", label=label, undefined=why))
+        else:
+            squares = sp.Add(*[e * e for e in exact_rows])
+            values.append(compute._value("sum_of_squares", label, squares, d))
+            with mp.workdps(compute.DPS):
+                comparison.mp(squares, mp.fsum(m * m for m in mp_rows))
     listed = "" if "rows" in show else "; row values not listed"
     notes = [f"expression evaluated for each of {rows} rows{listed}"]
+    if undefined:
+        notes.append(f"row {named}: undefined, no number (never give one)")
     result = compute._finish("evaluate_rows", values, comparison, d, notes)
     result.input_latex = to_latex(expr)
     return result

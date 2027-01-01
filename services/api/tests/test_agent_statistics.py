@@ -358,3 +358,19 @@ def test_a_chat_turn_asks_then_derives_with_a_statistics_card() -> None:
         (card,) = cards_of(last["content"])
         assert card["type"] == "expectation" and card["data"]["request"]["independent"] == []
         assert card["data"]["result"]["evidence"] == "identity"
+
+
+def test_a_gamma_result_says_that_beta_is_the_rate(ctx: ToolContext) -> None:
+    moments = execute(
+        "statistical_model",
+        {"action": "moments", "family": "gamma", "parameters": {"alpha": "3", "beta": "5"}},
+        ctx,
+    )
+    assert moments.status == "ok", moments.for_model
+    assert "beta is the RATE" in moments.for_model
+    normal = execute(
+        "statistical_model",
+        {"action": "moments", "family": "normal", "parameters": {"mu": "0", "sigma": "1"}},
+        ctx,
+    )
+    assert "RATE" not in normal.for_model

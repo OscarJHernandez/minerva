@@ -29,6 +29,7 @@ from ..ops import parse_expression
 from .models import StatModelInput
 from .statmodel_types import Count, Reading, Refusal
 
+MAX_OBSERVATIONS = 64  # the length limit of `StatModelInput.data`
 _DIGITS = re.compile(r"[0-9]{1,18}")
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
@@ -98,7 +99,7 @@ def read_count(data: StatModelInput, reading: Reading, limits: Limits) -> Count:
             Status.CONDITIONS_NOT_SATISFIED,
             "sample_size_conflict",
             f"{len(data.data)} observations were given, which determines the count; the stated "
-            "sample size disagrees (leave it out, or make it equal to the number of observations)",
+            f"sample size disagrees. {_conflict_fix(family.id, len(data.data), n, data.action)}",
         )
     values: list[sp.Rational] = []
     for text in data.data:
@@ -108,6 +109,29 @@ def read_count(data: StatModelInput, reading: Reading, limits: Limits) -> Count:
         values.append(sp.nsimplify(value))
     reading.conditions.extend(_check_support(values, data, reading))
     return Count(sp.Integer(len(values)), values)
+
+
+def _conflict_fix(family: str, given: int, n: sp.Expr, action: str) -> str:
+    """What to send instead. A single number with a larger count is often the TOTAL, and dropping the
+    count then would answer for one observation. Only the posterior and the estimate depend on the sum alone: a
+    score or a likelihood at invented observations would be an answer about data nobody has."""
+    plain = "If the values sent are all the observations, leave sample_size out"
+    sufficient = family in ("poisson", "bernoulli", "exponential") and action in (
+        "mle",
+        "posterior",
+    )
+    if not sufficient or not n.is_Integer or n <= given:
+        return f"{plain}; otherwise send every observation"
+    if n > MAX_OBSERVATIONS:
+        return (
+            f"{plain}. If they are a TOTAL over {n} observations, send no data and a letter as sample_size: "
+            "the result is in terms of the sum, then put the total in"
+        )
+    each = {"poisson": "integers", "bernoulli": "0s and 1s", "exponential": "total/n each"}[family]
+    return (
+        f"{plain}. If the number is the TOTAL of {n} observations, do not: send {n} values with that "
+        f"sum ({each}); the posterior and estimate depend only on the sum"
+    )
 
 
 def _check_support(

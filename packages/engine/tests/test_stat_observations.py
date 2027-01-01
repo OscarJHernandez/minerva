@@ -295,3 +295,43 @@ def test_a_stranger_symbol_in_a_candidate_is_not_sampled_into_agreement(engine) 
     r = run(engine, "normal", "fisher_information", estimate=["mu"], parameters={"sigma": "1"},
             sample_size="4", iid=True, candidate={"matrix[0][0]": "q"})  # fmt: skip
     assert r.status is not Status.OK
+
+
+def test_a_total_with_a_count_is_not_answered_as_one_observation(engine) -> None:
+    kw = dict(
+        estimate=["lam"],
+        iid=True,
+        prior={"family": "gamma", "parameters": {"alpha": "2", "beta": "3"}},
+    )
+    first = run(engine, "poisson", "posterior", sample_size="5", data=["17"], **kw)
+    refused(first, NOT_MET, "sample_size_conflict")
+    assert "TOTAL of 5 observations" in first.message and "send 5 values" in first.message
+    followed = run(
+        engine, "poisson", "posterior", sample_size="5", data=["17", "0", "0", "0", "0"], **kw
+    )
+    assert followed.status is Status.OK, followed.message
+    # Gamma(2 + 17, 3 + 5), not the Gamma(19, 4) of one observation equal to 17
+    assert followed.posterior is not None and followed.posterior.parameters == {
+        "alpha": "19",
+        "beta": "8",
+    }
+    large = run(engine, "poisson", "posterior", sample_size="500", data=["17"], **kw)
+    assert "send no data and a letter as sample_size" in large.message
+    normal = run(
+        engine,
+        "normal",
+        "mle",
+        estimate=["mu"],
+        parameters={"sigma": "1"},
+        sample_size="5",
+        data=["17"],
+        iid=True,
+    )
+    assert "TOTAL" not in normal.message and "send every observation" in normal.message
+
+
+@pytest.mark.parametrize("action", ["score", "log_likelihood"])
+def test_a_total_is_only_suggested_where_the_sum_is_all_that_matters(engine, action: str) -> None:
+    r = run(engine, "poisson", action, estimate=["lam"], iid=True, sample_size="5", data=["17"])
+    refused(r, NOT_MET, "sample_size_conflict")
+    assert "TOTAL" not in r.message and "send every observation" in r.message

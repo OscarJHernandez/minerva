@@ -3,13 +3,26 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+import copy
+from typing import Any, ClassVar
 
 import pytest
 from minerva_api.agent import second_look
+from minerva_api.agent.budget import CHARS_PER_TOKEN, drop_thinking, fit_request, message_chars
 from minerva_api.agent.events import TraceStep
-from minerva_api.agent.llm import Chunk, ToolCall, Usage
-from minerva_api.agent.loop import REASONING_TAIL, AgentLimits, run_agent
+from minerva_api.agent.llm import Chunk, ToolCall, Usage, ollama_messages
+from minerva_api.agent.loop import (
+    ANSWER_FROM_IT,
+    CLAIM_CHECK_MIN_SECONDS,
+    REASONING_TAIL,
+    WRAP_UP_NOTICE,
+    AgentLimits,
+    _reasoning_so_far,
+    run_agent,
+)
+from minerva_api.agent.openrouter import openrouter_messages
+from minerva_api.agent.params import EffectiveParams
+from minerva_api.agent.reasoning import ReasoningGate, clean_reply
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -170,7 +183,10 @@ def test_a_premise_refused_during_the_second_look_still_gets_an_answer(
     )
     assert shown == answer
     assert len(llm.requests) == 4  # asked once, never again
-    assert llm.requests[3][-1]["content"] == second_look.CONDITIONAL_REQUEST
+    assert llm.requests[3][-1]["content"] == second_look.CONDITIONAL_IN_WORDS
+    assert (
+        llm.tools[2] and not llm.tools[3]
+    )  # no tool can be given the premise as if the user had said it
 
 
 class Switching(Recorder):
@@ -213,9 +229,228 @@ def test_a_second_look_cut_while_reasoning_says_what_it_found(
         assert message["debug"]["second_look"] == ("kept" if end == "KEEP" else "revised")
 
 
+@pytest.mark.parametrize("keep", [True, False])
+def test_the_look_reasons_although_two_calls_of_the_turn_were_cut(
+    ctx: ToolContext, keep: bool
+) -> None:
+    class TwiceCut(Recorder):
+        """The first two calls only reason; `thought` says for every call whether it could reason."""
+
+        thought: ClassVar[list[bool]] = []
+
+        def without_thinking(self) -> Any:
+            quiet = copy.copy(self)
+            quiet.think = False
+            return quiet
+
+        async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+            self.cuts = int(len(self.requests) < 2)
+            self.thought.append(self.think)
+            async for chunk in super().chat(messages, tools):
+                yield chunk
+
+    llm = TwiceCut("The derivative is $f'(x) = 3x^2$.", "KEEP")
+    play(
+        ctx,
+        llm,
+        "Differentiate $x^3$.",
+        second_look=True,
+        keep_reasoning=keep,
+        max_thinking_seconds=0.2,
+        retry_thinking_seconds=0.2,
+    )
+    assert llm.thought == [True, True, False, keep]
+
+
 def test_asking_what_the_user_meant_without_any_work_is_recognised() -> None:
     assert second_look.asks_back("One ambiguity: did you mean $a$, or was it $b$?", [])
     assert second_look.asks_back("Which convention do you use? Please confirm.", [])
     assert not second_look.asks_back("The slope is $3$. Would you like the next step?", [])
     explained = "Did you mean $a$? I read it as $a$. " + "Then the slope follows. " * 30
     assert not second_look.asks_back(explained + "Does that help?", [])
+
+
+class Thoughtful(Recorder):
+    """Each turn is (reasoning, text or tool call)."""
+
+    async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+        self.requests.append(list(messages))
+        self.tools.append(len(tools))
+        thought, turn = self.turns.pop(0)
+        yield Chunk(thinking=thought)
+        yield Chunk(tool_calls=[turn]) if isinstance(turn, ToolCall) else Chunk(text=turn)
+        yield Chunk(usage=Usage(finish_reason="stop"))
+
+
+CUBE = ToolCall("differentiate", {"latex": "x^3", "variables": [{"name": "x"}]})
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_the_reasoning_of_a_finished_call_reaches_the_next_one(
+    ctx: ToolContext, keep: bool
+) -> None:
+    long = "EARLY " + "filler " * 1000 + "so the slope is twelve"
+    draft = "The derivative is $f'(x) = 3x^2$."
+    llm = Thoughtful((long, CUBE), ("the draft is twelve too", draft), ("", "KEEP"))
+    message, shown = play(ctx, llm, "Differentiate $x^3$.", keep_reasoning=keep, second_look=True)
+    carried = [str(m.get("thinking", "")) for m in llm.requests[2] if m["role"] == "assistant"]
+    assert [c[-6:] for c in carried] == (["twelve", "ve too"] if keep else ["", ""])
+    assert "EARLY" not in carried[0] and len(carried[0]) < 3_100
+    assert shown == draft and "twelve" not in message["text"]
+
+
+def test_a_turn_ended_by_a_cut_hands_its_reasoning_to_the_closing(ctx: ToolContext) -> None:
+    class Endless(Recorder):
+        async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+            self.cuts = int(bool(tools))
+            async for chunk in super().chat(messages, tools):
+                yield chunk
+
+    llm = Endless("The speed is right; no tool checked it.")
+    message, shown = play(
+        ctx,
+        llm,
+        "Is the speed right?",
+        max_thinking_seconds=0.2,
+        retry_thinking_seconds=0.2,
+        keep_reasoning=True,
+    )
+    closing = llm.requests[-1][-1]["content"]
+    assert ANSWER_FROM_IT in closing and "idea" in closing
+    assert "The speed is right" in shown and "idea" not in message["text"]
+
+
+def test_carried_reasoning_gives_way_oldest_first() -> None:
+    def said(n: int) -> dict[str, Any]:
+        return {"role": "assistant", "content": f"{n}", "thinking": "t" * 1000}
+
+    current = [said(1), {"role": "tool", "content": "r"}, said(2), said(3)]
+    kept = [bool(m.get("thinking")) for m in drop_thinking(current, 100)]
+    assert kept == [False, False, True, True]
+    assert [bool(m.get("thinking")) for m in drop_thinking(current, 1e9)] == [
+        False,
+        False,
+        False,
+        True,
+    ]
+    assert not any(m.get("thinking") for m in drop_thinking(current, 1e9, newest=True))
+    assert drop_thinking(current, 0) == current
+    assert message_chars(said(1)) > 1000
+
+
+def test_only_the_model_host_of_the_operator_gets_the_reasoning() -> None:
+    called = {
+        "role": "assistant",
+        "content": "",
+        "thinking": "idea",
+        "tool_calls": [{"id": "1", "name": "t", "arguments": {}}],
+    }
+    drafted = {"role": "assistant", "content": "draft", "thinking": "idea"}
+    assert [m.get("thinking") for m in ollama_messages([called, drafted])] == ["idea", "idea"]
+    assert "idea" not in str(openrouter_messages([called, drafted]))
+
+
+def test_reasoning_in_a_notice_is_counted_and_shortened_but_never_the_users_own_text() -> None:
+    notice = {"role": "user", "content": _reasoning_so_far("old " * 1000 + "END", WRAP_UP_NOTICE)}
+    assert message_chars(notice) > len(notice["content"]) * 1.3
+    (cut,) = drop_thinking([notice], 2000, newest=True)
+    assert cut["content"].startswith(WRAP_UP_NOTICE) and cut["content"].endswith(
+        "END\n</reasoning>"
+    )
+    assert message_chars(notice) - message_chars(cut) >= 2000
+    (none,) = drop_thinking([notice], 1e9, newest=True)
+    assert "old" not in none["content"] and none["content"].startswith(WRAP_UP_NOTICE)
+    own = {"role": "user", "content": "<reasoning>\n" + "old " * 1000 + "\n</reasoning>"}
+    assert drop_thinking([own], 1e9, newest=True) == [own]
+
+
+def test_reasoning_gives_way_before_the_conversation_does() -> None:
+    history = [
+        {"role": "user", "content": "first"},
+        {"role": "assistant", "content": "reply " * 400},
+        {"role": "user", "content": "next"},
+    ]
+    turn = [
+        {"role": "assistant", "content": "", "thinking": "t" * 9000},
+        {"role": "tool", "content": "result"},
+        {"role": "user", "content": _reasoning_so_far("r" * 2000, WRAP_UP_NOTICE)},
+    ]
+    kept, dropped, shortened, current = fit_request(
+        history, turn, system_chars=3000, tools_chars=0, num_ctx=4096, num_predict=1024
+    )
+    assert kept == history and (dropped, shortened) == (0, 0)
+    size = 3000 + sum(message_chars(m) for m in [*kept, *current])
+    assert size <= (4096 - 1024) * CHARS_PER_TOKEN
+    assert current[1:] == turn[1:] and not current[0].get("thinking")
+    # Where not even the question fits beside the newest reasoning, that reasoning is shortened, not the question.
+    turn[2] = {"role": "user", "content": _reasoning_so_far("r" * 9000, WRAP_UP_NOTICE)}
+    kept, _, _, current = fit_request(
+        history, turn, system_chars=3000, tools_chars=0, num_ctx=4096, num_predict=1024
+    )
+    assert kept == history[-1:] and "rrr" in current[2]["content"]
+    assert 3000 + sum(message_chars(m) for m in [*kept, *current]) <= 3072 * CHARS_PER_TOKEN
+
+
+def test_the_closing_request_fits_the_window(ctx: ToolContext) -> None:
+    class Endless(Recorder):
+        async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+            self.cuts = int(bool(tools))
+            async for chunk in super().chat(messages, tools):
+                yield chunk
+
+    async def last_request(num_ctx: int) -> list[dict[str, Any]]:
+        llm = Endless("The speed is right; no tool checked it.")
+        params = EffectiveParams(
+            num_ctx=num_ctx,
+            num_predict=2000,
+            temperature=0.0,
+            top_p=None,
+            top_k=None,
+            think=True,
+            history_messages=20,
+            history_tokens=None,
+            toolset="auto",
+        )
+        bounds = AgentLimits(
+            max_thinking_seconds=0.2,
+            retry_thinking_seconds=0.2,
+            max_seconds=420,
+            keep_reasoning=True,
+        )
+        asked = [
+            {"role": "user", "content": "Earlier question."},
+            {"role": "assistant", "content": "Earlier answer. " * 300},
+            {"role": "user", "content": "Is the speed right?"},
+        ]
+        async for _ in run_agent(llm, asked, ctx, bounds, params=params):
+            pass
+        return llm.requests[-1]
+
+    wide = asyncio.run(last_request(65_536))
+    system = len(wide[0]["content"])
+    window = int((system + 2_500) / CHARS_PER_TOKEN) + 2000
+    small = asyncio.run(last_request(window))
+    assert sum(message_chars(m) for m in small) <= (window - 2000) * CHARS_PER_TOKEN
+    assert any(m["content"] == "Is the speed right?" for m in small)
+    assert small[-1]["content"].startswith(WRAP_UP_NOTICE)
+
+
+def test_the_longest_turn_counts_the_claim_checks_after_the_deadline() -> None:
+    one = AgentLimits(max_seconds=600, wrap_up_grace_seconds=90)
+    assert one.longest_seconds == 690 + 2 * CLAIM_CHECK_MIN_SECONDS
+
+
+@pytest.mark.parametrize("size", [1, 7, 1000])
+def test_a_repeated_reasoning_block_is_not_shown(size: int) -> None:
+    text = "<reasoning>\nso x = 2?\n</reasoning>\nThe root is $x = 2$."
+    gate = ReasoningGate()
+    parts = [gate.feed(text[i : i + size]) for i in range(0, len(text), size)]
+    assert "".join(parts) + gate.finish() == "The root is $x = 2$." == clean_reply(text)
+    plain = "<reasonable> x < 3"
+    gate = ReasoningGate()
+    assert gate.feed(plain) + gate.finish() == plain == clean_reply(plain)
+
+
+def test_the_look_asks_for_a_verdict_on_what_the_user_believes() -> None:
+    assert "silent about it is not finished" in second_look.notice([])
+    assert "belief the user states" in second_look.SETUP_REQUEST

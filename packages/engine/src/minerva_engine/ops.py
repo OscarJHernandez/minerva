@@ -14,7 +14,7 @@ from typing import Any, Literal
 import sympy as sp
 from pydantic import ValidationError
 
-from .build import MAX_NUMERIC_RANGE, NotationLog
+from .build import MAX_NUMERIC_RANGE, NotationLog, RangedDenominator
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import check_claims, split_equation
 from .distributions.guard import DISTRIBUTION_REFUSAL, contains_distribution
@@ -64,10 +64,11 @@ def parse_expression(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
-    special_functions: bool = False,
+    special_functions: bool | frozenset[str] = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
     allow_piecewise: bool = False,
+    ranged_denominators: list[RangedDenominator] | None = None,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -91,6 +92,7 @@ def parse_expression(
             max_numeric_range=max_numeric_range,
             allow_infinite_sums=allow_infinite_sums,
             allow_piecewise=allow_piecewise,
+            ranged_denominators=ranged_denominators,
         )
     else:
         expr = parse_text(
@@ -110,6 +112,7 @@ def parse_expression(
             max_numeric_range=max_numeric_range,
             allow_infinite_sums=allow_infinite_sums,
             allow_piecewise=allow_piecewise,
+            ranged_denominators=ranged_denominators,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces

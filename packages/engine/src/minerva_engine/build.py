@@ -102,6 +102,8 @@ SPECIAL_FUNCTIONS: dict[str, tuple[int, int, Callable[..., sp.Expr]]] = {
     "airybi": (1, 1, sp.airybi),
     "lambertw": (1, 1, sp.LambertW),
 }
+# An opt-in for some names only keeps exact arguments this small: SymPy writes `digamma(n)` out term by term.
+MAX_NARROW_ARGUMENT = 200
 SPECIAL_TEXT_ALIASES: dict[str, str] = {"LambertW": "lambertw", "eta": "dirichlet_eta"}
 # What `\\operatorname{...}` / `\\mathrm{...}` may spell in LaTeX (only with `special_functions`): word -> name.
 SPECIAL_LATEX_WORDS: dict[str, str] = {
@@ -123,10 +125,10 @@ SPECIAL_LATEX_WORDS: dict[str, str] = {
 def special_function_not_read_here(name: str) -> ParseError:
     """`\\zeta(z)`, `zeta(s)`, `polylog(s, z)` ... in an operation that does not read special functions."""
     return ParseError(
-        f"{name}(...) is a special function, and only the complex_plane tool reads special functions "
-        "(its value, residue and picture actions). Here it would not be that function (\\zeta(z) would be the "
-        "letter zeta times z), so it is refused. Use complex_plane for it; if zeta is a plain symbol here, write "
-        "the product out (\\zeta \\cdot (...))",
+        f"{name}(...) is a special function, not read here: complex_plane (action value) reads it, and "
+        "evaluate_numeric (action evaluate or root) reads \\operatorname{zeta} and \\operatorname{digamma} "
+        "of real numbers. Here it would not be that function (\\zeta(z) would be the letter zeta times z), so "
+        "it is refused; if zeta is a plain symbol here, write the product out (\\zeta \\cdot (...))",
         code=InputCode.SPECIAL_FUNCTION_NOT_READ_HERE,
         symbols=[name],
         suggestions=["complex_plane"],
@@ -248,6 +250,30 @@ PIECEWISE_REFUSAL = (
 _DERIVATIVE_SUFFIX = re.compile(r"^(.+)_(dot|ddot|d[0-9]+)$")
 
 
+@dataclass(frozen=True)
+class RangedDenominator:
+    """A denominator read inside a sum or product, with the limits `(index, lower, upper)` of its indices."""
+
+    expr: sp.Expr
+    limits: tuple[sp.Tuple, ...]
+
+    @property
+    def free_symbols(self) -> set[sp.Basic]:
+        free: set[sp.Basic] = set(self.expr.free_symbols)
+        for limit in self.limits:  # an outer index may stand in an inner bound
+            free |= limit[1].free_symbols | limit[2].free_symbols
+        return free - {limit[0] for limit in self.limits}
+
+
+def _pole_markers(name: str, args: list[sp.Expr]) -> list[sp.Expr]:
+    """Expressions that vanish where a special function of a real argument has a pole: `zeta(x) - zeta(x) + 1` is
+    read as 1 and is still undefined at x = 1."""
+    markers = [args[0] - 1] if name == "zeta" else []
+    shifted = args[1:] if name == "zeta" else args if name == "digamma" else []
+    # zero exactly at 0, -1, -2, ...
+    return markers + [x + sp.Abs(x) + sp.Abs(sp.sin(sp.pi * x)) for x in shifted]
+
+
 class Builder:
     """Creates symbols (with the user's assumptions) and guarded compound expressions."""
 
@@ -265,7 +291,7 @@ class Builder:
         allow_sums: bool = False,
         random_variables: Iterable[str] = (),
         moment_notation: bool = False,
-        special_functions: bool = False,
+        special_functions: bool | frozenset[str] = False,
         max_numeric_range: int = MAX_NUMERIC_RANGE,
         allow_infinite_sums: bool = False,
         allow_piecewise: bool = False,
@@ -283,7 +309,8 @@ class Builder:
             str, sp.Expr
         ] = {}  # `\\begin{cases}` blocks already read, by their private command
         # Riemann and Hurwitz zeta, Dirichlet eta, polylog, digamma, Airy and Lambert W (`SPECIAL_FUNCTIONS`): read
-        # only where the operation can check them (`complex_plane`); everywhere else they are refused as before.
+        # only where the operation can check them (`complex_plane` all of them; `numeric` the names it passes);
+        # everywhere else they are refused as before.
         self.special_functions = special_functions
         # Declared dependent functions and their derivatives (operation `variation` only).
         self.jets = jets
@@ -347,6 +374,10 @@ class Builder:
         self.complex_parts = False
         # Denominators met while reading (SymPy may cancel them at once): see restrictions.py
         self.denominators: list[sp.Expr] = []
+        # A denominator inside a finite sum or product, with the ranges of the indices it contains: a factor such as
+        # (j - 2)/(j - 2) is cancelled while reading, and the sum is still undefined when 2 is in the range of j.
+        self.ranged_denominators: list[RangedDenominator] = []
+        self._ranged: set[int] = set()  # positions in `denominators` that belong to a closed sum
         # The text-syntax source being read (set by textparse), so a decimal keeps every digit written
         self.text_source: str | None = None
 
@@ -488,15 +519,21 @@ class Builder:
         if not low <= len(argv) <= high:
             count = f"{low}" if low == high else f"{low} or {high}"
             raise ParseError(f"{name} takes {count} argument{'s' if high > 1 else ''}")
-        if any(a.is_Integer and abs(a) > 3000 for a in argv):
+        bound = 3000 if self.special_functions is True else MAX_NARROW_ARGUMENT
+        if any(a.is_Rational and abs(a) > bound for a in argv):
             raise LimitError("argument too large")
+        if isinstance(self.special_functions, frozenset):
+            self.denominators.extend(_pole_markers(name, argv))
         try:
             return build(*argv)
         except (ValueError, TypeError) as exc:
             raise ParseError(f"{name} needs numeric arguments") from exc
 
     def reads_special(self, name: str) -> bool:
-        return self.special_functions and SPECIAL_TEXT_ALIASES.get(name, name) in SPECIAL_FUNCTIONS
+        name = SPECIAL_TEXT_ALIASES.get(name, name)
+        if isinstance(self.special_functions, frozenset):  # numerical use
+            return name in self.special_functions
+        return self.special_functions and name in SPECIAL_FUNCTIONS
 
     def function(self, name: str, args: Iterable[sp.Expr]) -> sp.Expr:
         if self.reads_special(name):
@@ -632,6 +669,7 @@ class Builder:
         """`Sum` or `Product` over `index` from `lower` to `upper`, never evaluated."""
         self.require_sums()
         if self.allow_infinite_sums and kind == "sum" and upper is sp.oo and lower.is_Integer:
+            self._close_denominators(sp.Tuple(index, lower, upper))
             return sp.Sum(body, (index, lower, upper))
         if lower.has(sp.oo, -sp.oo, sp.zoo) or upper.has(sp.oo, -sp.oo, sp.zoo):
             raise UnsupportedInput("infinite sums and products are not supported")
@@ -651,18 +689,32 @@ class Builder:
             if upper - lower + 1 > self.max_numeric_range:
                 raise LimitError(f"a numeric range is limited to {self.max_numeric_range} terms")
         elif (upper - lower + 1).is_nonnegative is not True:
-            hint = (
-                "; if the user stated that the upper bound is the larger one, write it as the lower bound plus a new "
-                "symbol declared a positive integer (h > k: h = k + d) and say so in the answer"
+            fix = (
+                "rewrite the whole expression with the larger bound as the other plus a new positive integer "
+                "(h > k: h = k + d, d declared positive and integer)"
                 if lower.free_symbols
-                else ""
+                else "declare the symbols of the upper bound positive (or nonnegative) integers"
             )
             raise RangeNotProvable(
-                "cannot show that the range is non-empty: declare the upper bound positive "
-                f"(or nonnegative) and an integer{hint}"
+                f"cannot show that the range is non-empty. If the problem implies it, {fix}, call again "
+                "and say so; do not ask the user"
             )
+        self._close_denominators(sp.Tuple(index, lower, upper))
         maker = sp.Sum if kind == "sum" else sp.Product
         return maker(body, (index, lower, upper))
+
+    def _close_denominators(self, limit: sp.Tuple) -> None:
+        """Give every denominator read since with this index free its range (an index may be used by several sums)."""
+        index = limit[0]
+        for position, ranged in enumerate(self.ranged_denominators):
+            if index in ranged.free_symbols:
+                self.ranged_denominators[position] = RangedDenominator(
+                    ranged.expr, (*ranged.limits, limit)
+                )
+        for position, expr in enumerate(self.denominators):
+            if position not in self._ranged and index in expr.free_symbols:
+                self._ranged.add(position)
+                self.ranged_denominators.append(RangedDenominator(expr, (limit,)))
 
     def base(self, name: str) -> sp.IndexedBase:
         self.require_sums()

@@ -324,7 +324,7 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
                 "quote the exact value as the result)"
             )
         elif result.decimal is not None:
-            head += f"; decimal={result.decimal} (the exact value above to 15 significant digits)"
+            head += f"; decimal={result.decimal} (the exact value above, rounded)"
         lines.extend(_conditions(result))
     elif result.decimal is not None:
         head += f"; value=${result.input_latex}$; decimal={result.decimal} ({result.message})"
@@ -446,6 +446,15 @@ def run_poisson_counts(args: PoissonCountsInput, ctx: ToolContext) -> ToolOutput
     )
 
 
+def _involves_gamma(family: str, request: BaseModel, result: StatModelResult) -> bool:
+    prior = getattr(request, "prior", None)
+    posterior = result.posterior
+    names = [family, getattr(prior, "family", None)]
+    if posterior:
+        names += [posterior.family, *(m.family for m in posterior.marginals)]
+    return "gamma" in names
+
+
 def _statistical_output(
     tool: str, title: str, family: str, request: BaseModel, result: StatModelResult
 ) -> ToolOutput:
@@ -538,6 +547,8 @@ def _statistical_output(
                     "and zero elsewhere"
                 )
                 formulas.append(result.posterior.density_latex)
+        if _involves_gamma(family, request, result):
+            lines.append("- Gamma(alpha, beta): beta is the RATE (mean alpha/beta)")
         lines.extend(_lines_for_checks(result))
         lines.extend(_conditions(result))
         if premises:

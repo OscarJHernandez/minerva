@@ -12,6 +12,7 @@ Two tools, both pure text handling that never reads a formula:
   held back until the closing marker and dropped with it; a call that ends without the marker shows
   nothing. Ordinary replies are held for at most a few characters (until it is clear the text does not
   start that way), so they still stream live.
+  The same holds for a call that starts by repeating the `<reasoning>` block a notice handed it (`loop._reasoning_so_far`).
 - `clean_reply` cleans a whole text (a stored reply, the text of a finished call): a leak at the start,
   a `thought` line with a closing marker later in the text, a `thought` line with no marker (everything
   from it on) and stray markers. A word such as "thoughtful" or a line that only mentions "thought" in
@@ -27,7 +28,10 @@ _MARKER = re.compile(r"<\|?channel\|?>")
 _THOUGHT_LINE = re.compile(r"[ \t]*thought[ \t]*\r?\n")
 _LEAK_AT_START = re.compile(r"\s*thought[ \t]*\r?\n")
 _SPAN = re.compile(r"(?:^|\n)[ \t]*thought[ \t]*\r?\n.*?<\|?channel\|?>[ \t]*", re.DOTALL)
-_LONGEST_MARKER = max(len(m) for m in MARKERS)
+# The block a notice from the server hands over; a reply that starts with one repeats it.
+_ECHO_OPEN, _ECHO_CLOSE = "<reasoning>", re.compile(r"</reasoning>")
+_ECHO = re.compile(r"\A\s*<reasoning>.*?(?:</reasoning>\s*|\Z)", re.DOTALL)
+_LONGEST_MARKER = max(len(m) for m in (*MARKERS, "</reasoning>"))
 
 
 def _partial_marker_at_end(text: str) -> int:
@@ -41,6 +45,7 @@ def _partial_marker_at_end(text: str) -> int:
 
 def clean_reply(text: str) -> str:
     """The text without reasoning that leaked into it (see the module docstring)."""
+    text = _ECHO.sub("", text)
     start = _LEAK_AT_START.match(text)
     if start:
         marker = _MARKER.search(text, start.end())
@@ -59,8 +64,9 @@ class ReasoningGate:
     `finish` what is left at the end of the call. Use a new gate per call."""
 
     def __init__(self) -> None:
-        self._state = "start"  # start: undecided; dropping: inside a leak; pass: ordinary text
+        self._state = "start"  # start: undecided; dropping: inside a leak; after: just past it; pass: ordinary text
         self._buffer = ""
+        self._closing = _MARKER
         self.leaked = False  # a leading reasoning block was seen (and dropped)
 
     def feed(self, text: str) -> str:
@@ -68,6 +74,8 @@ class ReasoningGate:
             return ""
         if self._state == "pass":
             return self._passing(text)
+        if self._state == "after":
+            return self._after(text)
         self._buffer += text
         if self._state == "start":
             self._decide()
@@ -90,8 +98,11 @@ class ReasoningGate:
     # -- states ------------------------------------------------------------------------------------
     def _decide(self) -> None:
         stripped = self._buffer.lstrip()
-        if not stripped or "thought".startswith(stripped):
+        if not stripped or "thought".startswith(stripped) or _ECHO_OPEN.startswith(stripped):
             return  # not enough text yet to tell
+        if stripped.startswith(_ECHO_OPEN):
+            self._state, self.leaked, self._closing = "dropping", True, _ECHO_CLOSE
+            return
         if not stripped.startswith("thought"):
             self._state = "pass"
             return
@@ -104,14 +115,21 @@ class ReasoningGate:
             self._state = "pass"  # "thoughtful ...", "thought about ..."
 
     def _dropping(self) -> str:
-        marker = _MARKER.search(self._buffer)
+        marker = self._closing.search(self._buffer)
         if marker is None:
             self._buffer = self._buffer[-_LONGEST_MARKER:]  # only a split marker can still matter
             return ""
-        rest = self._buffer[marker.end() :].lstrip()
-        self._buffer = ""
+        rest = self._buffer[marker.end() :]
+        self._buffer, self._state = "", "after"
+        return self._after(rest)
+
+    def _after(self, text: str) -> str:
+        """The blank lines between the dropped reasoning and the reply go too."""
+        text = text.lstrip()
+        if not text:
+            return ""
         self._state = "pass"
-        return self._passing(rest) if rest else ""
+        return self._passing(text)
 
     def _passing(self, text: str) -> str:
         text = self._buffer + text

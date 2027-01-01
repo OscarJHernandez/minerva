@@ -36,6 +36,7 @@ from .build import (
     Builder,
     JetBinding,
     NotationLog,
+    RangedDenominator,
     special_function_not_read_here,
 )
 from .complex_parts import resolve
@@ -72,10 +73,11 @@ def parse_text(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
-    special_functions: bool = False,
+    special_functions: bool | frozenset[str] = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
     allow_piecewise: bool = False,
+    ranged_denominators: list[RangedDenominator] | None = None,
 ) -> sp.Expr:
     limits = limits or Limits()
     if len(text) > limits.max_input_chars:
@@ -99,6 +101,8 @@ def parse_text(
     builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:
         builder.denominators = denominators
+    if ranged_denominators is not None:
+        builder.ranged_denominators = ranged_denominators
     source = _KEYWORD.sub(
         lambda m: m.group(1) + _KEYWORD_SUFFIX,
         read_braced_exponents(text.strip())[0].replace("^", "**"),

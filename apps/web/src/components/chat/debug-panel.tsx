@@ -120,8 +120,10 @@ export function DebugPanel({
                   {c.thinking_truncated ? " (cut)" : ""}
                 </summary>
                 <p className="mt-1 text-muted">
-                  What the model wrote while thinking. Not part of the reply and never sent back to
-                  the model; stored only in this conversation.
+                  What the model wrote while thinking. Not part of the reply; stored only in this
+                  conversation. Its last part may go back to the model, on your own model host,
+                  while it is still writing this answer; never for a later answer and never to
+                  OpenRouter.
                 </p>
                 <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words">
                   {c.thinking}

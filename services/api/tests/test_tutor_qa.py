@@ -1463,7 +1463,7 @@ def test_a_pool_refuses_hosts_with_different_weights() -> None:
 
 def test_turn_seconds_follow_the_server_default() -> None:
     args = cli._parser().parse_args(["run", "--think", "--dry-run"])
-    assert args.turn_seconds is None  # resolved to 420 with --think, 180 without, in _backends
+    assert args.turn_seconds is None  # resolved to 600 with --think, 180 without, in _backends
 
 
 def test_lone_formula_follows_the_servers_rule_plus_numbers() -> None:

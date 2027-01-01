@@ -3,6 +3,7 @@ read from the code under test. The tests inject mistakes to check for disagreeme
 
 from fractions import Fraction
 
+import mpmath as mp
 import pytest
 import sympy as sp
 from minerva_engine import Engine, NumericInput, Status
@@ -360,3 +361,67 @@ def test_a_difference_read_as_a_product_names_the_key_that_makes_it_one() -> Non
     # a Delta that multiplies nothing, and a missing letter that is no difference: no such hint
     assert "difference" not in ask({"x": "1"}, r"x + \Delta").message
     assert "difference" not in ask({"x": "1"}, "x + y").message
+
+
+def test_logarithms_at_values_with_many_decimals_are_not_combined() -> None:
+    """`simplify` combines `c log a` into `log(a^c)`; for a value with many decimals that never ended."""
+    expression = r"\frac{3}{4}\log(x) - \frac{1}{4}\log(5x+3) - x\frac{x+7}{5x+3}"
+    value = "2.71828182845904"
+    result = numeric(
+        NumericInput(action="evaluate", expression=expression, values={"x": value}), budget_limits()
+    )
+    assert result.status is Status.OK and result.check is not None and result.check.passed
+    exact = result.values[0].exact_text
+    assert exact is not None and exact.count("log(") == 2 and "**" not in exact
+    with mp.workdps(40):
+        x = mp.mpf(value)
+        expected = 3 * mp.log(x) / 4 - mp.log(5 * x + 3) / 4 - x * (x + 7) / (5 * x + 3)
+        assert abs(mp.mpf(result.values[0].decimal or "0") - expected) < mp.mpf("1e-12")
+
+
+@pytest.mark.parametrize(
+    ("expression", "fmt"),
+    [
+        (r"\operatorname{digamma}(x) + \operatorname{zeta}(x)", "latex"),
+        ("digamma(x) + zeta(x)", "text"),
+    ],
+)
+def test_digamma_and_zeta_of_real_numbers(expression: str, fmt: str) -> None:
+    r = run(action="evaluate", expression=expression, format=fmt, values={"x": "2"})
+    # psi(2) = 1 - gamma (DLMF 5.4.14) and zeta(2) = pi^2/6 (DLMF 25.6.1)
+    with mp.workdps(30):
+        expected = 1 - mp.euler + mp.pi**2 / 6
+        assert r.status is Status.OK and r.check is not None and r.check.passed
+        assert abs(mp.mpf(r.values[0].decimal or "0") - expected) < mp.mpf("1e-13")
+
+
+def test_a_special_function_value_the_second_library_disputes_is_not_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(compute.scipy.special, "digamma", lambda x: 0.25)
+    r = run(action="evaluate", expression=r"\operatorname{digamma}(x)", values={"x": "13/10"})
+    assert r.status is Status.NOT_VERIFIED and not r.values
+
+
+@pytest.mark.parametrize("value", ["1000000", "-1000000"])
+def test_a_special_function_of_a_huge_argument_is_refused(value: str) -> None:
+    r = run(action="evaluate", expression=r"\operatorname{digamma}(x)", values={"x": value})
+    assert r.status is Status.UNSUPPORTED and "complex_plane (action value)" in r.message
+
+
+def test_other_special_functions_name_the_tool_that_reads_them() -> None:
+    r = run(action="evaluate", expression="airyai(x)", format="text", values={"x": "1"})
+    assert r.status is Status.PARSE_ERROR and "complex_plane (action value)" in r.message
+
+
+def test_a_root_of_digamma() -> None:
+    # the positive zero of the digamma function, 1.4616321449683623... (DLMF 5.4.18)
+    r = run(
+        action="root",
+        expression=r"\operatorname{digamma}(x)",
+        variable="x",
+        lower="1",
+        upper="2",
+        digits=12,
+    )
+    assert r.status is Status.OK and r.values[0].decimal == "1.46163214497"

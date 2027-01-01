@@ -90,8 +90,9 @@ The rule is simple: **the server log and the events hold no content.**
   thinking is requested: `MINERVA_LLM_THINK`, the debug panel's per-turn override, `eval_models.py --think`) is
   conversation content like the tool arguments: it is kept, cut at 20,000 characters per model call, in the stored
   assistant message only (`debug.llm_calls[i].thinking`, with `thinking_chars` and `thinking_truncated`), under that
-  conversation's access, deletion and export rules and in the local evaluation trace files. It is never reply text,
-  never replayed to the model, never checked or numbered. The log and the trace events carry its length only
+  conversation's access, deletion and export rules and in the local evaluation trace files. It is never reply text
+  and never checked or numbered. Its last part may be given back to the model on the operator's own host while the
+  same answer is being written (`MINERVA_AGENT_KEEP_REASONING`), never for a later answer and never to OpenRouter. The log and the trace events carry its length only
   (`thinking_chars`). The UI shows it only in debug mode, collapsed per call, and the copied report includes it.
 - The debug panel and the copied report say that arguments and results are conversation content. The
   report is copied by the user in their own browser; share it only where you would share the
@@ -106,7 +107,7 @@ Settings (see `.env.example`):
 | `MINERVA_AGENT_EVENTS` | `summary` | `off`: only the request lines. `summary`: one `agent.completed` event per request, plus a `tool.failed` or `tool.declined` line for every tool call that did not succeed. `all`: every event |
 | `MINERVA_AGENT_MAX_STEPS` | 6 | model calls per answer |
 | `MINERVA_AGENT_MAX_SECONDS` | 180 | wall clock per answer |
-| `MINERVA_AGENT_MAX_SECONDS_THINKING` | 420 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
+| `MINERVA_AGENT_MAX_SECONDS_THINKING` | 600 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
 | `MINERVA_AGENT_MAX_TOOL_CALLS` | 12 | tool calls per answer |
 | `MINERVA_SHUTDOWN_GRACE_SECONDS` | 5 | how long a server that is told to stop waits for the answers being written; after that they are stopped and what they had is stored. Before that, open requests (a page reading an answer) get 20 s and are then cut off; the page asks again for the stored reply. The Helm chart sets it from `api.shutdownGraceSeconds` (2400) |
 | `MINERVA_AGENT_ANSWER_TWICE` | `false` | answer a thinking turn twice and keep the reply the model judges better; each attempt has the limits above to itself. `debug.second_reply` says `kept_first`, `took_second`, `no_pick` or `failed`; `debug.other_reply` and `debug.comparison` keep the reply that was not shown and what the comparison wrote (conversation content: debug mode and the copied report only, never the log), `debug.second_reply_retries` counts a second attempt that gave nothing and was run once more |

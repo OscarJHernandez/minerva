@@ -40,8 +40,9 @@ from .agent.identity import (
     scripted_info,
     stamped,
 )
+from .agent.limits import server_limits
 from .agent.llm import LLMClient, LLMError
-from .agent.loop import AgentLimits, TurnInfo, TurnSnapshot, prompt_sha, run_agent
+from .agent.loop import TurnInfo, TurnSnapshot, prompt_sha, run_agent
 from .agent.openrouter import check_connection
 from .agent.params import ParamError, ParamOverrides, describe, resolve
 from .agent.plot_tools import PlotArgs
@@ -1548,27 +1549,7 @@ async def send_message(
     session_factory = request.app.state.session_factory
     ctx = ToolContext(engine=engine, kb=kb)
     turn.apply_to(ctx)
-    limits = AgentLimits(
-        max_steps=settings.agent_max_steps,
-        max_seconds=(
-            settings.agent_max_seconds_thinking if params.think else settings.agent_max_seconds
-        ),
-        max_tool_calls=settings.agent_max_tool_calls,
-        max_thinking_seconds=settings.agent_max_thinking_seconds,
-        retry_thinking_seconds=settings.agent_retry_thinking_seconds,
-        keep_reasoning=settings.agent_keep_reasoning,
-        setup_check=settings.agent_setup_check,
-        answer_conditionally=settings.agent_answer_conditionally,
-        answer_twice=(
-            settings.agent_answer_twice and bool(params.think) and provider_label == "ollama"
-        ),
-        use_time_left=(
-            settings.agent_use_time_left and bool(params.think) and provider_label == "ollama"
-        ),
-        second_look=(
-            settings.agent_second_look and bool(params.think) and provider_label == "ollama"
-        ),
-    )
+    limits = server_limits(settings, think=bool(params.think), own_host=provider_label == "ollama")
     info = TurnInfo(
         request_id=str(getattr(request.state, "request_id", "")),
         mode=settings.llm_mode,

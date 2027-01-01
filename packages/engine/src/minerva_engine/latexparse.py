@@ -45,6 +45,7 @@ from .build import (
     Builder,
     JetBinding,
     NotationLog,
+    RangedDenominator,
     special_function_not_read_here,
 )
 from .complex_parts import resolve
@@ -594,7 +595,7 @@ class _Parser:
         if (
             name == "zeta"
             and greek
-            and self.b.special_functions
+            and self.b.special_functions is True
             and self.cur.kind == "op"
             and self.cur.text == "("
             and not self._zeta_is_plain()
@@ -605,7 +606,7 @@ class _Parser:
         if (
             name == "zeta"
             and greek
-            and not self.b.special_functions
+            and self.b.special_functions is not True
             and self.cur.kind == "op"
             and self.cur.text == "("
             and not self._zeta_is_plain()
@@ -1345,12 +1346,15 @@ class _Parser:
             return self._apply(word, None)
         if word in BESSEL_LETTERS or word in _BESSEL_WORDS:  # Bessel block (see _bessel)
             return self._bessel(cmd, word)
-        if self.b.special_functions and word in SPECIAL_LATEX_WORDS:
+        if word in SPECIAL_LATEX_WORDS and self.b.reads_special(SPECIAL_LATEX_WORDS[word]):
             return self._apply_special(SPECIAL_LATEX_WORDS[word])
         if word in SPECIAL_LATEX_WORDS and word not in {"W"}:
             raise special_function_not_read_here(f"\\{cmd}{{{word}}}")
-        if cmd == "operatorname" and word in {"B", "Beta"}:
-            word = "Beta"
+        if word in {
+            "B",
+            "Beta",
+        }:  # `\\mathrm{B}(a, b)` too: exactly two bracketed arguments, else refused
+            return self._apply_two("Beta")
         if cmd == "operatorname" and word in FUNCTIONS_2:
             return self._apply_two(word)
         raise ParseError(
@@ -1930,10 +1934,11 @@ def parse_latex(
     indexed_bases: Iterable[str] = (),
     moment_notation: bool = False,
     reject_bare_symbol_calls: bool = False,
-    special_functions: bool = False,
+    special_functions: bool | frozenset[str] = False,
     max_numeric_range: int = MAX_NUMERIC_RANGE,
     allow_infinite_sums: bool = False,
     allow_piecewise: bool = False,
+    ranged_denominators: list[RangedDenominator] | None = None,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1967,6 +1972,8 @@ def parse_latex(
     )
     if denominators is not None:
         builder.denominators = denominators
+    if ranged_denominators is not None:
+        builder.ranged_denominators = ranged_denominators
     if jets is not None:
         source = _primes_to_dots(source, jets)
     source = _hypergeometric_source(source)

@@ -26,8 +26,12 @@ again; a tool that fails `max_failures_per_tool` times in a turn is not run agai
 from __future__ import annotations
 
 import json
+import re
 from enum import StrEnum
 from typing import Any
+
+from minerva_engine.build import FUNCTIONS, FUNCTIONS_2
+from minerva_engine.latexparse import _GREEK
 
 from .mathinput import GRID_FIELDS, MATH_FIELDS, input_record, resolve_syntax
 from .tools import TOOLS, ToolOutput, _coerce_numbers
@@ -141,6 +145,31 @@ _OTHER_SYNTAX = {
 }
 
 
+_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+_PLAIN_NAME = re.compile(r"[A-Za-z](?:_[A-Za-z0-9])?\Z")
+
+
+def _same_in_text(arguments: dict[str, Any]) -> bool:
+    """Whether the conditions of `solve_conditions` mean in text syntax what they say in LaTeX, where `ab` is a times b,
+    and a bare `E` or `I` is a symbol. Only then may the server read them as text; otherwise the model is asked."""
+    unknowns = arguments.get("unknowns")
+    declared = {str(u) for u in unknowns} if isinstance(unknowns, list) else set()
+    texts = [
+        text
+        for field in ("equations", "side_conditions")
+        for text in (arguments.get(field) or [])
+        if isinstance(text, str)
+    ]
+    for name in (n for text in texts for n in _NAME.findall(text)):
+        if name in ("E", "I"):
+            return False
+        greek = name.split("_")[0] in _GREEK or name.split("_")[0] == "pi"
+        known = name in declared or name in FUNCTIONS or name in FUNCTIONS_2
+        if not (greek or known or _PLAIN_NAME.match(name)):
+            return False
+    return True
+
+
 def rerun_arguments(
     name: str, arguments: dict[str, Any], output: ToolOutput
 ) -> tuple[dict[str, Any], str] | None:
@@ -168,6 +197,8 @@ def rerun_arguments(
         isinstance(arguments.get(f), str) and "\\" in arguments[f] for f in MATH_FIELDS
     ):
         return None  # a backslash is LaTeX: the text reader would refuse it too
+    if switch[1] == "text" and name == "solve_conditions" and not _same_in_text(arguments):
+        return None
     return {**arguments, "format": switch[1]}, "format_switch"
 
 

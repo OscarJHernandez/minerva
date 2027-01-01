@@ -208,7 +208,17 @@ def test_evaluate_rows_hand_checked_and_irrational() -> None:
 
 def test_evaluate_rows_refusals() -> None:
     r = run(action="evaluate_rows", expression=r"\frac{1}{x}", columns={"x": ["1", "0", "2"]})
-    assert r.reason == "undefined_at_values" and "row 2" in r.message and r.values == []
+    assert r.status is Status.OK, r.message
+    v = by_key(r)
+    assert v["row:1"].exact_latex == "1" and v["row:3"].exact_latex == r"\frac{1}{2}"
+    assert v["row:2"].undefined and v["row:2"].decimal is None and v["row:2"].exact_latex is None
+    assert r.check is not None and r.check.compared == 2
+    total = run(
+        action="evaluate_rows", expression=r"\frac{1}{x}", columns={"x": ["1", "0"]}, show=["sum"]
+    )
+    assert by_key(total)["sum"].undefined and by_key(total)["sum"].decimal is None
+    none = run(action="evaluate_rows", expression=r"\log x", columns={"x": ["0", "0"]})
+    assert none.reason == "undefined_at_values" and none.values == []
     missing = run(action="evaluate_rows", expression="x + y", columns={"x": ["1"]})
     assert missing.reason == "missing_value"
     uneven = run(action="evaluate_rows", expression="x + y", columns={"x": ["1"], "y": ["1", "2"]})

@@ -24,13 +24,14 @@ from .segments import normalize, split_segments
 KEEP = "KEEP"
 # Less than this left in the turn: the draft is shown as it is.
 MIN_SECONDS = 100.0
-# The second look may reason for this long before it writes or calls a tool; then the draft is shown.
-MAX_THINKING_SECONDS = 90.0
+# The second look may reason for this long before it writes or calls a tool; then it is asked for its conclusion.
+MAX_THINKING_SECONDS = 150.0
 MAX_FINDINGS = 4
 # The independent reading of the question may take this long and is cut at this many characters.
 SETUP_SECONDS = 90.0
 MAX_SETUP = 1_500
-# A look cut while reasoning is asked for its conclusion when this much of the turn is left.
+# A look cut while reasoning, or ended by a limit, is asked for its conclusion when this much time is left,
+# the turn's grace time included.
 CONCLUDE_SECONDS = 60.0
 ENDING = 400  # characters at the end of a draft where a question back to the user stands
 CLAIM_SECONDS = 20.0  # for the claim check of the draft
@@ -51,6 +52,12 @@ _ABOUT_DRAFT = re.compile(
     r"\A(?=[^\n]*\bdraft\b)[^\n]{0,400}?\b(?:corrected|revised|complete)\s+(?:reply|answer|version)\W*:\W*?\s+",
     re.IGNORECASE,
 )
+# "The draft is wrong: <what holds instead>": only what follows is for the user.
+_DRAFT_VERDICT = re.compile(
+    r"\A\W*(?:the|my|this)\s+(?:\w+\s+)?draft\s+(?:is|was)\s+(?:\w+\s+)?(?:wrong|incorrect)\s*:\W*?\s+(?=\S)",
+    re.IGNORECASE,
+)
+_THE_DRAFT = re.compile(r"\b(t)(?:he|his)\s+(?:\w+\s+)?draft\b(?!\s+of\b)", re.IGNORECASE)
 _EXCEPT = re.compile(r"\b(?:except|but|up\s+to|until)\b", re.IGNORECASE)
 _RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|approx|sim|simeq|to|propto)\b")
 _SCRIPT = re.compile(r"[_^]\s*(?:\{[^{}]*\}|\\?\w)")
@@ -78,7 +85,8 @@ SETUP_REQUEST = (
     "2. What is given, and what each condition implies (dependence, replacement, known or estimated quantities, "
     "boundary and initial conditions, which quantity is held fixed).\n"
     "3. The relation that applies, and why the most tempting other one does not.\n"
-    "4. One property a right answer must have (a sign, a limit, a range, a total)."
+    "4. One property a right answer must have (a sign, a limit, a range, a total).\n"
+    "5. Each result or belief the user states as their own, quoted, and whether it holds as far as you can see."
 )
 
 # What a tool answered when it needed something only the user can state.
@@ -99,6 +107,23 @@ CONDITIONAL_REQUEST = (
 )
 
 
+# The same when the missing premise is one only the user may state to a tool (`user_only_premise`): no tools are offered.
+CONDITIONAL_IN_WORDS = (
+    "[Minerva] The user has not seen your draft yet. It only asks them back, because independence was not stated. Do not "
+    "leave them with a question alone. Only they can state independence, so no tool is used for it: work out in words what "
+    "follows if it holds. Name the assumption first and say it is yours, not theirs and not checked by a tool, give the "
+    'result as "if the observations are independent, then ...", and end by asking whether that holds. Never invent a '
+    f"number or data. If nothing can be said without the user's choice, answer with the single word {KEEP}."
+)
+_USER_ONLY = re.compile(r"independence_not_declared", re.IGNORECASE)
+
+
+def user_only_premise(trace: Sequence[TraceStep]) -> bool:
+    """A tool refused because independence was not stated. A tool call that sets it would present the model's guess as
+    the user's word, so the conditional answer is given without tools."""
+    return any(_USER_ONLY.search(t.for_model) for t in trace if not t.repeated)
+
+
 # A question about what the user meant, and not an offer or a rhetorical question.
 _ASKS_MEANING = re.compile(
     r"\bdid you mean\b|\bdo you mean\b|\bwhich (?:one )?(?:did|do) you (?:mean|intend)\b"
@@ -106,6 +131,14 @@ _ASKS_MEANING = re.compile(
     r"|\b(?:could|can|would) you (?:please )?(?:clarify|confirm|specify)\b|\bplease (?:clarify|confirm|specify)\b"
     r"|\bshould I (?:take|assume|read|treat)\b|\bbefore I (?:start|compute|calculate|go on|continue|proceed)\b",
     re.IGNORECASE,
+)
+
+
+CONCLUDE_REQUEST = (
+    "[Minerva] No more tool calls. Say now what your check of the draft found, from the tool results above and your own "
+    "working. If something in the draft is wrong, write the complete corrected reply for the user, and say which step no "
+    "tool checked. Call a statement of the user wrong only if a tool result or a complete step of your working shows it. "
+    f"If you found no definite error, answer with the single word {KEEP}."
 )
 
 
@@ -169,6 +202,17 @@ def _adds_mathematics(reply: str, draft: str) -> bool:
     return any(len(n) > 1 and not _states(n, draft) for n in prose)
 
 
+def _for_the_user(text: str, draft: str, name: str) -> str:
+    """Without words about a draft, which the user never saw. When the draft itself speaks of one, the word is the
+    user's and stays."""
+    if re.search(r"\bdraft\b", draft, re.IGNORECASE):
+        return text
+    cut = _DRAFT_VERDICT.sub("", text)
+    if cut != text:
+        text = cut[0].upper() + cut[1:]
+    return _THE_DRAFT.sub(lambda m: name[0].upper() + name[1:] if m[1] == "T" else name, text)
+
+
 def settle(reply: str, draft: str) -> str | None:
     """What to show after the look instead of the draft, or None when the draft stands.
 
@@ -176,7 +220,8 @@ def settle(reply: str, draft: str) -> str | None:
       is added below the draft, and a rewrite of comparable length (it may only leave something out) replaces it.
     - A correction that is about the draft (it calls the draft otherwise right, or names its one error), has its
       number in plain words only, or is under a third of the draft's length: added below the draft.
-    - Anything else is the complete new reply, without an opening that reports on the draft. The word `KEEP` is never shown.
+    - Anything else is the complete new reply, without an opening that reports on the draft. Neither the word `KEEP` nor
+      "the draft" is shown.
     """
     if keeps(reply):
         return None
@@ -185,9 +230,9 @@ def settle(reply: str, draft: str) -> str | None:
     fragment = about or len(text) < FRAGMENT_SHARE * len(draft) or not wants_look(text)
     if not fragment:
         rest = _ABOUT_DRAFT.sub("", text)
-        return rest if wants_look(rest) else text
+        return _for_the_user(rest if wants_look(rest) else text, draft, "my first attempt")
     if _adds_mathematics(text, draft) or (about and _EXCEPT.search(text)):
-        return f"{draft.rstrip()}\n\n{text}"
+        return f"{draft.rstrip()}\n\n{_for_the_user(text, draft, 'the answer above')}"
     return None
 
 
@@ -328,14 +373,23 @@ def _states(value: str, draft: str) -> bool:
     )
 
 
+_SIDE_CONDITION = re.compile(
+    r"\\neq?(?![A-Za-z])"
+)  # `m \neq 0`: where a result holds, not the result
+# Tools that answer whether a statement holds: the equation they checked is a question, not a result to report.
+_CHECKS = frozenset({"check_identity", "check_inequality", "check_equation_step"})
+
+
 def unstated_result(draft: str, trace: Sequence[TraceStep]) -> str | None:
     """The last accepted result, when nothing of it is in the draft: not the formula, not its last side, and not
     a side that is a plain number (`P = \\frac{1}{6} \\approx 0.1667` is stated by either number)."""
-    accepted = _accepted(trace)
+    accepted = [t for t in _accepted(trace) if t.name not in _CHECKS]
     if not accepted or not accepted[-1].verified_latex:
         return None
     text = normalize(_fractions(draft))
-    formulas = [f for f in accepted[-1].verified_latex if len(f) <= 200]
+    formulas = [
+        f for f in accepted[-1].verified_latex if len(f) <= 200 and not _SIDE_CONDITION.search(f)
+    ]
     if not formulas:
         return None
     for formula in formulas:
@@ -379,8 +433,12 @@ def notice(found: Sequence[str], setup: str = "") -> str:
         "1. Does it answer every part that was asked, for the quantity, units and conditions that were given?\n"
         "2. Do the method and formula fit those conditions (dependence, replacement, which quantities are known, "
         "boundary and initial conditions, signs)?\n"
-        "3. If the user stated a result or a step, does the draft say plainly whether it is right, and where it fails?\n"
-        "4. Was any count, sum or number worked out by hand? Then check it with a tool now."
+        "3. If the user stated a result, a step or a belief, does the draft say plainly whether it is right, and where it "
+        "fails? A draft that gives the right numbers and is silent about it is not finished: add the verdict. Call it wrong only if a tool result or a complete derivation shows it.\n"
+        "4. Was any count, sum or number worked out by hand? Then check it with a tool now.\n"
+        "5. Compare every result the draft states with the tool results and with your own earlier working: is it the "
+        "quantity asked for (not its square, its inverse or a shifted version), with the same sign, order of entries and "
+        "convention, and can all its statements hold together?"
         + (f"\nFound by the server:{listed}" if found else "")
         + (
             "\nA separate reading of the question, made without the draft. It was not checked either:\n"

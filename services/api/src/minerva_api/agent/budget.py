@@ -11,6 +11,7 @@ prompt tokens is recorded after the call and compared with the window.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -18,23 +19,100 @@ from typing import Any
 # schemas about 6, maths-heavy messages fewer. 3.5 errs on the side of dropping history too early.
 CHARS_PER_TOKEN = 3.5
 MESSAGE_OVERHEAD_CHARS = 24  # role markers and separators of a chat template
+# Reasoning carried to the next call of a turn is dense mathematics: about 2.4 characters per token.
+THINKING_WEIGHT = CHARS_PER_TOKEN / 2.4
 
 
 def estimate_tokens(chars: int) -> int:
     return int(chars / CHARS_PER_TOKEN) + 1
 
 
+# A notice from the server may end with the reasoning of a call that was cut; it is counted and shortened like
+# carried reasoning. Only a notice: a user's own `<reasoning>` is their text.
+_NOTICE_REASONING = re.compile(
+    r"\A(\[(?:Minerva|notice from Minerva)[^\]]*\].*?<reasoning>\n)(.*)(\n</reasoning>.*)\Z",
+    re.DOTALL,
+)
+MIN_REASONING_CHARS = 1000  # a shorter piece of reasoning says nothing useful
+
+
+def _notice_reasoning(message: dict[str, Any]) -> re.Match[str] | None:
+    return (
+        _NOTICE_REASONING.match(str(message.get("content") or ""))
+        if message.get("role") == "user"
+        else None
+    )
+
+
 def message_chars(message: dict[str, Any]) -> int:
     chars = len(str(message.get("content") or "")) + MESSAGE_OVERHEAD_CHARS
+    if (notice := _notice_reasoning(message)) is not None:
+        chars += int(len(notice.group(2)) * (THINKING_WEIGHT - 1))
+    chars += int(len(str(message.get("thinking") or "")) * THINKING_WEIGHT)
     for call in message.get("tool_calls") or []:
         chars += len(str(call.get("name", ""))) + len(json.dumps(call.get("arguments", {})))
     return chars
+
+
+def drop_thinking(
+    current: Sequence[dict[str, Any]], over_chars: float, *, newest: bool = False
+) -> list[dict[str, Any]]:
+    """`current` without the reasoning of its oldest messages, until `over_chars` are saved. The newest reasoning
+    stays unless `newest`: it is what the next call goes on from."""
+    out = list(current)
+    carrying = [i for i, m in enumerate(out) if m.get("thinking") or _notice_reasoning(m)]
+    for i in carrying if newest else carrying[:-1]:
+        if over_chars <= 0:
+            break
+        notice = _notice_reasoning(out[i])
+        if notice is not None:
+            text = notice.group(2)
+            left = len(text) - int(over_chars / THINKING_WEIGHT) - 50
+            end = f"[...] {text[-left:]}" if left >= MIN_REASONING_CHARS else "[left out: no room]"
+            bare = {**out[i], "content": notice.group(1) + end + notice.group(3)}
+        else:
+            bare = {k: v for k, v in out[i].items() if k != "thinking"}
+        over_chars -= message_chars(out[i]) - message_chars(bare)
+        out[i] = bare
+    return out
 
 
 def request_chars(
     system: str, tools: Sequence[dict[str, Any]], messages: Sequence[dict[str, Any]]
 ) -> int:
     return len(system) + len(json.dumps(tools)) + sum(message_chars(m) for m in messages)
+
+
+def fit_request(
+    history: Sequence[dict[str, Any]],
+    current: Sequence[dict[str, Any]],
+    *,
+    system_chars: int,
+    tools_chars: int,
+    num_ctx: int,
+    num_predict: int | None,
+) -> tuple[list[dict[str, Any]], int, int, list[dict[str, Any]]]:
+    """What of the conversation and of the turn in progress fits the window next to the reply: the history kept, how
+    many of its messages were left out and how many shortened, and the turn. Every model call of a turn goes through
+    this, the closing call too. Reasoning carried from earlier steps gives way before the conversation does."""
+    reserve = min(num_predict or 4096, num_ctx // 4)
+    limit = num_ctx - reserve
+
+    def size(messages: Sequence[dict[str, Any]]) -> int:
+        return sum(message_chars(m) for m in messages)
+
+    room = limit * CHARS_PER_TOKEN - system_chars - tools_chars - size(current)
+    asked = message_chars(history[-1]) if history else 0
+    bare = drop_thinking(current, size(history) - room)
+    saved = size(current) - size(bare)
+    turn = drop_thinking(bare, asked - room - saved, newest=True)
+    kept, dropped, shortened = fit_history_shortening(
+        history,
+        fixed_chars=system_chars + tools_chars + size(turn),
+        limit_tokens=limit,
+        words_limit_tokens=words_limit(num_ctx, reserve, tools_chars),
+    )
+    return kept, dropped, shortened, turn
 
 
 def words_limit(num_ctx: int, reserve: int, tools_chars: int) -> int:
