@@ -74,7 +74,14 @@ from .params import EffectiveParams
 from .pion_route import pion_close
 from .problem_scope import explicit_conversion, formulation_issue
 from .prompts import LOAD_TOOLS_NOTICE, SYSTEM_PROMPT
-from .reasoning import ReasoningGate, clean_reply, without_loops, without_tool_talk, working_so_far
+from .reasoning import (
+    ReasoningGate,
+    clean_reply,
+    without_loops,
+    without_said_again,
+    without_tool_talk,
+    working_so_far,
+)
 from .recovery import (
     BUDGET_EXHAUSTED,
     BUDGETED,
@@ -3153,6 +3160,13 @@ async def _run_turn(
     # formula that is already numbered as written (a tool result of this or an earlier turn, a formula of
     # the conversation) is left as it is.
     as_written = formulas_numbered_as_written(order, outputs, prior_known, prior_quoted, equations)
+    if stop is StopReason.COMPLETED and len(full_text) > 1:
+        # Words written beside the tool calls that the finished answer says again are shown once, in the answer.
+        answer = full_text[-1]
+        first = {t: without_said_again(t, answer) for t in full_text[:-1] if t != answer}
+        full_text = [first.get(t, t) for t in full_text]
+        order = [first.get(i, i) if isinstance(i, str) else i for i in order]
+        full_text, order = [t for t in full_text if t], [i for i in order if i != ""]
     # Only the server writes a verification note: one the model copied from an earlier reply is dropped.
     raw, removed_labels = strip_equation_tags(
         without_copied_note("\n\n".join(full_text)).strip(), as_written

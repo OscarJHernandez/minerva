@@ -173,6 +173,38 @@ def without_tool_talk(text: str, tool_names: Collection[str], first: bool) -> st
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
+_AGAIN_SHARE = 0.45  # shared word triples; in 24 recorded turns: 0.48 and 1.0 when repeated, otherwise at most 0.25
+_AGAIN_TRIPLES = 10  # a shorter paragraph is left alone
+
+
+def _triples(text: str) -> set[tuple[str, ...]]:
+    words = re.findall(r"\w+", text.lower())
+    return {tuple(words[i : i + 3]) for i in range(len(words) - 2)}
+
+
+def without_said_again(earlier: str, answer: str) -> str:
+    """`earlier` (text written beside tool calls) without the paragraphs the final answer says again.
+
+    A paragraph goes only if the answer also has every number of it with three or more digits: nothing the
+    user can read only there is lost.
+    """
+    said, numbers = _triples(answer), set(_LONG_NUMBER.findall(answer))
+    kept = []
+    for paragraph in re.split(r"\n\s*\n", earlier):
+        triples = _triples(paragraph)
+        again = (
+            len(triples) >= _AGAIN_TRIPLES
+            and len(triples & said) >= _AGAIN_SHARE * len(triples)
+            and set(_LONG_NUMBER.findall(paragraph)) <= numbers
+        )
+        if not again:
+            kept.append(paragraph)
+    return "\n\n".join(kept).strip()
+
+
+_LONG_NUMBER = re.compile(r"\d[\d.]*\d\d")
+
+
 def without_loops(thinking: str) -> str:
     """Reasoning without lines that were already said and without lines that only announce a next action, so that its
     end is the last working and not a loop. Nothing is rewritten; text with no such line comes back as it is."""

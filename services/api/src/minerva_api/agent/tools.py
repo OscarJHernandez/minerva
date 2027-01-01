@@ -1462,8 +1462,9 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
                 + "; this is the result); "
                 if result.decimal is not None
                 else "result=none (the input is unchanged: no rewrite was applied, so there is no "
-                "simplified form to report; this is the answer, so do not try the same input with another "
-                "tool to get one); "
+                "simplified form to report; this is the answer. Do not send the same input to another tool, and do not tell the user that "
+                "no simpler form exists. If you have a simpler form in mind, test it once with "
+                "`check_identity`: this expression = your form); "
             )
         )
         + (

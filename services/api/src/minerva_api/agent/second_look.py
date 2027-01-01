@@ -527,7 +527,9 @@ def notice(found: Sequence[str], setup: str = "") -> str:
     listed = "".join(f"\n- {f}" for f in found)
     return (
         "[Minerva] The user has not seen your draft yet. Compare it once with the user's message:\n"
-        "1. Does it answer every part that was asked, for the quantity, units and conditions that were given?\n"
+        "1. Does it answer every part that was asked, for the quantity, units and conditions that were given? If your own "
+        "working reached a simpler or more direct answer to the question than the draft gives, that is a gap: test it with a "
+        "tool and give it.\n"
         "2. Do the method and formula fit those conditions (dependence, replacement, which quantities are known, "
         "boundary and initial conditions, signs)?\n"
         "3. If the user stated a result, a step or a belief, does the draft say plainly whether it is right, and where it "

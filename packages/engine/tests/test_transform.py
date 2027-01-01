@@ -348,3 +348,26 @@ def test_a_wrong_binomial_ratio_is_never_shown(monkeypatch: pytest.MonkeyPatch) 
     )
     assert "n + 1" not in (result.result_latex or "")
     assert result.status is Status.UNCHANGED
+
+
+@pytest.mark.parametrize(
+    ("latex", "result", "excluded"),
+    [
+        (r"\frac{m-s}{\binom{m}{2}}\cdot\frac{m}{2}", "(m - s)/(m - 1)", r"\binom{m}{2}"),
+        (r"\frac{(m+1)!}{(m-1)!\,m}", "m + 1", r"\left(m - 1\right)! \neq 0"),
+    ],
+)
+def test_an_integer_symbol_may_hit_a_cancelled_zero(
+    engine: Engine, latex: str, result: str, excluded: str
+) -> None:
+    """An integer sample lands on the zeros of the cancelled denominator: excluded and reported, not a disagreement."""
+    out = run_integers(engine, latex)
+    assert out.status is Status.OK
+    m, s = sp.symbols("m s")
+    assert sp.simplify(sp.sympify(out.result_text, {"m": m, "s": s}) - sp.sympify(result)) == 0
+    assert any(excluded in r for r in out.restrictions_latex)
+
+
+def run_integers(engine: Engine, latex: str) -> TransformResult:
+    names = {"m": ["integer"], "s": ["integer"]}
+    return engine.transform(ExpressionInput(input=latex, assumptions=names), [])

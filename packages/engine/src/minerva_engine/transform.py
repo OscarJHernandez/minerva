@@ -302,7 +302,11 @@ class _Search:
             if self.out_of_time():
                 break
             self.tried += 1
-            verification = verify_equal(cand.expr, result, symbolic=False, max_points=SCREEN_POINTS)
+            # Cancelling a factor is a simplification wherever the input is defined; the caller reports
+            # the excluded points (`domain_restrictions`).
+            verification = verify_equal(
+                cand.expr, result, symbolic=False, max_points=SCREEN_POINTS, where_defined=True
+            )
             if not verification.passed:
                 self.discarded += 1
                 continue
@@ -323,7 +327,7 @@ def _finalize(
     """Re-verify a chain with the symbolic zero test added; None if anything does not hold."""
     steps: list[TransformStep] = []
     for step in cand.steps:
-        v = verify_equal(step.before, step.after, symbolic=allow_symbolic)
+        v = verify_equal(step.before, step.after, symbolic=allow_symbolic, where_defined=True)
         if not v.passed:
             return None
         steps.append(
@@ -337,7 +341,7 @@ def _finalize(
                 verification=v,
             )
         )
-    end = verify_equal(start, cand.expr, symbolic=allow_symbolic)
+    end = verify_equal(start, cand.expr, symbolic=allow_symbolic, where_defined=True)
     if not end.passed:
         return None
     chain = TransformChain(

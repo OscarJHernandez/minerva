@@ -22,7 +22,12 @@ from minerva_api.agent.loop import (
 )
 from minerva_api.agent.openrouter import openrouter_messages
 from minerva_api.agent.params import EffectiveParams
-from minerva_api.agent.reasoning import ReasoningGate, clean_reply, without_tool_talk
+from minerva_api.agent.reasoning import (
+    ReasoningGate,
+    clean_reply,
+    without_said_again,
+    without_tool_talk,
+)
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -56,7 +61,8 @@ class Recorder:
                 await asyncio.sleep(0.01)
                 yield Chunk(thinking=f"idea{i} ")
         turn = self.turns.pop(0)
-        yield Chunk(tool_calls=[turn]) if isinstance(turn, ToolCall) else Chunk(text=turn)
+        for part in turn if isinstance(turn, list) else [turn]:
+            yield Chunk(tool_calls=[part]) if isinstance(part, ToolCall) else Chunk(text=part)
         yield Chunk(usage=Usage(finish_reason="stop"))
 
 
@@ -474,3 +480,30 @@ def test_words_beside_a_tool_call_lose_the_talk_about_tools() -> None:
     opening = "I'll set up the likelihood for the model."
     assert without_tool_talk(opening, names, first=True) == opening
     assert without_tool_talk(opening, names, first=False) == ""
+
+
+def test_an_opening_said_again_in_the_answer_is_shown_once() -> None:
+    again = "The beads are not independent, since they come in 1250 pairs, so the variance of the total is larger than usual."
+    answer = f"**No**, not at the 5% level.\n\n{again} Corrected z = 1.71."
+    own = "For a single bead the mean is zero and the spread is one, which fixes the scale of the whole problem."
+    assert without_said_again(f"{again}\n\n{own}", answer) == own
+    # A number the answer lacks keeps the paragraph, and so does a short line.
+    other = again.replace("1250", "1350")
+    assert without_said_again(other, answer) == other
+    assert (
+        without_said_again("The beads are not independent.", answer)
+        == "The beads are not independent."
+    )
+
+
+def test_the_turn_shows_a_repeated_opening_once(ctx: ToolContext) -> None:
+    opening = "The gap depends on how the numbers sit, so count the pairs at each distance and divide by all of the pairs."
+    call = ToolCall(name="simplify", arguments={"latex": "x + x"})
+    llm = Recorder([opening, call], f"It is small.\n\n{opening} That gives two.")
+    message, _ = play(ctx, llm, "How big is the gap?")
+    assert message["text"].count("The gap depends") == 1
+    assert str(message["blocks"]).count("The gap depends") == 1
+
+
+def test_the_look_asks_for_a_simpler_answer_already_found() -> None:
+    assert "simpler or more direct answer" in second_look.notice([])
