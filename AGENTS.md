@@ -379,6 +379,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
   The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
   A reply that opens with a correction but writes most of the draft again (`_written_again`) replaces the draft.
+  An answer written beside a tool call is on the page already: the first result of that step says so (`ALREADY_SHOWN_NOTE`),
+  so the model adds what the check changed instead of the whole answer again.
 - Working handed on inside a turn (`reasoning.without_loops`, `working_so_far`; only with `MINERVA_AGENT_KEEP_REASONING`): the
   notices after a cut and for the closing call carry the end of EVERY call's reasoning, without repeated lines and lines
   that only announce an action, because the last call may have lost a result an earlier one reached. It is never shown,

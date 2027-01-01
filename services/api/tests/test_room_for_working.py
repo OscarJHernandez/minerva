@@ -11,6 +11,7 @@ from minerva_api.agent.budget import fit_history_shortening
 from minerva_api.agent.events import Segment
 from minerva_api.agent.llm import Chunk, ToolCall, Usage
 from minerva_api.agent.loop import (
+    ALREADY_SHOWN_NOTE,
     CLOSING_REASONING,
     AgentLimits,
     _reasoning_so_far,
@@ -244,3 +245,39 @@ def test_an_equation_to_solve_points_to_the_tool_that_solves(ctx: ToolContext) -
         TO_SOLVE_HINT
         not in run_check_identity(CheckIdentityArgs(latex="x + x = 2x"), ctx).for_model
     )
+
+
+def test_an_answer_beside_a_tool_call_is_not_asked_for_again(ctx: ToolContext) -> None:
+    class Checks:
+        name, provider = "checks", "test"
+
+        def __init__(self, first: str) -> None:
+            self.first = first
+            self.requests: list[list[dict[str, Any]]] = []
+
+        async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+            self.requests.append([dict(m) for m in messages])
+            if len(self.requests) == 1:
+                yield Chunk(text=self.first)
+                yield Chunk(tool_calls=[ToolCall("simplify", {"latex": "9 - 6 x + x"})])
+                yield Chunk(tool_calls=[ToolCall("simplify", {"latex": "x + x"})])
+            else:
+                yield Chunk(text="The check agrees.")
+            yield Chunk(usage=Usage(finish_reason="stop"))
+
+    def told(first: str) -> int:
+        llm = Checks(first)
+
+        async def go() -> None:
+            history = [{"role": "user", "content": "Where is the profit largest?"}]
+            async for _ in run_agent(llm, history, ctx, AgentLimits()):
+                pass
+
+        asyncio.run(go())
+        results = [m["content"] for m in llm.requests[1] if m["role"] == "tool"]
+        assert len(results) == 2
+        return sum(ALREADY_SHOWN_NOTE in r for r in results)
+
+    assert told(f"{FIXED} {FIXED}") == 1  # once, whatever the number of calls
+    assert told("Let me check $P(2) = 6$ with a tool.") == 0
+    assert told("I look at the shape of the curve first. " * 12) == 0

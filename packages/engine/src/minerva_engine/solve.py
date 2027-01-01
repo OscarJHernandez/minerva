@@ -112,6 +112,13 @@ def _solve_polynomial(
         return _fail(Status.PARSE_ERROR, str(exc))
     equation_latex = f"{to_latex(lhs)} = {to_latex(rhs)}"
     expr = sp.expand(lhs - rhs)
+    if expr == 0:
+        return _fail(
+            Status.UNSUPPORTED,
+            "The two sides are the same expression, so there is nothing to solve: every value for which both "
+            "sides are defined satisfies it. This says nothing about how the equation was set up.",
+            equation_latex,
+        )
     symbols = sorted(expr.free_symbols, key=lambda s: s.name)
     if variable:
         x = next((s for s in symbols if s.name == variable), None)

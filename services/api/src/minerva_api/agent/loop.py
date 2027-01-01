@@ -559,6 +559,12 @@ MAX_UNPRODUCTIVE = 3  # consecutive executed calls that established nothing
 MAX_FRUITLESS = 6  # calls since the last result: from here on the count of calls is not extended
 LOOK_STEPS = 3  # model calls the second look has at least, whatever the turn used before it
 LOOK_CALLS = 4  # tool calls it has at least
+ANSWER_CHARS = 300  # text beside a tool call this long that states mathematics is an answer, not an announcement
+ALREADY_SHOWN_NOTE = (
+    "note from Minerva: the user can already read what you wrote before this call. Do not write it again. Add only "
+    "what this result changes or confirms, in one or two sentences, and anything that is still missing. If it shows "
+    "a mistake above, say which statement was wrong and give the right one."
+)
 MAX_REPEATS = 2  # identical calls in one turn before the turn is wrapped up
 MIN_WRAP_UP_SECONDS = 3.0
 # A model call with thinking on is made only while at least this much of the turn is left; later calls in the
@@ -2121,6 +2127,11 @@ async def _run_turn(
             )
             all_malformed = all(c.malformed or not c.name for c in calls)
             step_failures: set[tuple[str, object]] = set()  # what failed in this step's calls
+            # An answer written beside its tool calls is already on the page: the first result says so, or the model
+            # writes the whole answer once more below it.
+            answered_already = (
+                held.draft is None and len(text) >= ANSWER_CHARS and second_look.wants_look(text)
+            )
             for call in calls:
                 log_name = _sanitized(call.name)
                 capped = tool_calls_made >= tool_call_cap()
@@ -2660,6 +2671,9 @@ async def _run_turn(
                     content += "\n" + DROPPED_ASSUMPTIONS_NOTE.format(symbols=", ".join(dropped))
                 if checking_own_step:
                     content += "\n" + VERIFY_NOTE
+                if answered_already:
+                    content += "\n" + ALREADY_SHOWN_NOTE
+                    answered_already = False
                 messages.append(
                     {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": content}
                 )
