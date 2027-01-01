@@ -445,3 +445,8 @@ def test_an_ending_that_hands_the_work_back_is_a_finding() -> None:
     assert handed_back("$p = 0.04$. If you want the clustered version, say the word.")
     assert not handed_back("The corrected statistic is $z = 1.5$, so it is not significant.")
     assert not handed_back("Would you like me to start? " + "The result is $3$. " * 30)
+
+
+def test_the_second_look_asks_to_test_the_set_up_and_not_only_the_arithmetic() -> None:
+    asked = second_look.notice([])
+    assert "did not check that it is the right formula" in asked and "add up to 1" in asked
