@@ -174,7 +174,7 @@ def without_tool_talk(text: str, tool_names: Collection[str], first: bool) -> st
 
 
 _AGAIN_SHARE = 0.45  # shared word triples; in 24 recorded turns: 0.48 and 1.0 when repeated, otherwise at most 0.25
-_AGAIN_TRIPLES = 10  # a shorter paragraph is left alone
+_AGAIN_TRIPLES = 10  # a shorter text is left alone
 
 
 def _triples(text: str) -> set[tuple[str, ...]]:
@@ -182,24 +182,27 @@ def _triples(text: str) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + 3]) for i in range(len(words) - 2)}
 
 
-def without_said_again(earlier: str, answer: str) -> str:
-    """`earlier` (text written beside tool calls) without the paragraphs the final answer says again.
+def _display_formulas(text: str) -> set[str]:
+    return {re.sub(r"[\s.,;]", "", f) for f in re.findall(r"\$\$(.+?)\$\$", text, re.DOTALL)}
 
-    A paragraph goes only if the answer also has every number of it with three or more digits: nothing the
-    user can read only there is lost.
+
+def without_said_again(earlier: str, answer: str) -> str:
+    """`earlier` (text written beside tool calls), or nothing when the final answer says it again.
+
+    It goes as a whole or not at all: a paragraph or a formula taken out of it leaves a sentence that leads to
+    nothing. It goes only if the answer also has each of its displayed formulas and its numbers of three or more
+    digits, and if each of its longer paragraphs is said again, so nothing the user can read only there is lost.
     """
-    said, numbers = _triples(answer), set(_LONG_NUMBER.findall(answer))
-    kept = []
-    for paragraph in re.split(r"\n\s*\n", earlier):
-        triples = _triples(paragraph)
-        again = (
-            len(triples) >= _AGAIN_TRIPLES
-            and len(triples & said) >= _AGAIN_SHARE * len(triples)
-            and set(_LONG_NUMBER.findall(paragraph)) <= numbers
-        )
-        if not again:
-            kept.append(paragraph)
-    return "\n\n".join(kept).strip()
+    said = _triples(answer)
+    paragraphs = [_triples(p) for p in re.split(r"\n\s*\n", earlier) if not _display_formulas(p)]
+    long = [p for p in paragraphs if len(p) >= _AGAIN_TRIPLES]
+    again = (
+        bool(long)
+        and all(len(p & said) >= _AGAIN_SHARE * len(p) for p in long)
+        and set(_LONG_NUMBER.findall(earlier)) <= set(_LONG_NUMBER.findall(answer))
+        and _display_formulas(earlier) <= _display_formulas(answer)
+    )
+    return "" if again else earlier
 
 
 _LONG_NUMBER = re.compile(r"\d[\d.]*\d\d")

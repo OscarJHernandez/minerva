@@ -486,7 +486,12 @@ def test_an_opening_said_again_in_the_answer_is_shown_once() -> None:
     again = "The beads are not independent, since they come in 1250 pairs, so the variance of the total is larger than usual."
     answer = f"**No**, not at the 5% level.\n\n{again} Corrected z = 1.71."
     own = "For a single bead the mean is zero and the spread is one, which fixes the scale of the whole problem."
-    assert without_said_again(f"{again}\n\n{own}", answer) == own
+    assert without_said_again(again, answer) == ""
+    # It goes as a whole or not at all: nothing is cut out of the middle.
+    assert without_said_again(f"{again}\n\n{own}", answer) == f"{again}\n\n{own}"
+    formula = f"{again}\n\n$$z = 1.71$$"
+    assert without_said_again(formula, answer) == formula
+    assert without_said_again(formula, answer + "\n\n$$ z = 1.71. $$") == ""
     # A number the answer lacks keeps the paragraph, and so does a short line.
     other = again.replace("1250", "1350")
     assert without_said_again(other, answer) == other
