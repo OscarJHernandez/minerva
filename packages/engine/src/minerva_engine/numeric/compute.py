@@ -42,6 +42,7 @@ import mpmath as mp
 import numpy as np
 import scipy.special
 import sympy as sp
+from sympy.functions.elementary.hyperbolic import HyperbolicFunction
 
 from ..build import MAX_NARROW_ARGUMENT, RESERVED_NAMES
 from ..errors import LimitError, MinervaMathError, diagnostic_of
@@ -353,17 +354,27 @@ def _is_undefined(value: sp.Expr) -> bool:
 
 
 def _tidy(value: sp.Expr) -> sp.Expr:
-    """`simplify`, but never combining logarithms with large rational coefficients.
+    """`simplify`, kept away from what it turns into integers with millions of digits when a large number is present.
 
-    `simplify` runs `logcombine`, which turns `c log a` into `log(a^c)`: for c = 1226079/354772 that is an integer
-    with millions of digits (7 s and more for one evaluation). With a large number present every logarithm is an
-    opaque symbol while the rest is tidied.
+    It combines `c log a` into `log(a^c)` (c = 1226079/354772: 7 s and more for one evaluation), splits `2^(p/q)`
+    into `2^(p//q) 2^(r/q)`, and expands hyperbolic functions of a long decimal without end. So each logarithm and
+    each power with a large exponent is an opaque symbol while the rest is tidied, and hyperbolic functions are
+    written with exponentials, which it handles.
     """
-    large = any(max(abs(n.p), n.q) > TIDY_NUMBER for n in value.atoms(sp.Rational))
-    if not (large and value.has(sp.log)):
+    if not any(_is_large(n) for n in value.atoms(sp.Rational)):
         return sp.simplify(value)
-    hidden = {log: sp.Dummy() for log in value.atoms(sp.log)}
-    return sp.simplify(value.xreplace(hidden)).xreplace({d: log for log, d in hidden.items()})
+    opaque = value.atoms(sp.log) | {
+        p for p in value.atoms(sp.Pow) if p.exp.is_Rational and _is_large(p.exp)
+    }
+    hidden = {part: sp.Dummy() for part in opaque}
+    out = value.xreplace(hidden)
+    if out.has(HyperbolicFunction):
+        out = out.rewrite(sp.exp)
+    return sp.simplify(out).xreplace({d: part for part, d in hidden.items()})
+
+
+def _is_large(n: sp.Rational) -> bool:
+    return bool(max(abs(n.p), n.q) > TIDY_NUMBER)
 
 
 def _exact_value(expr: sp.Expr, values: Mapping[sp.Symbol, sp.Expr]) -> sp.Expr:

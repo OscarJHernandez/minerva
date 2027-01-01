@@ -114,6 +114,17 @@ def test_negated_requests_do_not_open_the_gates() -> None:
     assert asks_for_hint("a hint, please")
 
 
+def test_which_shape_it_takes_asks_for_the_answer() -> None:
+    assert asks_for_solution("A rope hangs between two hooks. What shape does it take?")
+    assert asks_for_solution("which curve will the soap film between the rings form")
+    for text in (
+        "what shape does it take? I want to find it myself, just give me a hint",
+        "How do I set up the problem of the shape it takes?",
+        "don't tell me what shape it takes",
+    ):
+        assert request_kind(text) != "solve", text
+
+
 def test_references_request() -> None:
     for text in (
         "What should I read about it?",
