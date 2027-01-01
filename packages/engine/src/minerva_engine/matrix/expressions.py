@@ -22,6 +22,14 @@ from ..latexprint import to_latex
 
 MAX_TERMS = 64
 MAX_POWER = 12
+# One explicit matrix of rational numbers may be raised further: computed by repeated squaring and recomputed
+# through Cayley-Hamilton (`methods.cayley_hamilton_power`).
+MAX_EXPLICIT_POWER = 200
+MAX_POWER_DIGITS = 1000  # an entry of such a power may have about this many digits
+POWER_LIMIT = (
+    f"a matrix power here is a positive integer up to {MAX_POWER}, or up to {MAX_EXPLICIT_POWER} for one "
+    "explicit matrix with rational entries (no inverses, roots or symbolic powers)"
+)
 
 
 class UnsupportedMatrixExpression(MinervaMathError):
@@ -111,8 +119,11 @@ class Canonical:
 
 
 # -- conversion from a SymPy tree ------------------------------------------------------------
-def to_terms(expr: sp.Basic, names: frozenset[str]) -> Terms:
-    terms = _convert(expr, names)
+def to_terms(
+    expr: sp.Basic, names: frozenset[str], powerable: frozenset[str] = frozenset()
+) -> Terms:
+    """`powerable` names the explicit rational matrices, which alone take a power above `MAX_POWER`."""
+    terms = _convert(expr, names, powerable)
     if any(not t.factors for t in terms):
         if any(t.factors for t in terms):
             raise UnsupportedMatrixExpression(
@@ -123,7 +134,9 @@ def to_terms(expr: sp.Basic, names: frozenset[str]) -> Terms:
     return collect(tuple(terms))
 
 
-def _convert(e: sp.Basic, names: frozenset[str]) -> list[Term]:
+def _convert(
+    e: sp.Basic, names: frozenset[str], powerable: frozenset[str] = frozenset()
+) -> list[Term]:
     if e.is_commutative:
         _reject_matrix_names(e, names)
         return [Term(sp.sympify(e), ())]
@@ -134,7 +147,7 @@ def _convert(e: sp.Basic, names: frozenset[str]) -> list[Term]:
     if isinstance(e, sp.Add):
         out: list[Term] = []
         for arg in e.args:
-            out += _convert(arg, names)
+            out += _convert(arg, names, powerable)
         _cap(out)
         return out
     if isinstance(e, sp.Mul):
@@ -142,21 +155,26 @@ def _convert(e: sp.Basic, names: frozenset[str]) -> list[Term]:
         coeff = sp.Mul(*c_part)
         out = [Term(coeff, ())]
         for factor in nc_part:
-            out = _multiply(out, _convert(factor, names))
+            out = _multiply(out, _convert(factor, names, powerable))
         return out
     if isinstance(e, sp.Pow):
         base, power = e.args
         if not base.is_commutative:
+            large = (
+                isinstance(base, sp.Symbol)
+                and base.name in powerable
+                and power.is_Integer
+                and MAX_POWER < int(power) <= MAX_EXPLICIT_POWER
+            )
+            if large:
+                return [Term(sp.Integer(1), (Sym(base.name, int(power)),))]
             if power.is_Integer and 1 <= int(power) <= MAX_POWER:
-                inner = _convert(base, names)
+                inner = _convert(base, names, powerable)
                 out = inner
                 for _ in range(int(power) - 1):
                     out = _multiply(out, inner)
                 return out
-            raise UnsupportedMatrixExpression(
-                "only positive integer powers of a matrix are supported "
-                "(no inverses, roots or symbolic powers)"
-            )
+            raise UnsupportedMatrixExpression(POWER_LIMIT)
         raise ParseError(
             "a matrix in an exponent needs the exponential function: write \\exp(tA) or e^{tA}"
         )

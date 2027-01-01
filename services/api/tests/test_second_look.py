@@ -6,7 +6,7 @@ import asyncio
 from typing import Any
 
 import pytest
-from minerva_api.agent import second_look
+from minerva_api.agent import loop, second_look
 from minerva_api.agent.events import Evidence, TraceStep
 from minerva_api.agent.llm import Chunk, LLMError, ToolCall, Usage
 from minerva_api.agent.loop import AgentLimits, TurnInfo, run_agent
@@ -91,11 +91,64 @@ def test_a_failed_second_look_shows_the_draft(ctx: ToolContext, bad: Any) -> Non
     assert message["stop_reason"] == "completed"
 
 
-def test_a_turn_that_ends_inside_the_second_look_shows_the_draft(ctx: ToolContext) -> None:
+RIGHT = "The derivative is $f'(x) = 3x^2$, so $f'(2) = 12$."
+
+
+@pytest.mark.parametrize(
+    ("said", "text"), [("KEEP", DRAFT), ("", DRAFT), (RIGHT, RIGHT), (LLMError("gone"), DRAFT)]
+)
+def test_a_look_ended_by_a_count_is_asked_for_its_conclusion(
+    ctx: ToolContext, said: Any, text: str
+) -> None:
+    """Measured run, 2026-12-31: 14 of 29 drafts were shown because the turn ended inside the look."""
     limits = AgentLimits(retry_delay_seconds=0, max_seconds=420, max_steps=1, second_look=True)
-    message, shown, _ = play(ctx, DRAFT, CALL, limits=limits)
-    assert "The derivative is" in shown and "The derivative is" in message["text"]
+    calls = [
+        ToolCall("differentiate", {"latex": f"x^{n}", "variables": [{"name": "x"}]})
+        for n in (3, 4, 5)
+    ]
+    message, shown, llm = play(ctx, DRAFT, *calls, said, limits=limits)
+    assert llm.last[4] == second_look.CONCLUDE_REQUEST
+    assert len(llm.last) == 5
+    assert shown == text and message["text"].strip() == text
     assert message["stop_reason"] == "completed"
+
+
+def test_the_look_is_asked_for_its_conclusion_when_the_time_runs_out(
+    ctx: ToolContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    llm_calls: list[int] = []
+    reserve = loop._reserve
+    # No time is left from the moment the tool of the look has answered.
+    monkeypatch.setattr(
+        loop,
+        "_reserve",
+        lambda limits, last=0.0: 1e9 if len(llm_calls) >= 2 else reserve(limits, last),
+    )
+
+    class Counting(Script):
+        async def chat(self, messages: list[dict[str, Any]], tools: list[Any]) -> Any:
+            llm_calls.append(len(tools))
+            async for chunk in super().chat(messages, tools):
+                yield chunk
+
+    async def go() -> list[dict[str, Any]]:
+        history = [{"role": "user", "content": "Differentiate it."}]
+        return [e async for e in run_agent(Counting(DRAFT, CALL, RIGHT), history, ctx, LOOK)]
+
+    events = asyncio.run(go())
+    message = next(e["data"] for e in events if e["event"] == "message")
+    assert message["text"].strip() == RIGHT and message["stop_reason"] == "completed"
+    assert llm_calls[2] == 0
+
+
+def test_what_failed_before_the_draft_does_not_block_its_check(ctx: ToolContext) -> None:
+    wrong = [
+        ToolCall("differentiate", {"latex": f"foo(x)+{n}+(", "variables": [{"name": "x"}]})
+        for n in range(3)
+    ]
+    message, shown, _ = play(ctx, *wrong[:2], DRAFT, CALL, RIGHT)
+    assert message["trace"][-1]["status"] == "ok", message["trace"][-1]["for_model"]
+    assert shown == RIGHT
 
 
 def test_no_second_look_for_a_question_when_off_or_without_time(ctx: ToolContext) -> None:
@@ -147,6 +200,12 @@ def test_a_checked_result_missing_from_the_draft_is_named() -> None:
     assert second_look.unstated_result("the chance is 0.3", trace) == r"\frac{24}{89}"
     assert second_look.unstated_result(r"it is $\frac{24}{89}$", trace) is None
     assert second_look.unstated_result("nothing", []) is None
+    # The equation of a check is a question put to the tool, not a result the reply must give.
+    asked = step("ok", r"x^2 = y").model_copy(update={"name": "check_identity"})
+    assert second_look.unstated_result("the chance is 0.3", [asked]) is None
+    assert second_look.unstated_result("the chance is 0.3", [*trace, asked]) == r"\frac{24}{89}"
+    # A side condition says where a result holds; it is not a result.
+    assert second_look.unstated_result("the chance is 0.3", [step("ok", r"m \neq 0")]) is None
 
 
 @pytest.mark.parametrize(
@@ -210,7 +269,8 @@ def test_a_complete_correction_replaces_the_draft(ctx: ToolContext, reply: str) 
 )
 def test_a_correction_about_the_draft_is_added_below_it(ctx: ToolContext, reply: str) -> None:
     message, shown, _ = play(ctx, DRAFT, reply)
-    assert shown == f"{DRAFT}\n\n{reply}" and message["debug"]["second_look"] == "revised"
+    told = reply.replace("The draft", "The answer above")  # the user never saw a draft
+    assert shown == f"{DRAFT}\n\n{told}" and message["debug"]["second_look"] == "revised"
 
 
 def test_the_word_keep_is_never_shown() -> None:
@@ -318,6 +378,19 @@ SIXTH = r"P = \frac{1}{6} \approx 0.1666666667"
 )
 def test_either_side_of_a_result_states_it(draft: str, stated: bool) -> None:
     assert (second_look.unstated_result(draft, [step("ok", SIXTH)]) is None) is stated
+
+
+def test_the_user_is_not_told_about_a_draft() -> None:
+    reply = "the slope is $f' = 3x^2$, so $f'(2) = 12$ at the point that was asked about here."
+    for opening in ("The draft is wrong: ", "**My draft was incorrect:** "):
+        assert second_look.settle(opening + reply, DRAFT) == "T" + reply[1:]
+    later = "Here " + reply + " The draft used another rule, and the draft was wrong."
+    shown = second_look.settle(later, DRAFT)
+    assert shown is not None and "draft" not in shown
+    assert "My first attempt used another rule, and my first attempt was wrong." in shown
+    # The user's own draft, which the answer also speaks of, is not renamed.
+    theirs = DRAFT + " So the draft of your proof fails."
+    assert second_look.settle(later, theirs) == later
 
 
 def test_an_opening_that_reports_on_the_draft_is_not_shown() -> None:

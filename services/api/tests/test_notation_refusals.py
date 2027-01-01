@@ -34,7 +34,6 @@ def diagnostic(out: ToolOutput) -> dict[str, object]:
     ("tool", "arguments"),
     [
         ("simplify", {"latex": r"\sum_{i=1}^{4} i x", "goal": "simplify"}),
-        ("evaluate_numeric", {"action": "evaluate", "latex": r"3 + \prod_{i=1}^{3} i"}),
         ("series", {"latex": r"\sum_{i=1}^{3} x^i", "variable": "x", "point": "0", "order": 2}),
     ],
 )

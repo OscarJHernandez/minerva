@@ -23,6 +23,7 @@ from ..clock import REPEAT
 from ..latexprint import to_latex
 from .expressions import (
     MAX_DERIV,
+    MAX_POWER,
     Canonical,
     Commutation,
     Exp,
@@ -192,6 +193,8 @@ def _simplified(m: sp.Matrix) -> sp.Matrix:
 def explicit_factor(f: Factor, explicit: dict[str, sp.Matrix]) -> sp.Matrix:
     if isinstance(f, Sym):
         matrix = explicit[f.name + "'" * f.deriv]
+        if f.power > MAX_POWER:
+            return matrix.pow(f.power, method="multiply")  # repeated squaring
         return matrix if f.power == 1 else matrix**f.power
     if isinstance(f, Frechet):
         raise NotImplementedError("a Frechet factor has no direct SymPy value")
@@ -199,6 +202,32 @@ def explicit_factor(f: Factor, explicit: dict[str, sp.Matrix]) -> sp.Matrix:
     for name, c in f.arg:
         total += c * explicit[name]
     return total.exp()
+
+
+def cayley_hamilton_power(matrix: sp.Matrix, power: int) -> sp.Matrix:
+    """`matrix^power` by another algorithm: x^power modulo the characteristic polynomial, put at the matrix."""
+    x = sp.Dummy("x")
+    modulus = sp.Poly(matrix.charpoly(x).all_coeffs(), x, domain="QQ")
+    rest, square, k = sp.Poly(1, x, domain="QQ"), sp.Poly(x, x, domain="QQ"), power
+    while k:
+        if k & 1:
+            rest = (rest * square).rem(modulus)
+        square = (square * square).rem(modulus)
+        k >>= 1
+    value = sp.zeros(*matrix.shape)
+    for c in rest.all_coeffs():
+        value = value * matrix + c * sp.eye(matrix.rows)
+    return value
+
+
+def _large_powers_agree(terms: Terms, explicit: dict[str, sp.Matrix]) -> tuple[int, bool]:
+    """(how many distinct large powers, whether each one agrees exactly with Cayley-Hamilton)."""
+    large = {f for t in terms for f in t.factors if isinstance(f, Sym) and f.power > MAX_POWER}
+    ok = all(
+        explicit_factor(f, explicit) == cayley_hamilton_power(explicit[f.name], f.power)
+        for f in large
+    )
+    return len(large), ok
 
 
 def explicit_product(
@@ -259,6 +288,7 @@ def _evaluate_explicit(p: Problem, *, exponentials: bool) -> Attempt:
     try:
         with symbolic_budget(p):
             value = _simplified(explicit_value(p.terms, p.explicit))
+            powers, agree = _large_powers_agree(p.terms, p.explicit)
     except (NotImplementedError, ValueError, sp.matrices.exceptions.MatrixError):
         return Attempt(unsupported=f"SymPy could not find a closed form for this {operation}")
     except SymbolicTimeout:
@@ -273,6 +303,8 @@ def _evaluate_explicit(p: Problem, *, exponentials: bool) -> Attempt:
         else "ordered matrix arithmetic by mpmath at 30 digits on the original entries and expression"
     )
     latex = str(to_latex(value))
+    if powers:
+        method += f"; every power above {MAX_POWER} also recomputed exactly through Cayley-Hamilton"
     return Attempt(
         Outcome(
             "explicit",
@@ -280,6 +312,7 @@ def _evaluate_explicit(p: Problem, *, exponentials: bool) -> Attempt:
             count,
             method,
             entries=_entries(value),
+            symbolic=None if agree else False,
             steps=[
                 MatrixStep(
                     method="exp_explicit" if exponentials else "evaluate_explicit",

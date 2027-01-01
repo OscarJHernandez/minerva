@@ -27,13 +27,15 @@ from typing import Literal
 import mpmath
 import sympy as sp
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from .claims import split_equation
-from .errors import MinervaMathError
+from .errors import MinervaMathError, diagnostic_of
 from .field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status
+from .notation.models import InputDiagnostic
 from .notation.names import read_command_name
 from .textparse import parse_text
 
@@ -55,7 +57,7 @@ class SolveConditionsInput(BaseModel):
     equations: list[str] = Field(
         min_length=1,
         max_length=MAX_EQUATIONS,
-        description="The user's conditions, one equation each with a single `=`, in the syntax of `format`. "
+        description="The user's conditions, one equation each with a single `=`, in LaTeX. "
         "Write integrals and limits already evaluated (check them with the calculus tools first).",
     )
     unknowns: list[str] = Field(
@@ -72,14 +74,18 @@ class SolveConditionsInput(BaseModel):
         default_factory=dict,
         description="Properties the user stated: real, positive, negative, nonnegative, nonzero, integer.",
     )
-    format: Literal["latex", "text"] = "latex"
+    # hidden from the model: plain text sent as LaTeX is re-run with the text parser (agent/recovery.py)
+    format: SkipJsonSchema[Literal["latex", "text"]] = "latex"
 
 
 class _Refusal(Exception):
-    def __init__(self, status: Status, message: str) -> None:
+    def __init__(
+        self, status: Status, message: str, diagnostic: InputDiagnostic | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.diagnostic = diagnostic
 
 
 Solution = dict[sp.Symbol, sp.Expr]
@@ -121,7 +127,9 @@ class _System:
             try:
                 return parser(text, parameters_only, limits, divisors)
             except MinervaMathError as exc:
-                raise _Refusal(Status.PARSE_ERROR, f"{text[:60]!r}: {exc}") from exc
+                raise _Refusal(
+                    Status.PARSE_ERROR, f"{text[:60]!r}: {exc}", diagnostic_of(exc, "equations")
+                ) from exc
 
         self.expressions: list[sp.Expr] = []
         self.equations_latex: list[str] = []
@@ -745,7 +753,7 @@ def solve_conditions(args: SolveConditionsInput) -> FieldToolReport:
     try:
         report = _run(args)
     except _Refusal as exc:
-        return FieldToolReport(status=exc.status, message=exc.message)
+        return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     report.duration_ms = int((time.monotonic() - started) * 1000)
     return report
 

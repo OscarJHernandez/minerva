@@ -8,6 +8,7 @@ verification passed, and an equation or a representation is never presented as a
 
 from __future__ import annotations
 
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -22,8 +23,11 @@ from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
 from ..notation.models import InputCode, InputDiagnostic
 from .expressions import (
+    MAX_POWER,
+    MAX_POWER_DIGITS,
     Commutation,
     Exp,
+    Sym,
     Terms,
     UnsupportedMatrixExpression,
     render_terms,
@@ -369,7 +373,13 @@ def _run(
     dependent = _dependent(data, explicit)
     source = _time_arguments(data, dependent)
     expr = parse_expression(source, limits, noncommutative=names)
-    terms = to_terms(expr, nameset)
+    powerable = frozenset(
+        name
+        for name, m in explicit.items()
+        if name not in dependent and all(x.is_Rational for x in m)
+    )
+    terms = to_terms(expr, nameset, powerable)
+    _bound_powers(terms, explicit)
     shape = shape_of(terms, shapes)
     used = matrices_in(terms)
 
@@ -412,6 +422,37 @@ def _run(
     if method is None or attempt.outcome is None:
         return _no_outcome(data, base, blocked, reason)
     return _with_outcome(problem, base, method.id, method.title, attempt.outcome, labels)
+
+
+def _bound_powers(terms: Terms, explicit: dict[str, sp.Matrix]) -> None:
+    """Refuse a product with a large power whose entries could be too long to show, before computing it.
+
+    The digits of a product grow at most like the sum over its factors, so `(A^200 B^200)^12` is bounded as a whole.
+    It is an upper bound: a nilpotent matrix may stay short, and the message does not claim otherwise."""
+    for term in terms:
+        powers = [f for f in term.factors if isinstance(f, Sym) and f.name in explicit]
+        if all(f.power <= MAX_POWER for f in powers):
+            continue
+        digits = sum(
+            f.power * _growth(explicit[f.name])
+            for f in powers
+            if all(x.is_Rational for x in explicit[f.name])
+        )
+        if digits > MAX_POWER_DIGITS:
+            large = max(powers, key=lambda f: f.power)
+            raise LimitError(
+                f"the term with {large.name}^{large.power} could have entries of more than "
+                f"{MAX_POWER_DIGITS} digits; ask for smaller powers"
+            )
+
+
+def _growth(matrix: sp.Matrix) -> float:
+    """Digits that one more factor of this rational matrix can add to the entries of a product."""
+    common = math.lcm(*(int(x.q) for x in matrix))
+    norm = max(
+        sum(abs(int(x.p) * (common // int(x.q))) for x in matrix.row(i)) for i in range(matrix.rows)
+    )
+    return math.log10(max(norm, 1)) + math.log10(common)
 
 
 def _no_outcome(
@@ -463,7 +504,7 @@ def _with_outcome(
         method=outcome.numeric_method,
         points_checked=outcome.count.checked,
         points_agreed=outcome.count.agreed,
-        passed=outcome.count.passed,
+        passed=outcome.count.passed and outcome.symbolic is not False,
         symbolic_zero=outcome.symbolic,
         symbolic_method=outcome.symbolic_method,
         note=outcome.note,

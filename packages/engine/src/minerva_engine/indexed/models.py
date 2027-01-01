@@ -68,6 +68,10 @@ class SumsInput(BaseModel):
     # Names of data whose `\\bar{x}` is the sample mean of x over the range of the sums over x (`indexed.means`);
     # a `\\bar{x}` of a name not listed stays a plain symbol.
     sample_means: list[str] = Field(default_factory=list, max_length=8)
+    # Exact numbers put in for free symbols after reading (never a summation index): `evaluate_numeric` on a sum. None:
+    # the sum stays symbolic; with a dictionary, also an empty one, every free symbol needs its number.
+    values: dict[str, str] | None = Field(default=None, max_length=32)
+    digits: int = Field(default=15, ge=1, le=50)  # significant digits of a decimal
     # `check`: the answer to be checked, keyed like the benchmark outputs ({"result": "..."})
     candidate: dict[str, str] | None = None
     # Private context only: a trusted, prior likelihood formula supplied by the caller, never the model.

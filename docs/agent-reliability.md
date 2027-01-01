@@ -411,6 +411,33 @@ delivers an unusable call, make ONE extra request for just that call's arguments
 Not done: re-asking for a call whose arguments are a valid object but fail the schema (the shape-repair layer
 owns those), and any other server.
 
+## What a turn has worked out reaches its reply
+
+In a run on 30 unseen two-turn problems (2026-12-31), 42 of 60 replies were wrong or partly right. In 20 of those 42
+the right result stood in the turn's own reasoning, its draft or a tool result, but not in the reply. Causes and changes, in
+`agent/loop.py` and `agent/second_look.py`:
+
+- **Reasoning was dropped between the calls of a turn** (12 of the 20). With `MINERVA_AGENT_KEEP_REASONING` (on) the last
+  3,000 characters of a finished call's reasoning go back to the model as the `thinking` field of its message, for the later calls
+  of this turn only, on the operator's Ollama host only. They are never shown, never part of a reply and never replayed in
+  a later turn. When the window fills, the oldest go first, before any of the conversation. A call that ended the turn
+  while reasoning hands the end of it to the closing call. Every call of a turn, the closing one too, is fitted to the
+  window by one function (`budget.fit_request`); a reply that repeats the handed-over block is shown without it.
+- **A missing independence is answered in words.** Only the user can state it, so the conditional answer that replaces a
+  bare question is asked for without tools (`second_look.user_only_premise`): a tool call would present the guess as their word.
+- **The second look ended without an answer** (14 of 29 kept drafts). It now has at least three model calls and four tool
+  calls of its own, and failures from before the draft no longer block its checks. A limit that would end it asks once for
+  its conclusion instead (`CONCLUDE_REQUEST`, no tools, up to the grace time past the limit); without an answer the draft
+  is shown as before.
+- **A cut call used up a step.** It no longer does.
+- **The closing call was told not to give a new result.** It now gives what the turn worked out and says which
+  results no tool checked. The marks and the claim check are unchanged.
+- **The second look missed a wrong quantity.** It is asked to compare every stated result with the tool results: the same
+  quantity (not its square or inverse), sign, order and convention. The equation of an identity check is no longer
+  reported to it as a result missing from the draft.
+- **The look ran without reasoning after two cuts, and told the user about "the draft".** It may now reason (within its own cap)
+  in such a turn too, and words about the draft are rewritten (`second_look._for_the_user`).
+
 ## A turn does not stop on a count while it has time
 
 The limits on steps, tool calls and repeated calls exist to bound the time a turn takes. Read replies of a longer test showed
@@ -495,6 +522,8 @@ problems (12 replies per subject) that had not been used before, once each, grad
 
 The second version was better in 28 of the 60 replies, worse in 1 and equal in 31 (sign test, p < 0.001). Counted by problem it
 was better in 19 of 30 and worse in none. Scores by subject are in [the progress table](progress.md).
+
+Since then the three other switches and the longer limits are the defaults (next section); answering twice stays off.
 
 Limits of this measurement: each version ran once on the unseen problems; the gain belongs to the whole package (longer
 limits, the three other switches and answering twice), because answering twice was not measured without the others; the

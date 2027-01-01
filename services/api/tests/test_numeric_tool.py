@@ -320,3 +320,55 @@ def test_rounded_root_is_not_labelled_as_exact(ctx: ToolContext) -> None:
     assert r"value = $\sqrt{2}$ ≈ 1.41421356237" in out.for_model
     assert "rounded decimal" in out.for_model and "computed exactly" not in out.for_model
     assert out.card.data["result_latex"] == r"\sqrt{2}"
+
+
+def test_evaluate_of_a_finite_sum_is_run_as_the_sums_tool(ctx: ToolContext) -> None:
+    out = execute(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": r"\sum_{j=1}^{M} j^2", "values": {"M": "30"}},
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    assert "action=evaluate_constant" in out.for_model and "9455" in out.for_model
+
+
+def test_a_sum_with_a_symbol_without_a_value_has_no_number(ctx: ToolContext) -> None:
+    out = execute(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": r"\sum_{j=1}^{M} j q", "values": {"M": "30"}},
+        ctx,
+    )
+    assert out.status == "unsupported", out.for_model
+    assert "no value was given for q" in out.for_model
+
+
+def test_a_missing_action_is_evaluate_only_when_nothing_else_could_be_meant() -> None:
+    model = TOOLS["evaluate_numeric"].args_model
+    for sent in ({"latex": "a+b", "values": {"a": "1", "b": "2"}}, {"expression": "2/3 + 5"}):
+        repaired, notes = repair_arguments(model, sent)
+        assert repaired["action"] == "evaluate", repaired
+        assert any("evaluate" in n.describe() for n in notes)
+    for ambiguous in (
+        {"latex": "x^2 = 2"},
+        {"latex": "x^2 - 2", "lower": "0", "upper": "2"},
+        {"latex": "x", "columns": {"x": ["1"]}},
+        {"values": {"a": "1"}},
+    ):
+        repaired, _ = repair_arguments(model, ambiguous)
+        assert "action" not in repaired, repaired
+
+
+def _sum(ctx: ToolContext, latex: str, **more: object) -> str:
+    return execute(
+        "evaluate_numeric", {"action": "evaluate", "latex": latex, **more}, ctx
+    ).for_model
+
+
+def test_a_sum_needs_every_value_and_reads_the_same_numbers(ctx: ToolContext) -> None:
+    formula = r"\sum_{j=1}^{3} j x"
+    missing = _sum(ctx, formula)
+    assert "x" in missing and "6 x" not in missing and "no value was given" in missing
+    assert r"6 \sqrt{3}" in _sum(ctx, formula, values={"x": r"\sqrt{3}"})
+    forty = _sum(ctx, r"\sum_{k=1}^{5} \frac{1}{\sqrt{k}}", digits=40)
+    assert "3.231670645876131228191827876353061742021" in forty  # mpmath at 60 digits
+    assert "undefined" in _sum(ctx, r"\sum_{j=1}^{3} \frac{x}{x}", values={"x": "0"})

@@ -20,11 +20,18 @@ visible. Numbers from an earlier tool result are labelled too; the model then sa
 
 from __future__ import annotations
 
+import re
 import uuid
 from fractions import Fraction
 from typing import Any, Literal
 
-from minerva_engine import NumericCounts, NumericInput, NumericResult
+from minerva_engine import (
+    ExpressionInput,
+    NumericCounts,
+    NumericInput,
+    NumericResult,
+    SumsInput,
+)
 from minerva_engine.numeric.models import (
     MAX_CENTERS,
     MAX_COLUMNS,
@@ -42,6 +49,7 @@ from pydantic.json_schema import SkipJsonSchema
 from .choice import numbers_in
 from .events import Card
 from .mathinput import SyntaxChoice
+from .stat_tools import SumsArgs, sums_output
 from .tools import ToolContext, ToolOutput
 
 NOT_IDENTITY = (
@@ -130,7 +138,7 @@ class NumericArgs(BaseModel):
         max_length=2_000,
         description="evaluate, evaluate_rows: the expression in LaTeX; root: the equation `left = right` (or one "
         "expression, meaning = 0), e.g. \\frac{\\pi r^2}{h} or "
-        "y - (a + b x) (not an equation; no \\sum: use evaluate_rows with show).",
+        "y - (a + b x) (not an equation).",
     )
     format: SkipJsonSchema[SyntaxChoice] = "latex"
     variable: str | None = Field(
@@ -339,7 +347,9 @@ def _lines(result: NumericResult) -> list[str]:
                 if v.decimal and v.decimal != v.exact_latex:
                     line += f" ≈ {v.decimal}"
             else:
-                digits = result.digits if result.action == "root" else 12
+                digits = (
+                    result.digits if result.action in ("root", "evaluate", "evaluate_rows") else 12
+                )
                 line = f"{v.label} ≈ {v.decimal} (numerical, {digits} significant digits)"
             direction = result.directions.get(v.key)
             if direction == "zero":
@@ -358,7 +368,39 @@ def _lines(result: NumericResult) -> list[str]:
     return lines
 
 
+_SUM_OR_PRODUCT = re.compile(r"\\(?:sum|prod)(?![A-Za-z])")
+
+
+def _evaluate_sum(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
+    """`evaluate` of an expression with a finite sum or product: the sums tool's own `evaluate_constant`."""
+    latex = args.latex or ""
+    assumptions = dict(args.assumptions)
+    for name, text in args.values.items():
+        # a whole number given for a symbol is an integer: what a bound of a range needs
+        if re.fullmatch(r"[+-]?\d+", text.strip()):
+            sign = "positive" if int(text) > 0 else "nonpositive"
+            assumptions.setdefault(name, ["integer", sign])
+    request = SumsInput(
+        expression=ExpressionInput(input=latex, format="latex", assumptions=assumptions),
+        action="evaluate_constant",
+        values=args.values,
+        digits=args.digits,
+    )
+    shown = SumsArgs(latex=latex, assumptions=args.assumptions, action="evaluate_constant")
+    output = sums_output(shown, request, ctx.engine.sums(request))
+    outside = provenance(args, ctx)
+    if outside and output.status in ("ok", "unchanged"):
+        output.for_model += f"\n{NOT_FROM_USER}: {', '.join(outside[:12])}"
+    return output
+
+
 def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
+    if (
+        args.action == "evaluate"
+        and args.format != "text"
+        and _SUM_OR_PRODUCT.search(args.latex or "")
+    ):
+        return _evaluate_sum(args, ctx)
     request = _request(args)
     result: NumericResult = ctx.engine.numeric(request)
     outside = provenance(args, ctx)

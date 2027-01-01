@@ -21,6 +21,7 @@ import os
 import platform
 import subprocess
 import sys
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,7 @@ from minerva_engine import Engine, Limits
 from minerva_knowledge import KnowledgeBase
 
 from ...settings import Settings
+from ..limits import server_limits
 from ..llm import LLMClient, LLMError, OllamaClient
 from ..loop import AgentLimits, prompt_sha
 from ..openrouter import OpenRouterClient
@@ -620,8 +622,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--base-url (or MINERVA_EVAL_BASE_URL) is required for Ollama models")
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
-    limits = AgentLimits(
-        max_steps=6,
+    limits = replace(
+        server_limits(think=bool(args.think)),
         max_seconds=args.case_timeout or args.timeout * 2,
         second_look=bool(args.second_look and args.think),
         use_time_left=bool(args.use_time_left and args.think),

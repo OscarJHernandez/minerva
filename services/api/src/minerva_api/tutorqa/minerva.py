@@ -21,7 +21,7 @@ import os
 import re
 import time
 from collections.abc import AsyncIterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import Any, Protocol
 
@@ -666,8 +666,8 @@ def inprocess_ollama(
     from minerva_knowledge import KnowledgeBase
 
     from ..agent.evaluation.cli import model_identity
+    from ..agent.limits import server_limits
     from ..agent.llm import OllamaClient
-    from ..agent.loop import AgentLimits
     from ..agent.params import defaults
     from ..agent.tools import ToolContext
     from ..settings import Settings
@@ -705,11 +705,8 @@ def inprocess_ollama(
         llm,
         ctx,
         label=label,
-        limits=AgentLimits(
-            max_steps=8,
-            max_seconds=max_seconds,
-            max_tool_calls=12,
-            second_look=bool(params.think),
+        limits=replace(
+            server_limits(think=bool(params.think)), max_steps=8, max_seconds=max_seconds
         ),
         params=params,
         identity=identity,

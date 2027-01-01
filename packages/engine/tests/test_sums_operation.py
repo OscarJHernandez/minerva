@@ -324,3 +324,12 @@ def test_an_undecided_range_says_how_to_state_the_order(engine: Engine) -> None:
     assert refused.status is Status.CONDITIONS_NOT_SATISFIED and "h = k + d" in refused.message
     stated = constant(engine, r"\sum_{j=k}^{k+d} 1", d=positive, k=positive)
     assert stated.status is Status.OK and stated.result_latex == "d + 1"
+
+
+def test_an_unprovable_range_tells_the_model_to_rewrite_and_not_to_ask(engine: Engine) -> None:
+    whole = ["integer", "positive"]
+    refused = constant(engine, r"\sum_{j=p}^{q} 1", p=whole, q=whole)
+    assert refused.reason == "range_not_provable"
+    assert "do not ask the user" in refused.message and "h = k + d" in refused.message
+    rewritten = constant(engine, r"\sum_{j=p}^{p+d} 1", p=whole, d=whole)
+    assert rewritten.status is Status.OK

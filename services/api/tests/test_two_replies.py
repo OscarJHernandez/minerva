@@ -321,5 +321,7 @@ def test_the_second_attempt_moves_a_fixed_seed_only() -> None:
 
 def test_the_watchdog_allows_for_both_attempts() -> None:
     one = AgentLimits(max_seconds=100, wrap_up_grace_seconds=10)
-    assert one.longest_seconds == 110
-    assert replace(one, answer_twice=True).longest_seconds == 220 + two_replies.COMPARE_SECONDS
+    assert (
+        one.longest_seconds == 114
+    )  # two claim checks of at least 2 s may follow the closing call
+    assert replace(one, answer_twice=True).longest_seconds == 228 + two_replies.COMPARE_SECONDS

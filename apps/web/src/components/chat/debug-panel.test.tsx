@@ -194,7 +194,7 @@ describe("DebugPanel", () => {
     expect(blocks).toHaveLength(1); // only the call that thought
     expect(blocks[0]).toHaveTextContent("Model reasoning, call 1 · 29 characters");
     expect(blocks[0]).toHaveTextContent("I should call simplify first.");
-    expect(blocks[0]).toHaveTextContent("never sent back to the model");
+    expect(blocks[0]).toHaveTextContent("never for a later answer and never to OpenRouter");
   });
 
   it("says when the reasoning was cut", () => {

@@ -85,7 +85,7 @@ def test_observer_watchdog_allows_the_live_turn_to_finish_its_closing_reply(monk
     monkeypatch.setattr(runner, "run_agent", closing_reply)
     monkeypatch.setattr(runner.asyncio, "wait_for", drive_with_virtual_clock)
     observation = asyncio.run(runner.observe(ReplayLLM([]), CASES[0], ctx, limits))
-    assert observed_timeouts == [255]
+    assert observed_timeouts == [259]
     assert observation.final and observation.final["stop_reason"] == "time_limit"
     assert not observation.error
 

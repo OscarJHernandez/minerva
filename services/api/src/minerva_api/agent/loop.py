@@ -40,9 +40,9 @@ from .arguments import repair_arguments
 from .budget import (
     estimate_tokens,
     fit_history_shortening,
+    fit_request,
     message_chars,
     request_chars,
-    words_limit,
 )
 from .card_equations import result_formula, result_restrictions
 from .choice import asks_for_the_closed_form, delegation_active, names_a_method, numbers_in
@@ -240,7 +240,8 @@ class AgentLimits:
     @property
     def longest_seconds(self) -> float:
         """The longest a whole turn may take, closing calls included."""
-        one = self.max_seconds + self.wrap_up_grace_seconds
+        # The closing's claim check and the reply's may each start at the deadline.
+        one = self.max_seconds + self.wrap_up_grace_seconds + 2 * CLAIM_CHECK_MIN_SECONDS
         return 2 * one + COMPARE_SECONDS if self.answer_twice else one
 
 
@@ -336,36 +337,57 @@ THINKING_CUT_NOTICE = (
     "decide the next step, then call the tool through the tool interface or answer the user."
 )
 REASONING_TAIL = 6_000  # characters of the cut reasoning handed to the next call
+# Characters of a finished call's reasoning kept for the later calls of the turn.
+CARRIED_REASONING = 3_000
+GO_ON = "Go on from it, do not start over, and let a tool check the decisive step"
+ANSWER_FROM_IT = "If it reached a result, give that result in your answer"
 
 
-def _reasoning_so_far(step: _Step, notice: str) -> str:
+def _conditional_request(words_only: bool) -> str:
+    return second_look.CONDITIONAL_IN_WORDS if words_only else second_look.CONDITIONAL_REQUEST
+
+
+def _reasoning_so_far(tail: str, notice: str, then: str = GO_ON) -> str:
     """The notice of a cut call with the end of its own reasoning, so that the next call goes on from there."""
-    if not step.thinking_tail.strip():
+    if not tail.strip():
         return notice
     return (
-        f"{notice}\nThis is the end of your own reasoning so far. Nothing in it was checked. Go on from it, do not "
-        "start over, and let a tool check the decisive step:\n<reasoning>\n"
-        f"{step.thinking_tail.strip()}\n</reasoning>"
+        f"{notice}\nThis is the end of your own reasoning so far. Nothing in it was checked. {then}:\n"
+        f"<reasoning>\n{tail.strip()}\n</reasoning>"
     )
+
+
+def _carried(step: _Step, limits: AgentLimits) -> dict[str, str]:
+    """The end of a finished call's reasoning as the `thinking` field of its assistant message. Without it the
+    next call of the turn starts from the tool results alone: in 12 of 42 wrong replies of one measured run
+    the right result stood only there. For this turn's requests: never shown, stored as reply or replayed."""
+    tail = step.thinking_tail.strip()
+    if not limits.keep_reasoning or not tail:
+        return {}
+    cut = step.thinking_chars > CARRIED_REASONING
+    return {"thinking": ("[...] " if cut else "") + tail[-CARRIED_REASONING:]}
 
 
 THINKING_EXHAUSTED_NOTICE = (
     NOTICE_PREFIX
     + "Your reasoning used the whole reply, or ran too long, and no answer was written. Do not reason at length again: "
-    "call the next tool through the tool interface, or answer the user now, briefly, from what you have."
+    "call the next tool through the tool interface, or answer the user now, briefly, from what you have. "
+    "If your reasoning reached a result, state it and say that no tool checked it."
 )
 WRAP_UP_NOTICE = (
     NOTICE_PREFIX
-    + "Stop calling tools. Answer the user's question now using the tool results above. Say once which "
-    "steps a tool verified. For steps the tools did not establish, explain what remains to be checked "
-    "without supplying a new computed result."
+    + "Stop calling tools. Answer the user's question now, every part of it, result first, from the tool results "
+    "above and your own working so far. Say once which steps a tool verified. Give a result that only your own "
+    "working reached too, and say that no tool checked it; if there is none, say what remains to be done. Call "
+    "a statement of the user wrong only if a tool result or a complete step of your working shows it. Do not "
+    "recount the calls you made."
 )
 # Added after WRAP_UP_NOTICE when the time limit ended the turn: an equation no tool checked is kept in the
 # closing but marked (`CLOSING_UNCHECKED_MARK`), so words and the checked results are preferred, and a hint
 # the user asked for must come in words (QA after PR 311: a student's request for a hint ended with the fixed
 # summary).
 TIME_LIMIT_WRAP_UP_NOTE = (
-    " The time for this answer is up. Write in words and use the checked results above: Minerva marks "
+    " The time for this answer is up, so be brief and explain in words around the equations: Minerva marks "
     "every equation that no tool checked as unchecked. If the user asked for a hint or the next step, "
     "give it in words."
 )
@@ -488,6 +510,8 @@ DROPPED_ASSUMPTIONS_NOTE = (
 )
 MAX_UNPRODUCTIVE = 3  # consecutive executed calls that established nothing
 MAX_FRUITLESS = 6  # calls since the last result: from here on the count of calls is not extended
+LOOK_STEPS = 3  # model calls the second look has at least, whatever the turn used before it
+LOOK_CALLS = 4  # tool calls it has at least
 MAX_REPEATS = 2  # identical calls in one turn before the turn is wrapped up
 MIN_WRAP_UP_SECONDS = 3.0
 # A model call with thinking on is made only while at least this much of the turn is left; later calls in the
@@ -1229,6 +1253,13 @@ async def _run_turn(
     extra_steps = 0  # steps allowed beyond `limits.max_steps` because the turn has time left
     # The stop a count would have caused, once the model was asked for its answer instead (one per turn).
     replaced_stop: tuple[StopReason, str | None, ErrorCategory | None] | None = None
+    # The second look was asked for its conclusion: no more tools, and the grace time may be used.
+    concluding = False
+    words_only = (
+        False  # the conditional answer rests on a premise no tool call may state for the user
+    )
+    look_call_cap = 0  # tool calls allowed up to the end of the second look
+    cut_reasoning = ""  # the end of the reasoning of the call that ended the turn
     step = 0
 
     def remaining() -> float:
@@ -1243,7 +1274,24 @@ async def _run_turn(
     def tool_call_cap() -> int:
         # More calls only while they lead somewhere: a run of failures ends at the ordinary count.
         extend = tool_calls_made - calls_at_result < MAX_FRUITLESS and time_is_left()
-        return limits.max_tool_calls * (2 if extend else 1)
+        cap = limits.max_tool_calls * (2 if extend else 1)
+        return max(cap, look_call_cap) if held.draft is not None else cap
+
+    def conclude_look() -> bool:
+        """Ask the second look once for its conclusion instead of showing a draft that it may have refuted. In a
+        measured run 14 of 29 drafts were shown because the turn ended inside the look."""
+        nonlocal concluding, look_now, max_steps
+        if (
+            held.draft is None
+            or concluding
+            or remaining() + limits.wrap_up_grace_seconds <= second_look.CONCLUDE_SECONDS
+        ):
+            return False
+        concluding = look_now = True
+        max_steps = max(max_steps, step + 1)
+        messages.append({"role": "user", "content": second_look.CONCLUDE_REQUEST})
+        tracer.emit(AgentRetry, max(step, 1), reason=RetryReason.SECOND_LOOK, attempt=3)
+        return True
 
     checking_own_step = verify_note_due(user_messages)
 
@@ -1442,8 +1490,13 @@ async def _run_turn(
                 if needed:
                     causes.setdefault(needed, "route")
         while not restated and step < max_steps:
-            if remaining() <= 0 or (
-                step > 0 and remaining() <= _reserve(limits, _last_call_seconds(debug))
+            if (
+                not concluding
+                and (
+                    remaining() <= 0
+                    or (step > 0 and remaining() <= _reserve(limits, _last_call_seconds(debug)))
+                )
+                and not conclude_look()
             ):
                 stop = StopReason.TIME_LIMIT
                 break
@@ -1457,24 +1510,21 @@ async def _run_turn(
                 if routed_now is None:
                     tool_calls_made += 1
             tools_now = (
-                # Asked for its answer: no tools, except to check a finding of the second look.
+                # Asked for its answer: no tools, except while the second look checks it.
                 []
-                if replaced_stop is not None and not look_now
+                if concluding or words_only or (replaced_stop is not None and held.draft is None)
                 else _schemas_for(tool_names(active, toolset))
             )
             system_now = prompt_for(active, toolset)
             trimmed = 0
             if params is not None:
-                reserve = min(params.num_predict or 4096, params.num_ctx // 4)
-                current = messages[1 + kept_history :]
-                tools_chars = len(json.dumps(tools_now))
-                fixed = len(system_now) + tools_chars + sum(message_chars(m) for m in current)
-                limit = params.num_ctx - reserve
-                kept, trimmed, shortened = fit_history_shortening(
+                kept, trimmed, shortened, current = fit_request(
                     history,
-                    fixed_chars=fixed,
-                    limit_tokens=limit,
-                    words_limit_tokens=words_limit(params.num_ctx, reserve, tools_chars),
+                    messages[1 + kept_history :],
+                    system_chars=len(system_now),
+                    tools_chars=len(json.dumps(tools_now)),
+                    num_ctx=params.num_ctx,
+                    num_predict=params.num_predict,
                 )
                 if params.history_tokens:
                     kept, more_dropped, more = fit_history_shortening(
@@ -1533,7 +1583,10 @@ async def _run_turn(
                 result = _Step(calls=[routed_now.call])
             else:
                 client, once = (once or llm), None
-                if client is llm and (thinking_retried or remaining() < THINKING_MIN_SECONDS):
+                # The look still reasons after two cuts: it checks a finished text, it has its own cap, and its
+                # conclusion is asked for when it is cut. Without reasoning it replaced a wrong result by another.
+                no_more = thinking_retried and not (looking and limits.keep_reasoning)
+                if client is llm and (no_more or remaining() < THINKING_MIN_SECONDS):
                     # Once thinking has used a whole reply in this turn, the rest of the turn answers without it
                     # (on a hard problem the next call thought past the budget again: tutor QA smoke run 3).
                     # Too little of the turn is left for a thinking call (60-135 s on a hard problem in the
@@ -1550,7 +1603,7 @@ async def _run_turn(
                         and cap is not None
                     ):
                         cap = min(cap, limits.retry_thinking_seconds)
-                call_seconds = remaining()
+                call_seconds = remaining() + (limits.wrap_up_grace_seconds if concluding else 0.0)
                 if (
                     cap is not None
                     and tools_now
@@ -1562,6 +1615,9 @@ async def _run_turn(
                     cap = min(cap, call_seconds - retry_seconds)
                 if looking and cap is not None:
                     cap = min(cap, second_look.MAX_THINKING_SECONDS)
+                if concluding and cap is not None:
+                    # Leaves time to ask for the conclusion without reasoning.
+                    cap = max(1.0, min(cap, call_seconds - second_look.CONCLUDE_SECONDS - 5.0))
                 async for ev in _model_step(
                     client, messages, tools_now, call_seconds, cap, hold=hold_now or hold_draft
                 ):
@@ -1610,6 +1666,8 @@ async def _run_turn(
                 )
             text = result.text
             calls, aliases = _resolve_calls(result.calls)
+            if concluding:
+                calls = []  # none was offered
             if hold_now and text:
                 text = ""
                 async for ev in guard_reply(result.text, bool(calls), step):
@@ -1625,12 +1683,12 @@ async def _run_turn(
                 and limits.keep_reasoning
                 and not look_finished
                 and callable(conclude)
-                and (result.thinking_cut or _finish(result) == "length")
+                and _finish(result) in ("thinking_cut", "length", "timeout")
                 and result.thinking_tail.strip()
-                and remaining() > second_look.CONCLUDE_SECONDS
+                and remaining() + limits.wrap_up_grace_seconds > second_look.CONCLUDE_SECONDS
             ):
                 # Its reasoning may already hold the correction: ask once for the conclusion, without more reasoning.
-                look_finished = True
+                look_finished = concluding = True
                 once = conclude()
                 look_now = True
                 max_steps += 1
@@ -1665,11 +1723,12 @@ async def _run_turn(
                     asked_conditionally = True
                     held.draft = settled
                     max_steps += 1
+                    words_only = second_look.user_only_premise(trace)
                     messages += [
                         {"role": "assistant", "content": settled},
-                        {"role": "user", "content": second_look.CONDITIONAL_REQUEST},
+                        {"role": "user", "content": _conditional_request(words_only)},
                     ]
-                    look_now = True
+                    look_now, concluding = True, False
                     tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=2)
                     continue
                 text, held.draft = settled, None
@@ -1721,6 +1780,7 @@ async def _run_turn(
                 )
                 asked_back = limits.answer_conditionally and second_look.asks_back(text, trace)
                 asked_conditionally = asked_back
+                words_only = asked_back and second_look.user_only_premise(trace)
                 setup = ""
                 if (
                     limits.setup_check
@@ -1756,13 +1816,19 @@ async def _run_turn(
                         )
                 look_now = True
                 debug.second_look_findings = len(found)
-                max_steps += 1  # the second look is not one of the turn's steps
+                # The second look is not one of the turn's steps, and what went wrong on the way to the
+                # draft does not count against its checks.
+                max_steps = max(max_steps, step + LOOK_STEPS)
+                look_call_cap = tool_calls_made + LOOK_CALLS
+                repeats = unproductive = 0
+                dead_ends.clear()
+                fail_counts.clear()
                 tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=1)
                 messages += [
-                    {"role": "assistant", "content": text},
+                    {"role": "assistant", "content": text, **_carried(result, limits)},
                     {
                         "role": "user",
-                        "content": second_look.CONDITIONAL_REQUEST
+                        "content": _conditional_request(words_only)
                         if asked_back
                         else second_look.notice(found, setup),
                     },
@@ -1778,6 +1844,7 @@ async def _run_turn(
             if result.timed_out:
                 stop = StopReason.TIME_LIMIT
                 cut_mid_text = bool(text)
+                cut_reasoning = result.thinking_tail
                 if text:
                     full_text.append(text)
                     order.append(text)
@@ -1907,12 +1974,13 @@ async def _run_turn(
                 # shorter retry cap, with a notice to reason briefly. Turning thinking off here made the rest of
                 # the turn answer without reasoning (tutor QA rerun 2026-12-07: wrong maths 4 -> 18 sessions).
                 thinking_cuts += 1
+                max_steps += 1  # nothing was done in this step
                 debug.thinking_exhausted += 1
                 tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
                 messages.append(
                     {
                         "role": "user",
-                        "content": _reasoning_so_far(result, THINKING_CUT_NOTICE)
+                        "content": _reasoning_so_far(result.thinking_tail, THINKING_CUT_NOTICE)
                         if limits.keep_reasoning
                         else THINKING_CUT_NOTICE,
                     }
@@ -1931,6 +1999,7 @@ async def _run_turn(
                 # switch it off, with a notice to answer. Nothing mathematical is repeated.
                 thinking_retried = True
                 thinking_cuts += int(result.thinking_cut)
+                max_steps += 1
                 debug.thinking_exhausted += 1
                 tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
                 switch = getattr(llm, "without_thinking", None)
@@ -1939,7 +2008,9 @@ async def _run_turn(
                 messages.append(
                     {
                         "role": "user",
-                        "content": _reasoning_so_far(result, THINKING_EXHAUSTED_NOTICE)
+                        "content": _reasoning_so_far(
+                            result.thinking_tail, THINKING_EXHAUSTED_NOTICE
+                        )
                         if limits.keep_reasoning
                         else THINKING_EXHAUSTED_NOTICE,
                     }
@@ -1949,6 +2020,7 @@ async def _run_turn(
                 # Reasoned past the cap again (or too little time is left to ask again): nothing to show. The
                 # turn ends as cut by time, so the closing call below answers from what the turn has.
                 stop = StopReason.TIME_LIMIT
+                cut_reasoning = result.thinking_tail
                 break
             if text:
                 full_text.append(text)
@@ -1970,6 +2042,7 @@ async def _run_turn(
                     "tool_calls": [
                         {"id": c.id, "name": c.name, "arguments": c.arguments} for c in calls
                     ],
+                    **_carried(result, limits),
                 }
             )
             all_malformed = all(c.malformed or not c.name for c in calls)
@@ -2620,6 +2693,8 @@ async def _run_turn(
                 malformed_streak = 0
             if stop is StopReason.TOOL_CALL_LIMIT:
                 pass  # below: the answer is asked for if the turn has time left
+            elif stop is StopReason.TIME_LIMIT and held.draft is not None:
+                pass  # below: the second look is asked for its conclusion
             elif stop is not StopReason.COMPLETED:
                 break
             elif repeats >= MAX_REPEATS or unproductive >= MAX_UNPRODUCTIVE:
@@ -2632,9 +2707,12 @@ async def _run_turn(
                 if extra_steps < limits.max_steps and time_is_left():
                     max_steps += 1
                     extra_steps += 1
-                elif limits.use_time_left and held.draft is None:
+                elif limits.use_time_left or held.draft is not None:
                     stop = StopReason.STEP_LIMIT
             if stop is not StopReason.COMPLETED:
+                if conclude_look():
+                    stop, stop_trigger, failure_category = StopReason.COMPLETED, None, None
+                    continue
                 if replaced_stop is None and held.draft is None and time_is_left():
                     # A count ended the tool calls and there is time: the model writes its answer in an
                     # ordinary call (thinking, the second look), not in the short closing call.
@@ -2646,7 +2724,7 @@ async def _run_turn(
                     continue
                 break
             if (
-                step == limits.max_steps - 1
+                step == max_steps - 1
                 and limits.max_steps > 1
                 and not time_is_left()
                 and messages
@@ -2716,7 +2794,23 @@ async def _run_turn(
             notice = WRAP_UP_NOTICE
             if stop is StopReason.TIME_LIMIT:
                 notice += TIME_LIMIT_WRAP_UP_NOTE
+            if limits.keep_reasoning:
+                notice = _reasoning_so_far(cut_reasoning, notice, ANSWER_FROM_IT)
             messages.append({"role": "user", "content": notice})
+            if params is not None and messages[0].get("role") == "system":
+                # No tools are offered, but the notice may carry reasoning: the request is fitted like every other.
+                kept, trimmed, shortened, current = fit_request(
+                    messages[1 : 1 + kept_history],
+                    messages[1 + kept_history :],
+                    system_chars=len(str(messages[0]["content"])),
+                    tools_chars=0,
+                    num_ctx=params.num_ctx,
+                    num_predict=params.num_predict,
+                )
+                debug.history_dropped += trimmed
+                debug.history_shortened = max(debug.history_shortened, shortened)
+                messages = [messages[0], *kept, *current]
+                kept_history = len(kept)
             step += 1
             tracer.emit(
                 LLMRequest,

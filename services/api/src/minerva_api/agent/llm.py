@@ -281,6 +281,8 @@ def ollama_messages(messages: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                         {"function": {"name": c["name"], "arguments": c["arguments"]}}
                         for c in m["tool_calls"]
                     ],
+                    # The end of that call's reasoning, when the loop carries it (`loop._carried`).
+                    **({"thinking": m["thinking"]} if m.get("thinking") else {}),
                 }
             )
         elif m.get("role") == "tool":

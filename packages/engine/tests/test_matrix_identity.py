@@ -399,3 +399,11 @@ def test_entries_with_a_parameter_or_an_abstract_matrix_keep_the_sampling_wordin
     )
     assert mixed.status is Status.OK
     assert "random real matrices" in mixed.message
+
+
+@pytest.mark.parametrize("unit", ["i", "I", r"\mathrm{i}", "2 i"])
+def test_an_imaginary_unit_in_an_entry_is_never_sampled_as_real(check, unit: str) -> None:
+    rotation = {"name": "Q", "entries": [["0", "-" + unit], [unit, "0"]]}
+    r = check("Q*Q = eye(2)", [rotation])
+    assert r.status is Status.UNSUPPORTED, r.message
+    assert "action evaluate" in r.message and "quantum_operators" in r.message

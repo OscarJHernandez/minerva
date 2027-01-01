@@ -34,10 +34,12 @@ from typing import Any
 import mpmath as mp
 import sympy as sp
 
+from ..build import MAX_NARROW_ARGUMENT
 from ..errors import MinervaMathError
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
+from ..substitution import put_in
 from . import compute
 from .models import NumericCheck, NumericInput, NumericReason, NumericResult, NumericValue
 
@@ -89,6 +91,7 @@ def _parse(text: str, data: NumericInput, limits: Limits, denominators: list[sp.
             ExpressionInput(input=text, format=data.format, assumptions=data.assumptions),
             limits,
             denominators,
+            special_functions=compute.SPECIAL,
         )
     except MinervaMathError as exc:
         raise _refuse(Status.PARSE_ERROR, "parse_error", str(exc)) from exc
@@ -263,10 +266,19 @@ def root(data: NumericInput, limits: Limits) -> NumericResult:
         given_value = compute.read_number(given[name][1], f"the value of {given[name][0]}")
         subs[symbol] = compute._rational(given_value)
         compute._check_assumptions(symbol, subs[symbol], given[name][0])
-    function_expr = residual.xreplace(subs)
+    fixed = [  # special functions of the parameters alone are checked before SymPy evaluates them
+        node for node, _ in compute.special_arguments(residual) if unknown not in node.free_symbols
+    ]
+    if not compute._special_agrees(sp.Add(*(sp.Dummy() * node for node in fixed)), subs):
+        return _not_verified("mpmath and SciPy disagree on a special function of the given values")
+    function_expr = put_in(residual, subs)
     lam = sp.lambdify(unknown, function_expr, modules="mpmath", dummify=True)
+    arguments = [a for _, found in compute.special_arguments(function_expr) for a in found]
+    sizes = sp.lambdify(unknown, arguments, modules="mpmath", dummify=True)
 
     def function(x: mp.mpf) -> Any:
+        if arguments and any(mp.im(a) != 0 or abs(a) > MAX_NARROW_ARGUMENT for a in sizes(x)):
+            raise compute.special_refusal()
         return lam(x)
 
     digits = data.digits
@@ -318,6 +330,10 @@ def root(data: NumericInput, limits: Limits) -> NumericResult:
             "bisection and the Illinois method did not give the same root; no value is shown"
         )
     r = bisected
+    with mp.workdps(30):
+        agrees = compute._special_agrees(function_expr, {unknown: sp.Float(str(r), 30)})
+    if not agrees:
+        return _not_verified("mpmath and SciPy disagree on a special function at the root")
     shown = mp.nstr(r, digits, strip_zeros=False)
     root_fraction = _frac(r, shown_dps)
     unit = Fraction(max(1, int(abs(root_fraction)) + 1), 10**digits)
@@ -356,7 +372,7 @@ def root(data: NumericInput, limits: Limits) -> NumericResult:
         )
     for d in denominators:
         d_at = abs(
-            mp.mpmathify(sp.lambdify(unknown, d.xreplace(subs), modules="mpmath", dummify=True)(r))
+            mp.mpmathify(sp.lambdify(unknown, put_in(d, subs), modules="mpmath", dummify=True)(r))
         )
         if d_at < MIN_DENOMINATOR:
             raise _refuse(

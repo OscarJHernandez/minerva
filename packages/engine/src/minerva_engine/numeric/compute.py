@@ -31,6 +31,7 @@ fractions, at most `MAX_NUMBER_CHARS` characters with an exponent of at most `MA
 
 from __future__ import annotations
 
+import math
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -39,14 +40,16 @@ from typing import Any
 
 import mpmath as mp
 import numpy as np
+import scipy.special
 import sympy as sp
 
-from ..build import RESERVED_NAMES
-from ..errors import MinervaMathError, diagnostic_of
+from ..build import MAX_NARROW_ARGUMENT, RESERVED_NAMES
+from ..errors import LimitError, MinervaMathError, diagnostic_of
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
 from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
+from ..substitution import can_write, put_in
 from .models import (
     MAX_EXPONENT,
     Assignment,
@@ -63,7 +66,13 @@ DPS = 80  # digits of the independent mpmath route
 TOL = mp.mpf("1e-50")  # relative agreement required between the exact value and the mpmath route
 FLOOR = mp.mpf("1e-70")  # absolute: below this both are zero to the precision of the inputs
 FLOAT_TOL = 1e-12  # relative agreement of the NumPy float64 order statistics
+SPECIAL = frozenset({"digamma", "zeta"})  # special functions read here, of real arguments only
+SPECIAL_TOL = 1e-9  # mpmath against SciPy for one special-function value
+RETRY_DPS = (
+    400  # a zero divisor at `DPS` digits may be a cancellation (1/(sqrt(x^2 + 1) - x) at x = 10^50)
+)
 TIDY_OPS = 60  # the exact value is tidied by `simplify` only below this many operations
+TIDY_NUMBER = 100  # with a logarithm and a larger numerator or denominator, the logarithms are left as they are
 
 MP_ROUTE = f"mpmath at {DPS} digits on the original expression (no simplification)"
 SUMMARY_ROUTE = f"mpmath at {DPS} digits (two-pass variance) and NumPy float64 (median, min, max)"
@@ -212,6 +221,8 @@ def _number_mpf(value: Fraction | sp.Expr) -> mp.mpf:
 
 def _terminating(value: sp.Rational, digits: int) -> str | None:
     """The exact decimal of a rational whose decimal expansion ends within `digits` significant digits."""
+    if not can_write(value):
+        return None
     q = int(value.q)
     twos = fives = 0
     while q % 2 == 0:
@@ -258,8 +269,8 @@ def _value(key: str, label: str, exact: sp.Expr, digits: int) -> NumericValue:
     return NumericValue(
         key=key,
         label=label,
-        exact_latex=to_latex(exact),
-        exact_text=str(exact),
+        exact_latex=to_latex(exact) if can_write(exact) else None,
+        exact_text=str(exact) if can_write(exact) else None,
         decimal=_decimal(exact, digits),
         rational=bool(exact.is_Rational),
     )
@@ -322,11 +333,25 @@ def _is_undefined(value: sp.Expr) -> bool:
     )
 
 
+def _tidy(value: sp.Expr) -> sp.Expr:
+    """`simplify`, but never combining logarithms with large rational coefficients.
+
+    `simplify` runs `logcombine`, which turns `c log a` into `log(a^c)`: for c = 1226079/354772 that is an integer
+    with millions of digits (7 s and more for one evaluation). With a large number present every logarithm is an
+    opaque symbol while the rest is tidied.
+    """
+    large = any(max(abs(n.p), n.q) > TIDY_NUMBER for n in value.atoms(sp.Rational))
+    if not (large and value.has(sp.log)):
+        return sp.simplify(value)
+    hidden = {log: sp.Dummy() for log in value.atoms(sp.log)}
+    return sp.simplify(value.xreplace(hidden)).xreplace({d: log for log, d in hidden.items()})
+
+
 def _exact_value(expr: sp.Expr, values: Mapping[sp.Symbol, sp.Expr]) -> sp.Expr:
     """The exact route: the exact values put into the tree, then a bounded tidy (kept only if it is shorter)."""
-    value = expr.xreplace(values)
+    value = put_in(expr, values)
     if not _is_undefined(value) and sp.count_ops(value) <= TIDY_OPS:
-        tidy = sp.simplify(value)
+        tidy = _tidy(value)
         if sp.count_ops(tidy) < sp.count_ops(value):
             value = tidy
     return value
@@ -342,7 +367,14 @@ def _independent_value(
         )
     except (SyntaxError, TypeError, NameError, KeyError):
         return None
-    with mp.workdps(DPS):
+    out = _run(function, values, DPS)
+    return _run(function, values, RETRY_DPS) if out is UNDEFINED else out
+
+
+def _run(
+    function: Callable[..., Any], values: Sequence[Fraction | sp.Expr], dps: int
+) -> mp.mpc | _Undefined | None:
+    with mp.workdps(dps):
         try:
             out = mp.mpc(function(*(_number_mpf(v) for v in values)))
         except ZeroDivisionError:
@@ -352,6 +384,58 @@ def _independent_value(
         if not (mp.isfinite(out.real) and mp.isfinite(out.imag)):
             return UNDEFINED
         return out
+
+
+def special_arguments(expr: sp.Expr) -> list[tuple[sp.Expr, tuple[sp.Expr, ...]]]:
+    """Every digamma and zeta value of the expression with its arguments."""
+    return [
+        *((n, tuple(n.args)) for n in expr.atoms(sp.zeta)),
+        *((n, tuple(n.args[1:])) for n in expr.atoms(sp.polygamma) if n.args[0] == 0),
+    ]
+
+
+def special_refusal() -> NumericRefusal:
+    return NumericRefusal(
+        Status.UNSUPPORTED,
+        "parse_error",
+        f"digamma and zeta are evaluated here for real arguments up to {MAX_NARROW_ARGUMENT} in "
+        "size; complex_plane (action value) evaluates them at a complex point",
+    )
+
+
+def _special_agrees(expr: sp.Expr, values: Mapping[sp.Symbol, sp.Expr]) -> bool:
+    """Every digamma and zeta of the expression, at its argument, by mpmath and again by SciPy.
+
+    The exact route and the mpmath route both evaluate these functions with mpmath, so SciPy is the independent
+    one. A non-real argument and an argument above `MAX_NARROW_ARGUMENT` are refusals. At a pole the routes decide;
+    an argument that double precision cannot tell from a pole has no second value, so nothing is shown.
+    """
+    for node, arguments in special_arguments(expr):
+        exact = [put_in(a, values) for a in arguments]
+        numbers = [sp.N(a, 40) for a in exact]
+        if not all(x.is_real and abs(x) <= MAX_NARROW_ARGUMENT for x in numbers):
+            raise special_refusal()
+        floats = [float(x) for x in numbers]
+        digamma = isinstance(node, sp.polygamma)
+        with mp.workdps(40):
+            points = [mp.mpf(str(x)) for x in numbers]
+            try:
+                mine = mp.digamma(*points) if digamma else mp.zeta(*points)
+            except (ValueError, ZeroDivisionError):
+                continue
+        if not mp.isfinite(mine):
+            continue
+        other = float(scipy.special.digamma(*floats) if digamma else scipy.special.zeta(*floats))
+        if not math.isfinite(other):
+            return False
+        if not abs(mine - other) <= SPECIAL_TOL * max(1.0, abs(other)):
+            return False
+    return True
+
+
+def vanishing(denominators: Sequence[sp.Expr], values: Mapping[sp.Symbol, sp.Expr]) -> bool:
+    """Whether something divided by while reading is zero or undefined at these values."""
+    return any(_is_undefined(at) or at == 0 for at in (put_in(d, values) for d in denominators))
 
 
 def _check_assumptions(symbol: sp.Symbol, value: sp.Expr, given: str) -> None:
@@ -473,6 +557,7 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
             ExpressionInput(input=expression, format=data.format, assumptions=assumptions),
             limits,
             denominators,
+            special_functions=SPECIAL,
         )
     except MinervaMathError as exc:
         raise NumericRefusal(
@@ -526,7 +611,8 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
     )
     read = {given[s.name][0]: str(subs[s]) for s in symbols}
 
-    cancelled = any(_is_undefined(d.xreplace(subs)) or d.xreplace(subs) == 0 for d in denominators)
+    special_ok = _special_agrees(expr, subs)
+    cancelled = vanishing(denominators, subs)
     exact = _exact_value(expr, subs)
     independent = _independent_value(expr, symbols, fractions)
     exact_undefined = cancelled or _is_undefined(exact)
@@ -542,6 +628,8 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
         comparison.same(False)
     else:
         comparison.mp(exact, independent)
+    if not special_ok:
+        comparison.same(False)
     check = comparison.done()
     if not check.passed:
         return NumericResult(
@@ -871,6 +959,13 @@ def numeric(data: NumericInput, limits: Limits) -> NumericResult:
             reason=exc.reason,
             message=str(exc),
             diagnostic=exc.diagnostic,
+        )
+    except LimitError as exc:
+        result = NumericResult(
+            status=Status.RESOURCE_LIMIT,
+            action=data.action,
+            reason="resource_limit",
+            message=str(exc),
         )
     result.digits = data.digits
     result.duration_ms = (time.monotonic() - start) * 1000

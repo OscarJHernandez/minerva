@@ -662,3 +662,80 @@ def test_canonical_form_orders_commuting_matrices_and_nothing_else() -> None:
     assert canonicalize(terms, Commutation()).terms == terms
     swapped = canonicalize(terms, Commutation(frozenset({frozenset("AB")})))
     assert swapped.terms != terms and swapped.assumptions == ["AB = BA"]
+
+
+def test_large_power_of_an_explicit_rational_matrix(engine: Engine) -> None:
+    shear = explicit("A", [["1", "1"], ["0", "1"]])
+    r = mc(engine, "A^{137}", [shear], action="evaluate")
+    assert r.status is Status.OK and r.result_entries == [["1", "137"], ["0", "1"]]
+    assert r.verification is not None and "Cayley-Hamilton" in r.verification.method
+    # Fibonacci numbers, by the recurrence: [[1,1],[1,0]]^n = [[F(n+1), F(n)], [F(n), F(n-1)]]
+    f = [0, 1]
+    while len(f) < 102:
+        f.append(f[-1] + f[-2])
+    fib = mc(engine, "B^{100}", [explicit("B", [["1", "1"], ["1", "0"]])], action="evaluate")
+    assert fib.status is Status.OK
+    assert fib.result_entries == [[str(f[101]), str(f[100])], [str(f[100]), str(f[99])]]
+
+
+@pytest.mark.parametrize(
+    ("source", "decl"),
+    [
+        ("A^{40}", abstract("A", 2)),  # no entries
+        ("A^{201}", explicit("A", [["1", "1"], ["0", "1"]])),  # above the limit
+        ("A^{40}", explicit("A", [["x", "1"], ["0", "1"]])),  # a symbol in an entry
+    ],
+)
+def test_the_real_power_limit_is_said(engine: Engine, source: str, decl: MatrixDecl) -> None:
+    r = mc(engine, source, [decl], action="evaluate")
+    assert r.status is Status.UNSUPPORTED and r.result_latex is None
+    assert "up to 12" in r.message and "up to 200" in r.message
+
+
+def test_a_power_with_too_many_digits_is_not_computed(engine: Engine) -> None:
+    r = mc(engine, "A^{200}", [explicit("A", [["10^{9}", "1"], ["0", "1"]])], action="evaluate")
+    assert r.status is Status.RESOURCE_LIMIT and "digits" in r.message
+
+
+def test_the_digits_of_a_product_of_powers_are_bounded_as_a_whole(engine: Engine) -> None:
+    ab = [explicit("A", [["10", "1"], ["0", "1"]]), explicit("B", [["7", "1"], ["0", "1"]])]
+    r = mc(engine, r"(A^{200}B^{200})^{12}", ab, action="evaluate")
+    assert r.status is Status.RESOURCE_LIMIT and "could have entries of more than" in r.message
+    short = mc(engine, "A^{20}B^{20}", ab, action="evaluate")
+    assert short.status is Status.OK and short.result_entries is not None
+    assert short.result_entries[1][1] == "1" and short.result_entries[0][0] == str(70**20)
+
+
+def test_a_failed_exact_leg_is_reported_as_a_failed_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    from minerva_engine.matrix import matrix_calculus, methods
+
+    right = methods.cayley_hamilton_power
+    # a difference below what the numerical leg can see: only the exact leg rejects it
+    tiny = sp.Rational(1, 10**60)
+    monkeypatch.setattr(
+        methods, "cayley_hamilton_power", lambda m, n: right(m, n) + tiny * sp.eye(m.rows)
+    )
+    request = MatrixCalculusInput(
+        expression=ExpressionInput(input="A^{30}", format="latex"),
+        matrices=[DIAG],
+        action="evaluate",
+    )
+    r = matrix_calculus(request, Limits(timeout_seconds=60))
+    assert r.status is Status.NOT_VERIFIED and r.result_latex is None
+    assert r.verification is not None and not r.verification.passed
+
+
+def test_a_wrong_large_power_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    from minerva_engine.matrix import matrix_calculus, methods
+
+    right = methods.cayley_hamilton_power
+    monkeypatch.setattr(methods, "cayley_hamilton_power", lambda m, n: right(m, n) + sp.eye(m.rows))
+    r = matrix_calculus(
+        MatrixCalculusInput(
+            expression=ExpressionInput(input="A^{30}", format="latex"),
+            matrices=[DIAG],
+            action="evaluate",
+        ),
+        Limits(timeout_seconds=60),
+    )
+    assert r.status is Status.NOT_VERIFIED and r.result_latex is None

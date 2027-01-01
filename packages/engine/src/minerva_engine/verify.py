@@ -342,20 +342,21 @@ def verify_with_witness(
     )
 
 
-def constant_decimal(expr: sp.Expr) -> str | None:
-    """The decimal value of an expression without symbols, to 15 significant digits, or None (a symbol, a sum, a
+def constant_decimal(expr: sp.Expr, digits: int = 15) -> str | None:
+    """The decimal value of an expression without symbols, to `digits` significant digits, or None (a symbol, a sum, a
     complex or undefined value, or two precisions that do not agree)."""
     if expr.free_symbols or expr.atoms(sp.Sum, sp.Product, sp.Integral, sp.MatrixBase):
         return None
     try:
-        low, high = sp.N(expr, 30), sp.N(expr, 60)
+        low, high = sp.N(expr, digits + 15), sp.N(expr, digits + 45)
     except Exception:  # no value is not an error of the caller's result
         return None
     if not (high.is_Number and high.is_finite and low.is_Number):
         return None
-    if abs(high - low) > abs(high) * sp.Float("1e-20", 60):
+    if abs(high - low) > abs(high) * sp.Float(10, digits + 45) ** -(digits + 5):
         return None
-    return str(mpmath.nstr(mpmath.mpf(str(high)) if high else mpmath.mpf(0), 15))
+    with mpmath.workdps(digits + 45):
+        return str(mpmath.nstr(mpmath.mpf(str(high)) if high else mpmath.mpf(0), digits))
 
 
 def verify_equal(
