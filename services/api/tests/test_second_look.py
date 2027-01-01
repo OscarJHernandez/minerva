@@ -78,7 +78,8 @@ def test_a_revised_reply_replaces_the_draft_everywhere(ctx: ToolContext) -> None
 
 
 def test_the_second_look_may_call_a_tool_first(ctx: ToolContext) -> None:
-    message, shown, _ = play(ctx, DRAFT, CALL, "It is $3x^2$, so the value at 2 is $12$.")
+    message, shown, llm = play(ctx, DRAFT, CALL, "It is $3x^2$, so the value at 2 is $12$.")
+    assert llm.last[2].endswith(second_look.AFTER_CHECK)
     assert [t["name"] for t in message["trace"]] == ["differentiate"]
     assert "f'(2) = 6" not in shown and "12" in message["text"]
     assert message["stop_reason"] == "completed"
@@ -427,6 +428,10 @@ def test_a_remark_about_an_unseen_first_wording_is_left_out() -> None:
     assert shown == (
         "The check passes.\n\n- The mean is $3$.\n- The spread is the share $p = 0.25$.\n- Done."
     )
+    part = reply.replace(
+        "one correction to my earlier wording", "one part of my earlier wording needing correction"
+    )
+    assert second_look.settle(part, draft) == shown
     # A reply the user has seen may be corrected by name.
     seen = "The mean is $4$. My earlier reply said $3$; that was wrong."
     assert second_look.settle(seen, draft) == seen

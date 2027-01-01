@@ -2849,6 +2849,11 @@ async def _run_turn(
                     **messages[-1],
                     "content": f"{messages[-1]['content']}\n{STEP_BUDGET_NOTE}",
                 }
+            if held.draft is not None and messages and messages[-1].get("role") == "tool":
+                messages[-1] = {
+                    **messages[-1],
+                    "content": f"{messages[-1]['content']}\n{second_look.AFTER_CHECK}",
+                }
         else:
             if not restated:
                 stop = StopReason.STEP_LIMIT

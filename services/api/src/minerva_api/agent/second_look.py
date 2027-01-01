@@ -74,8 +74,8 @@ _MY_DRAFT = re.compile(
     re.IGNORECASE,
 )
 _MY_WORDING = re.compile(
-    r",?\s+(?:with|after)\s+(?:one|a)\s+(?:\w+\s+)?(?:correction|change|fix)\s+to\s+my\s+"
-    r"(?:earlier|previous|first|initial|original)\s+(?:wording|draft)\b",
+    r",?\s+(?:with|after)\s+(?:one|a)\s+(?:\w+\s+)?(?:(?:correction|change|fix)\s+to|(?:part|point)\s+(?:of|in))\s+my\s+"
+    r"(?:earlier|previous|first|initial|original)\s+(?:wording|draft)\b(?:\s+(?:needing|that\s+needs)\s+(?:a\s+)?\w+)?",
     re.IGNORECASE,
 )
 _EXCEPT = re.compile(r"\b(?:except|but|up\s+to|until)\b", re.IGNORECASE)
@@ -159,6 +159,15 @@ CONCLUDE_REQUEST = (
     "working. If something in the draft is wrong, write the complete corrected reply for the user, and say which step no "
     "tool checked. Call a statement of the user wrong only if a tool result or a complete step of your working shows it. "
     f"If you found no definite error, answer with the single word {KEEP}."
+)
+
+
+# Below the tool results of a second look: the reply written after them comes several messages after the request that
+# said the draft is unseen ("I should not have implied that ...").
+AFTER_CHECK = (
+    "[Minerva] The user has still not seen your draft. When the check is done, write the complete reply to their message as "
+    "if it were your first: no mention of a draft, of earlier wording or of what you should have said, and nothing taken "
+    f"back that they never read. If the check found the draft right, answer with the single word {KEEP}."
 )
 
 
