@@ -22,7 +22,7 @@ from minerva_api.agent.loop import (
 )
 from minerva_api.agent.openrouter import openrouter_messages
 from minerva_api.agent.params import EffectiveParams
-from minerva_api.agent.reasoning import ReasoningGate, clean_reply
+from minerva_api.agent.reasoning import ReasoningGate, clean_reply, without_tool_talk
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -460,3 +460,17 @@ def test_a_repeated_reasoning_block_is_not_shown(size: int) -> None:
 def test_the_look_asks_for_a_verdict_on_what_the_user_believes() -> None:
     assert "silent about it is not finished" in second_look.notice([])
     assert "belief the user states" in second_look.SETUP_REQUEST
+
+
+def test_words_beside_a_tool_call_lose_the_talk_about_tools() -> None:
+    names = ["solve_conditions", "series"]
+    text = (
+        "The `@r2` reference isn't accepted inside `solve_conditions`.\n\nNow let me load numeric tools.\n\n"
+        "The model gives $P = a + b$.\n\nThe series converges for small $x$."
+    )
+    kept = "The model gives $P = a + b$.\n\nThe series converges for small $x$."
+    assert without_tool_talk(text, names, first=False) == kept
+    # The first words of the turn may say what comes; later ones may not.
+    opening = "I'll set up the likelihood for the model."
+    assert without_tool_talk(opening, names, first=True) == opening
+    assert without_tool_talk(opening, names, first=False) == ""

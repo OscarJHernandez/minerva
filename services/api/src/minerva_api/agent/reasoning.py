@@ -22,7 +22,7 @@ Two tools, both pure text handling that never reads a formula:
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 MARKERS = ("<channel|>", "<|channel>", "<|channel|>")
 _MARKER = re.compile(r"<\|?channel\|?>")
@@ -152,6 +152,25 @@ _ANNOUNCES = re.compile(
 _STATES = re.compile(
     r"[=<>\u2264\u2265\u2260\u2248]|\\(?:le|ge|ne|leq|geq|neq|approx|sim|propto|to)\b"
 )
+
+
+_INTERNALS = re.compile(r"@[re]\d|\bload(?:ing)?\b[^.\n]{0,40}\btools?\b", re.IGNORECASE)
+
+
+def without_tool_talk(text: str, tool_names: Collection[str], first: bool) -> str:
+    """The words beside a tool call without the lines about Minerva's own parts (a result id, a tool's name, loading
+    tools) and, after the first such words of the turn, without lines that only announce the next action. A line that
+    states mathematics stays."""
+    kept = []
+    for line in text.split("\n"):
+        internal = _INTERNALS.search(line) or any(
+            "_" in name and re.search(rf"\b{name}\b", line) for name in tool_names
+        )
+        announces = _ANNOUNCES.match(line) and not _STATES.search(line)
+        if (internal and not _STATES.search(line)) or (announces and not first):
+            continue
+        kept.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
 
 
 def without_loops(thinking: str) -> str:

@@ -74,7 +74,7 @@ from .params import EffectiveParams
 from .pion_route import pion_close
 from .problem_scope import explicit_conversion, formulation_issue
 from .prompts import LOAD_TOOLS_NOTICE, SYSTEM_PROMPT
-from .reasoning import ReasoningGate, clean_reply, without_loops, working_so_far
+from .reasoning import ReasoningGate, clean_reply, without_loops, without_tool_talk, working_so_far
 from .recovery import (
     BUDGET_EXHAUSTED,
     BUDGETED,
@@ -1947,6 +1947,8 @@ async def _run_turn(
                     },
                 ]
                 continue
+            if hold_draft and held.draft is None and calls and text:
+                text = without_tool_talk(text, TOOLS, first=not full_text)
             if hold_draft and held.draft is None and text and not looks_like_tool_call(text):
                 yield {"event": "text", "data": {"delta": text}}
             elif held.draft is not None and calls:
