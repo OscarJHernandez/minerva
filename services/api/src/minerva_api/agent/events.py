@@ -385,6 +385,8 @@ class TurnDebug(BaseModel):
     # `load_tools`, `direct_call` (the model called a tool of a group not loaded yet) or `route`. A keyword is
     # the part of the user's message that matched the group's pattern: conversation content, debug only.
     group_causes: dict[str, str] = Field(default_factory=dict)
+    # Groups only a keyword asked for, left out so the conversation and the turn's own steps fit (`toolsets.make_room`).
+    groups_left_out: list[str] = Field(default_factory=list)
     # Which subsystem the first failure points at (`diagnosis.diagnose`); empty before it was added.
     diagnosis: dict[str, Any] = Field(default_factory=dict)
     context_window: int = 0

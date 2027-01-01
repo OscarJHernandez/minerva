@@ -43,6 +43,7 @@ from .budget import (
     fit_request,
     message_chars,
     request_chars,
+    without_notice_reasoning,
 )
 from .card_equations import result_formula, result_restrictions
 from .choice import asks_for_the_closed_form, delegation_active, names_a_method, numbers_in
@@ -73,7 +74,7 @@ from .params import EffectiveParams
 from .pion_route import pion_close
 from .problem_scope import explicit_conversion, formulation_issue
 from .prompts import LOAD_TOOLS_NOTICE, SYSTEM_PROMPT
-from .reasoning import ReasoningGate, clean_reply
+from .reasoning import ReasoningGate, clean_reply, without_loops, working_so_far
 from .recovery import (
     BUDGET_EXHAUSTED,
     BUDGETED,
@@ -122,11 +123,14 @@ from .tools import (
     schemas,
 )
 from .toolsets import (
+    HISTORY_SHARE,
     LOAD_TOOLS,
+    TURN_SHARE,
     conversation_groups,
     group_causes,
     group_of,
     grow,
+    make_room,
     prompt_for,
     requested_groups,
     resolve_tool_name,
@@ -339,20 +343,32 @@ THINKING_CUT_NOTICE = (
 REASONING_TAIL = 6_000  # characters of the cut reasoning handed to the next call
 # Characters of a finished call's reasoning kept for the later calls of the turn.
 CARRIED_REASONING = 3_000
+# The reasoning of all calls of the turn in one notice: the cut one with `REASONING_TAIL`, each before it with
+# `CARRIED_REASONING`, within these limits (the closing call has no tool descriptions, so it has more room).
+NOTICE_REASONING = 9_000
+CLOSING_REASONING = 15_000
 GO_ON = "Go on from it, do not start over, and let a tool check the decisive step"
-ANSWER_FROM_IT = "If it reached a result, give that result in your answer"
+ANSWER_FROM_IT = (
+    "If it reached a result, give that result in your answer; where its steps disagree, give the one that is worked "
+    "out completely, not a later doubt"
+)
 
 
 def _conditional_request(words_only: bool) -> str:
     return second_look.CONDITIONAL_IN_WORDS if words_only else second_look.CONDITIONAL_REQUEST
 
 
-def _reasoning_so_far(tail: str, notice: str, then: str = GO_ON) -> str:
-    """The notice of a cut call with the end of its own reasoning, so that the next call goes on from there."""
+def _reasoning_so_far(
+    working: Sequence[str], notice: str, then: str = GO_ON, total: int = NOTICE_REASONING
+) -> str:
+    """The notice of a cut call with the working of this turn's calls, so that the next call goes on from there. All
+    calls, because the last one may have lost a result that an earlier one reached; in the notice, because a chat
+    template may leave the `thinking` of messages before the latest user message out of the prompt."""
+    tail = working_so_far(working, REASONING_TAIL, CARRIED_REASONING, total)
     if not tail.strip():
         return notice
     return (
-        f"{notice}\nThis is the end of your own reasoning so far. Nothing in it was checked. {then}:\n"
+        f"{notice}\nThis is the end of your own reasoning so far, of each step in order. Nothing in it was checked. {then}:\n"
         f"<reasoning>\n{tail.strip()}\n</reasoning>"
     )
 
@@ -364,8 +380,16 @@ def _carried(step: _Step, limits: AgentLimits) -> dict[str, str]:
     tail = step.thinking_tail.strip()
     if not limits.keep_reasoning or not tail:
         return {}
-    cut = step.thinking_chars > CARRIED_REASONING
+    cut = len(tail) > CARRIED_REASONING
     return {"thinking": ("[...] " if cut else "") + tail[-CARRIED_REASONING:]}
+
+
+def _without_carried(messages: list[dict[str, Any]]) -> None:
+    """Carried reasoning leaves the messages when a notice repeats it (`_reasoning_so_far`)."""
+    for i, message in enumerate(messages):
+        if message.get("thinking"):
+            message = {k: v for k, v in message.items() if k != "thinking"}
+        messages[i] = without_notice_reasoning(message)
 
 
 THINKING_EXHAUSTED_NOTICE = (
@@ -402,6 +426,29 @@ CLOSING_UNCHECKED_NOTE = (
     "The equations marked as not checked by a tool were not checked by any tool; they are the "
     "assistant's own."
 )
+_RESULT_RELATION = re.compile(r"=|\\(?:approx|simeq|sim|propto|to)\b")
+_SET_TO_ZERO = re.compile(r"\A[^=]{1,40}=\s*0\s*\Z")
+
+
+def _worth_a_mark(
+    segments: Sequence[Segment], ordinal: Mapping[int, int], unchecked: Collection[int]
+) -> set[int]:
+    """Which unchecked formulas of a closing get `CLOSING_UNCHECKED_MARK`: each result once. A condition (`v < -u`), a
+    quantity set to zero and a formula marked above are not results of their own; the interface still shows each of
+    them as unchecked, and the closing note covers them. If none is a result, all keep the mark."""
+    marked: set[int] = set()
+    seen: set[str] = set()
+    for index, position in ordinal.items():
+        value = segments[index].value
+        key = normalize(value)
+        if position not in unchecked or key in seen:
+            continue
+        seen.add(key)
+        if _RESULT_RELATION.search(value) and not _SET_TO_ZERO.match(value.strip()):
+            marked.add(position)
+    return marked or set(unchecked)
+
+
 # Added to the last tool message when the next model call is the last one that may call tools.
 STEP_BUDGET_NOTE = (
     "note from Minerva: one more step with tools remains in this answer, then you must answer without "
@@ -886,9 +933,8 @@ class _Step:
     error: LLMError | None = None
     thinking: str = ""  # the model's reasoning, cut at THINKING_CAP; trace only
     thinking_chars: int = 0  # its full length
-    thinking_tail: str = (
-        ""  # its last REASONING_TAIL characters, for the next call of this turn only
-    )
+    # Its working without repeated and announcing lines (`reasoning.without_loops`), for later calls of this turn only.
+    thinking_tail: str = ""
 
 
 async def _model_step(
@@ -913,7 +959,9 @@ async def _model_step(
         str
     ] = []  # the model's reasoning (trace only), kept up to THINKING_CAP characters
     thought_chars = 0
-    tail = ""
+    whole: list[
+        str
+    ] = []  # all of it, up to WORKING_CAP characters, for the later calls of this turn
     gate = ReasoningGate()  # what may be shown while it streams: no leaked reasoning
     shown: list[str] = []
     started = time.monotonic()
@@ -951,7 +999,8 @@ async def _model_step(
                     if thought_chars < THINKING_CAP:
                         thoughts.append(chunk.thinking)
                     thought_chars += len(chunk.thinking)
-                    tail = (tail + chunk.thinking)[-REASONING_TAIL:]
+                    if thought_chars <= WORKING_CAP:
+                        whole.append(chunk.thinking)
                     closer = getattr(stream, "aclose", None)
                     if callable(closer):
                         await closer()  # ends the request to the model host
@@ -966,7 +1015,8 @@ async def _model_step(
                     if thought_chars < THINKING_CAP:
                         thoughts.append(chunk.thinking)
                     thought_chars += len(chunk.thinking)
-                    tail = (tail + chunk.thinking)[-REASONING_TAIL:]
+                    if thought_chars <= WORKING_CAP:
+                        whole.append(chunk.thinking)
                 step.calls.extend(chunk.tool_calls)
                 if chunk.usage is not None:
                     step.usage = chunk.usage
@@ -980,13 +1030,14 @@ async def _model_step(
     step.text = clean_reply("".join(parts))
     step.thinking = "".join(thoughts)[:THINKING_CAP]
     step.thinking_chars = thought_chars
-    step.thinking_tail = tail
+    step.thinking_tail = without_loops("".join(whole))
     if holding and not hold and step.text.strip() and not looks_like_tool_call(step.text):
         yield {"event": "text", "data": {"delta": "".join(shown) or step.text}}
     step.latency_ms = _ms(started)
     yield {"event": "_step", "data": step}
 
 
+WORKING_CAP = 200_000  # characters of one call's reasoning read for what is handed on
 THINKING_CAP = 20_000  # characters of one call's reasoning kept in the stored debug
 
 
@@ -1141,6 +1192,22 @@ async def _run_turn(
     toolset = params.toolset if params is not None else "all"
     active: list[str] = grow(prior_groups, conversation_groups(_events(history)))
     causes = group_causes(_events(history), prior_groups)
+    left_out: list[str] = []
+    if params is not None and toolset == "auto":
+        reserve = min(params.num_predict or 4096, params.num_ctx // 4)
+        room = params.num_ctx - reserve
+        talk = estimate_tokens(sum(message_chars(m) for m in history))
+        enough = make_room(
+            active,
+            _events(history),
+            lambda groups: estimate_tokens(
+                len(prompt_for(groups, toolset))
+                + len(json.dumps(_schemas_for(tool_names(groups, toolset))))
+            ),
+            room - int(room * TURN_SHARE) - min(talk, int(room * HISTORY_SHARE)),
+        )
+        left_out = [g for g in active if g not in enough]
+        active = enough
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": prompt_for(active, toolset)},
         *history,
@@ -1259,7 +1326,9 @@ async def _run_turn(
         False  # the conditional answer rests on a premise no tool call may state for the user
     )
     look_call_cap = 0  # tool calls allowed up to the end of the second look
-    cut_reasoning = ""  # the end of the reasoning of the call that ended the turn
+    working: list[
+        str
+    ] = []  # the reasoning of this turn's calls (`_Step.thinking_tail`), for notices only
     step = 0
 
     def remaining() -> float:
@@ -1551,6 +1620,7 @@ async def _run_turn(
             }
             debug.prompt_estimate_tokens = max(debug.prompt_estimate_tokens, estimate)
             debug.groups = list(active)
+            debug.groups_left_out = [g for g in left_out if g not in active]
             debug.group_causes = {g: causes.get(g, "unknown") for g in active}
             sent_sha = request_sha(system_now, tools_now)
             if routed_now is None:
@@ -1664,6 +1734,8 @@ async def _run_turn(
                     tokens_out=usage.completion_tokens if usage else None,
                     thinking_chars=result.thinking_chars,
                 )
+            if limits.keep_reasoning and result.thinking_tail:
+                working.append(result.thinking_tail)
             text = result.text
             calls, aliases = _resolve_calls(result.calls)
             if concluding:
@@ -1697,7 +1769,9 @@ async def _run_turn(
                 messages.append(
                     {
                         "role": "user",
-                        "content": second_look.conclude_request(result.thinking_tail),
+                        "content": second_look.conclude_request(
+                            result.thinking_tail[-REASONING_TAIL:]
+                        ),
                     }
                 )
                 continue
@@ -1844,7 +1918,6 @@ async def _run_turn(
             if result.timed_out:
                 stop = StopReason.TIME_LIMIT
                 cut_mid_text = bool(text)
-                cut_reasoning = result.thinking_tail
                 if text:
                     full_text.append(text)
                     order.append(text)
@@ -1977,10 +2050,12 @@ async def _run_turn(
                 max_steps += 1  # nothing was done in this step
                 debug.thinking_exhausted += 1
                 tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
+                if limits.keep_reasoning:
+                    _without_carried(messages)
                 messages.append(
                     {
                         "role": "user",
-                        "content": _reasoning_so_far(result.thinking_tail, THINKING_CUT_NOTICE)
+                        "content": _reasoning_so_far(working, THINKING_CUT_NOTICE)
                         if limits.keep_reasoning
                         else THINKING_CUT_NOTICE,
                     }
@@ -2005,12 +2080,12 @@ async def _run_turn(
                 switch = getattr(llm, "without_thinking", None)
                 if callable(switch):
                     once = switch()
+                if limits.keep_reasoning:
+                    _without_carried(messages)
                 messages.append(
                     {
                         "role": "user",
-                        "content": _reasoning_so_far(
-                            result.thinking_tail, THINKING_EXHAUSTED_NOTICE
-                        )
+                        "content": _reasoning_so_far(working, THINKING_EXHAUSTED_NOTICE)
                         if limits.keep_reasoning
                         else THINKING_EXHAUSTED_NOTICE,
                     }
@@ -2020,9 +2095,8 @@ async def _run_turn(
                 # Reasoned past the cap again (or too little time is left to ask again): nothing to show. The
                 # turn ends as cut by time, so the closing call below answers from what the turn has.
                 stop = StopReason.TIME_LIMIT
-                cut_reasoning = result.thinking_tail
                 break
-            if text:
+            if text and not (calls and text in full_text):  # "Let me check ..." said again
                 full_text.append(text)
                 order.append(text)
             if not calls:
@@ -2795,7 +2869,8 @@ async def _run_turn(
             if stop is StopReason.TIME_LIMIT:
                 notice += TIME_LIMIT_WRAP_UP_NOTE
             if limits.keep_reasoning:
-                notice = _reasoning_so_far(cut_reasoning, notice, ANSWER_FROM_IT)
+                notice = _reasoning_so_far(working, notice, ANSWER_FROM_IT, CLOSING_REASONING)
+                _without_carried(messages)
             messages.append({"role": "user", "content": notice})
             if params is not None and messages[0].get("role") == "system":
                 # No tools are offered, but the notice may carry reasoning: the request is fitted like every other.
@@ -2904,19 +2979,23 @@ async def _run_turn(
                     if segment.type != "text":
                         ordinal[index] = count
                         count += 1
-                left_out = {
+                unmarked = {
                     ordinal[index]
                     for index, segment in zip(claim_indices, claims.segments, strict=True)
                     if segment.status not in {"from_tool", "checked"}
                 }
-                withheld_equation = bool(left_out)
+                withheld_equation = bool(unmarked)
                 if withheld_equation:
                     debug.withheld_equations.extend(
                         segment.value
                         for segment in claims.segments
                         if segment.status not in {"from_tool", "checked"}
                     )
-                    closing_kept = mark_formulas(summary.text, left_out, CLOSING_UNCHECKED_MARK)
+                    closing_kept = mark_formulas(
+                        summary.text,
+                        _worth_a_mark(closing_segments, ordinal, unmarked),
+                        CLOSING_UNCHECKED_MARK,
+                    )
                     prose = leave_out_formulas(
                         summary.text, set(range(len(formula_spans(summary.text)))), ""
                     )

@@ -37,6 +37,9 @@ ENDING = 400  # characters at the end of a draft where a question back to the us
 CLAIM_SECONDS = 20.0  # for the claim check of the draft
 # A reply with less than this share of the draft's length cannot be the complete corrected reply.
 FRAGMENT_SHARE = 1 / 3
+# A reply that talks about the draft and is still this long, with this share of the draft's formulas, is the draft
+# written again: it replaces the draft, or the user reads the same answer twice.
+REWRITE_SHARE = 0.6
 MIN_SLIP_DIGITS = 4  # significant digits of a draft number before it can be called a copying slip
 
 # KEEP as an answer: it opens the first line as a word of its own, or it ends a line.
@@ -55,6 +58,12 @@ _ABOUT_DRAFT = re.compile(
 # "The draft is wrong: <what holds instead>": only what follows is for the user.
 _DRAFT_VERDICT = re.compile(
     r"\A\W*(?:the|my|this)\s+(?:\w+\s+)?draft\s+(?:is|was)\s+(?:\w+\s+)?(?:wrong|incorrect)\s*:\W*?\s+(?=\S)",
+    re.IGNORECASE,
+)
+# "One correction to the draft: ..." as the opening of a complete new reply.
+_ONE_CORRECTION = re.compile(
+    r"\A\W*(?:there\s+(?:is|was)\s+|i\s+(?:found|made|have)\s+)?(?:only\s+)?(?:one|a|an|a\s+single)\s+(?:single\s+|small\s+|minor\s+)?"
+    r"(?:error|mistake|slip|problem|issue|correction|change)\b[^:.\n]{0,60}[:.]\W*?\s+(?=\S)",
     re.IGNORECASE,
 )
 _THE_DRAFT = re.compile(r"\b(t)(?:he|his)\s+(?:\w+\s+)?draft\b(?!\s+of\b)", re.IGNORECASE)
@@ -213,22 +222,51 @@ def _for_the_user(text: str, draft: str, name: str) -> str:
     return _THE_DRAFT.sub(lambda m: name[0].upper() + name[1:] if m[1] == "T" else name, text)
 
 
+def _formulas(text: str) -> set[str]:
+    return {normalize(_fractions(s.value)) for s in split_segments(text, set()) if s.type != "text"}
+
+
+def _written_again(text: str, draft: str) -> bool:
+    """The reply repeats most of the draft, so it is the whole answer and not a remark about it."""
+    had = _formulas(draft)
+    return (
+        len(text) >= REWRITE_SHARE * len(draft)
+        and bool(had)
+        and len(had & _formulas(text)) >= REWRITE_SHARE * len(had)
+    )
+
+
+def _without_report(text: str) -> str:
+    """A complete reply without an opening paragraph that only reports a correction: dropped when the rest states
+    every formula of it, otherwise kept without the words about the draft."""
+    opening, _, rest = text.partition("\n\n")
+    cut = _ONE_CORRECTION.sub("", opening)
+    if cut == opening or not wants_look(rest):
+        return text
+    if _formulas(opening) <= _formulas(rest):
+        return rest.lstrip()
+    return f"{cut[0].upper()}{cut[1:]}\n\n{rest.lstrip()}"
+
+
 def settle(reply: str, draft: str) -> str | None:
     """What to show after the look instead of the draft, or None when the draft stands.
 
     - `KEEP`, or a reply without mathematics the draft lacks: the draft stands. Two exceptions: "fine except ..."
       is added below the draft, and a rewrite of comparable length (it may only leave something out) replaces it.
     - A correction that is about the draft (it calls the draft otherwise right, or names its one error), has its
-      number in plain words only, or is under a third of the draft's length: added below the draft.
+      number in plain words only, or is under a third of the draft's length: added below the draft. Not when it also
+      writes most of the draft again (`_written_again`): then it is the new reply.
     - Anything else is the complete new reply, without an opening that reports on the draft. Neither the word `KEEP` nor
       "the draft" is shown.
     """
     if keeps(reply):
         return None
     text = re.sub(rf"\b{KEEP}\b", "Keep", reply.strip())
-    about = bool(_SAYS_FINE.search(text))
+    again = _written_again(text, draft)
+    about = bool(_SAYS_FINE.search(text)) and not again
     fragment = about or len(text) < FRAGMENT_SHARE * len(draft) or not wants_look(text)
     if not fragment:
+        text = _without_report(text) if again else text
         rest = _ABOUT_DRAFT.sub("", text)
         return _for_the_user(rest if wants_look(rest) else text, draft, "my first attempt")
     if _adds_mathematics(text, draft) or (about and _EXCEPT.search(text)):

@@ -284,7 +284,8 @@ loop was cancelled); the prose that arrived is stored unchecked. Same access rul
   call, but a tool that gives one twice in a row is not run again in the turn (`policy: dead_end`,
   `debug.dead_end_tools`) and the model is told to answer. Each model call records its `purpose` (`step` or
   `wrap_up`) and `tools_offered`; `debug.group_causes` says why each tool group was loaded (`earlier`,
-  `keyword:<keyword>`, `tool_used`, `load_tools`, `direct_call`, `route`). The same last call is made when the turn
+  `keyword:<keyword>`, `tool_used`, `load_tools`, `direct_call`, `route`) and
+  `debug.groups_left_out` which ones gave way to the conversation. The same last call is made when the turn
   ends at `step_limit` or `tool_call_limit` (a turn that spent every step on tool calls used to end with
   the stop sentence alone, issue 137). Its formulas go through the usual claim check; any tool call it
   returns is dropped. When that call cannot be made (no time left) or gives nothing usable (empty, a

@@ -1530,6 +1530,13 @@ _SIDES_ONLY = (
 )
 
 
+TO_SOLVE_HINT = (
+    "To find the values that satisfy it, or to check values you already have, call solve_conditions with all the "
+    "conditions and their unknowns (at most five; group `algebraic`), or solve_polynomial for one polynomial "
+    "equation. Do not send it here again."
+)
+
+
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     """Is the user's one equation an identity? The engine's verdict, with the point where it fails."""
     result = ctx.engine.check_identity(
@@ -1615,6 +1622,8 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     text = "; ".join(parts) + "; " + result.message
     if result.status.value == "resource_limit" and "too long" in result.message:
         text += " " + TOO_LONG_HINT
+    if result.status.value == "unsupported" and "an equation to solve" in result.message:
+        text += " " + TO_SOLVE_HINT
     return ToolOutput(card, text, known, result.status.value)
 
 

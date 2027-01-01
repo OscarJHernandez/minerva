@@ -423,6 +423,11 @@ the right result stood in the turn's own reasoning, its draft or a tool result, 
   a later turn. When the window fills, the oldest go first, before any of the conversation. A call that ended the turn
   while reasoning hands the end of it to the closing call. Every call of a turn, the closing one too, is fitted to the
   window by one function (`budget.fit_request`); a reply that repeats the handed-over block is shown without it.
+- **What is handed on is every call's working, not the end of the last call's** (January 2027, one conversation read in
+  full). Tool descriptions of groups loaded by single words took 35,900 of 36,900 tokens, so the carried reasoning and
+  the first message of the conversation were dropped; the closing call saw only the end of the last call, a loop, and
+  contradicted a result derived three times before. Now keyword-only groups give way (`toolsets.make_room`), older
+  exchanges are kept in words, and the notices carry a cleaned part of each call (`reasoning.working_so_far`).
 - **A missing independence is answered in words.** Only the user can state it, so the conditional answer that replaces a
   bare question is asked for without tools (`second_look.user_only_premise`): a tool call would present the guess as their word.
 - **The second look ended without an answer** (14 of 29 kept drafts). It now has at least three model calls and four tool

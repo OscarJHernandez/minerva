@@ -351,7 +351,7 @@ def test_only_the_model_host_of_the_operator_gets_the_reasoning() -> None:
 
 
 def test_reasoning_in_a_notice_is_counted_and_shortened_but_never_the_users_own_text() -> None:
-    notice = {"role": "user", "content": _reasoning_so_far("old " * 1000 + "END", WRAP_UP_NOTICE)}
+    notice = {"role": "user", "content": _reasoning_so_far(["old " * 1000 + "END"], WRAP_UP_NOTICE)}
     assert message_chars(notice) > len(notice["content"]) * 1.3
     (cut,) = drop_thinking([notice], 2000, newest=True)
     assert cut["content"].startswith(WRAP_UP_NOTICE) and cut["content"].endswith(
@@ -373,7 +373,7 @@ def test_reasoning_gives_way_before_the_conversation_does() -> None:
     turn = [
         {"role": "assistant", "content": "", "thinking": "t" * 9000},
         {"role": "tool", "content": "result"},
-        {"role": "user", "content": _reasoning_so_far("r" * 2000, WRAP_UP_NOTICE)},
+        {"role": "user", "content": _reasoning_so_far(["r" * 2000], WRAP_UP_NOTICE)},
     ]
     kept, dropped, shortened, current = fit_request(
         history, turn, system_chars=3000, tools_chars=0, num_ctx=4096, num_predict=1024
@@ -383,7 +383,7 @@ def test_reasoning_gives_way_before_the_conversation_does() -> None:
     assert size <= (4096 - 1024) * CHARS_PER_TOKEN
     assert current[1:] == turn[1:] and not current[0].get("thinking")
     # Where not even the question fits beside the newest reasoning, that reasoning is shortened, not the question.
-    turn[2] = {"role": "user", "content": _reasoning_so_far("r" * 9000, WRAP_UP_NOTICE)}
+    turn[2] = {"role": "user", "content": _reasoning_so_far(["r" * 9000], WRAP_UP_NOTICE)}
     kept, _, _, current = fit_request(
         history, turn, system_chars=3000, tools_chars=0, num_ctx=4096, num_predict=1024
     )

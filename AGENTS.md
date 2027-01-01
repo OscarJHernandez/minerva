@@ -179,6 +179,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   again "to be safe" and do not remove the estimate before a model call. `Tool.schema()` drops Pydantic's generated titles
   because `statistics` plus `numeric` had grown past the default window, which silently dropped every earlier turn
   (`test_every_group_leaves_room_for_the_conversation`): shorten descriptions before adding to a full group.
+  At the start of a turn `toolsets.make_room` leaves out groups that only a keyword loaded when the descriptions would not
+  leave about a seventh of the window for the turn's own steps and up to a sixth for the conversation (never a group whose
+  tool was used, that was loaded by name, or the best match of the latest message; `debug.groups_left_out`; the model can
+  load them). History that fits neither whole nor shortened is kept in words, every exchange and not only the last one.
 - Tool names and notation (`docs/agent-reliability.md`): the prompt never writes a group name next to a tool name with a
   period; `toolsets.resolve_tool_name` accepts only closed aliases (`<group>.<tool>` when the group holds the tool,
   `functions.<tool>`, case/space) and every other name stays `unknown_tool` (never redirect). The LaTeX parser refuses
@@ -374,6 +378,12 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   conclusion (`conclude_look`, no tools, may use the grace time) instead of showing a draft it may have refuted.
   `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
   The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
+  A reply that opens with a correction but writes most of the draft again (`_written_again`) replaces the draft.
+- Working handed on inside a turn (`reasoning.without_loops`, `working_so_far`; only with `MINERVA_AGENT_KEEP_REASONING`): the
+  notices after a cut and for the closing call carry the end of EVERY call's reasoning, without repeated lines and lines
+  that only announce an action, because the last call may have lost a result an earlier one reached. It is never shown,
+  stored as a result or treated as evidence. In a closing only result equations get ` (not checked by a tool)`, each once
+  (`loop._worth_a_mark`); the formula marks of the interface are unchanged.
 - Time left (`AgentLimits.use_time_left`, `MINERVA_AGENT_USE_TIME_LEFT`, default on; thinking turns on the operator's Ollama
   host only): step, tool-call and repeated-call counts bound time, so while at least a third of `max_seconds` (and the
   wrap-up reserve) is left a turn may use twice the steps and tool calls (calls only until `MAX_FRUITLESS` in a row gave

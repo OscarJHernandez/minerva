@@ -8,7 +8,10 @@ starts with a small core and gains a group of tools when it needs it:
 - a keyword of the group appears in a message the user wrote, or
 - the model calls a tool of the group directly (the group is loaded and the call runs).
 
-The set only ever grows and keeps the order in which groups were added: the start of the prompt then
+When the descriptions of all these groups would leave too little of the window for the conversation and the
+turn's own steps, groups that only a keyword loaded are left out first (`make_room`, at the start of a turn).
+
+Within a turn the set only ever grows and keeps the order in which groups were added: the start of the prompt then
 stays identical between turns, which lets a model host reuse what it already processed. Nothing is
 removed or weakened: `toolset="all"` sends everything, as before.
 """
@@ -16,7 +19,7 @@ removed or weakened: `toolset="all"` sends everything, as before.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Literal
 
 from .prompts import GROUP_KEYWORDS, GROUP_RULES, GROUP_SUMMARY, GROUP_TOOLS, assemble
@@ -154,6 +157,50 @@ def conversation_groups(events: Iterable[tuple[str, Any]]) -> list[str]:
             elif (group := group_of(str(name))) is not None:
                 active = grow(active, [group])
     return active
+
+
+# What a turn keeps free of tool descriptions, as shares of the room next to the reply: for its own steps, and for the
+# conversation so far (never more than the conversation needs).
+TURN_SHARE = 1 / 7
+HISTORY_SHARE = 1 / 6
+
+
+def make_room(
+    active: Sequence[str],
+    events: Sequence[tuple[str, Any]],
+    size: Callable[[Sequence[str]], int],
+    most: int,
+) -> list[str]:
+    """`active` without the groups that only a keyword loaded, as far as `size(groups) <= most` needs it.
+
+    Six groups loaded by single words once took 97% of the window: the first message of the conversation and the
+    model's own working did not fit, and both follow-ups were answered wrongly. A group whose tool was called, that
+    `load_tools` loaded or that
+    nothing in `events` explains (the route handed it in) always stays, and so does the best match
+    of the latest message. Left out first: groups the latest message does not speak of, then those with the fewest
+    different keywords, then the largest. The model can still load them: `load_tools` names every group."""
+    called = conversation_groups([e for e in events if e[0] == "tool"])
+    said = [str(text).lower() for kind, text in events if kind == "user"]
+    hits = {
+        g: len({m.group(0).strip() for text in said for m in _PATTERNS[g].finditer(text)})
+        for g in active
+    }
+    latest = groups_in_text(said[-1]) if said else []
+    weak = [g for g in active if hits[g] and g not in called]
+    spoken = [g for g in weak if g in latest]
+    if spoken and not any(g in called for g in latest):
+        weak.remove(max(spoken, key=lambda g: hits[g]))
+    alone = {g: size([g]) for g in weak}
+    weak.sort(key=lambda g: (g in latest, hits[g], -alone[g]))
+    out: list[str] = []
+    for group in weak:
+        if size([g for g in active if g not in out]) <= most:
+            break
+        out.append(group)
+    for group in reversed(out[:-1]):  # a small one may fit after a large one left
+        if size([g for g in active if g not in out or g == group]) <= most:
+            out.remove(group)
+    return [g for g in active if g not in out]
 
 
 def tool_names(active: Sequence[str], toolset: Toolset = "auto") -> list[str]:

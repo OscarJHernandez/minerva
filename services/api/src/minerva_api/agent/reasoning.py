@@ -22,6 +22,7 @@ Two tools, both pure text handling that never reads a formula:
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 MARKERS = ("<channel|>", "<|channel>", "<|channel|>")
 _MARKER = re.compile(r"<\|?channel\|?>")
@@ -139,3 +140,44 @@ class ReasoningGate:
         if keep:
             text, self._buffer = text[:-keep], text[-keep:]
         return text
+
+
+# A line that only announces the next action ("OK, let me make the call now."). Long reasoning can end in hundreds.
+_ANNOUNCES = re.compile(
+    r"^\W*(?:(?:ok(?:ay)?|so|now|actually|wait|hmm|alright|good|yes)\b[\s,.:]*)*"
+    r"(?:i(?:'|\u2019)?ll|i will|let me|let(?:'|\u2019)s|i should|i need to|i really need|i want to|i can|i am going|"
+    r"i(?:'|\u2019)m going|making|using|calling|time to|just)\b",
+    re.IGNORECASE,
+)
+_STATES = re.compile(
+    r"[=<>\u2264\u2265\u2260\u2248]|\\(?:le|ge|ne|leq|geq|neq|approx|sim|propto|to)\b"
+)
+
+
+def without_loops(thinking: str) -> str:
+    """Reasoning without lines that were already said and without lines that only announce a next action, so that its
+    end is the last working and not a loop. Nothing is rewritten; text with no such line comes back as it is."""
+    seen: set[str] = set()
+    kept: list[str] = []
+    for line in thinking.split("\n"):
+        key = re.sub(r"[^\w=+\-*/^<>\\]+", "", line).lower()
+        if key and (key in seen or (_ANNOUNCES.match(line) and not _STATES.search(line))):
+            continue
+        seen.add(key)
+        kept.append(line)
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return text or thinking.strip()
+
+
+def working_so_far(calls: Sequence[str], last_chars: int, earlier_chars: int, total: int) -> str:
+    """The end of the reasoning of each call of a turn, in order: most of the last one, less of those before it, the
+    newest first when not all fit. A call that went astray at the end must not be all that is handed on."""
+    parts: list[str] = []
+    room = total
+    for text in reversed([c.strip() for c in calls if c.strip()]):
+        most = min(room, earlier_chars if parts else last_chars)
+        if most < min(len(text), 500):
+            break
+        parts.append(("[...] " if len(text) > most else "") + text[-most:])
+        room -= most if len(text) > most else len(text)
+    return "\n\n(next step)\n".join(reversed(parts))
