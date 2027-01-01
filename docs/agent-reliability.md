@@ -469,9 +469,11 @@ is left:
 
 The time limit is unchanged. Three more causes from the same reading were removed for every turn:
 
-- The same refusal of one tool several times in one step counts as one failure, and so do invalid arguments
+- Several failures of one tool in one step count as one failure, whatever each names, and so do invalid arguments
   whatever position they name. The calls were sent together, before the model could read the first refusal, and used to
   exhaust the tool's retries at once.
+- `evaluate_numeric` reads a value given for `n1` as the value of `n_1` (and the other way round) when nothing else can be
+  meant, and says so in its notes.
 - Inputs that were refused although their meaning is clear are read: a name with a doubled backslash (`\\theta`) and an
   inverse written `A^{-1}` in a matrix expression. `simplify` gives the decimal value of every number it returns.
 - When the previous question and answer do not fit beside large tool descriptions, their words are kept and only the calls

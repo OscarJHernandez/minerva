@@ -447,3 +447,16 @@ def test_a_computed_index_refusal_does_not_ask_for_a_respelling(ctx: ToolContext
     out = execute("check_identity", {"latex": r"a_{m+n} = a_{m} a_{n}"}, ctx)
     assert out.status == "parse_error" and "next: rewrite" not in out.for_model
     assert "a_{mpn}" not in out.for_model and "a_{mn}" not in out.for_model
+
+
+def test_several_failed_calls_sent_together_count_once(ctx: ToolContext) -> None:
+    def bad(name: str) -> dict[str, object]:
+        return {"action": "evaluate", "latex": f"2 {name}_k", "values": {"q": "1"}}
+
+    together = [chunk for name in "abc" for chunk in call("evaluate_numeric", bad(name))]
+    good = {"action": "evaluate", "latex": "2 a_k", "values": {"a_k": "3"}}
+    message = final(
+        play(ReplayLLM([together, call("evaluate_numeric", good), say("It is 6.")]), ctx)
+    )
+    assert [t["status"] for t in message["trace"]] == ["parse_error"] * 3 + ["ok"]
+    assert message["stop_reason"] == "completed"

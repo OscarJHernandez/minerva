@@ -34,7 +34,7 @@ from __future__ import annotations
 import math
 import re
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from fractions import Fraction
 from typing import Any
 
@@ -327,6 +327,25 @@ def _clean_name(name: str) -> str:
     return re.sub(r"[\\{}\s]", "", name)
 
 
+def match_underscores[V](
+    given: dict[str, V], names: Collection[str]
+) -> tuple[dict[str, V], list[str]]:
+    """A value under `n1` is the value of `n_1` (and the other way round) when nothing else can be meant: the
+    expression has no symbol `n1`, no value was given for `n_1`, and no other key or symbol is spelt alike. Each such
+    reading is returned as a note."""
+    spelt: dict[str, list[str]] = {}
+    for name in {*given, *names}:
+        spelt.setdefault(name.replace("_", ""), []).append(name)
+    out, notes = dict(given), []
+    for alike in sorted(sorted(v) for v in spelt.values()):
+        keys = [n for n in alike if n in given and n not in names]
+        symbols = [n for n in alike if n in names and n not in given]
+        if len(alike) == 2 and len(keys) == 1 and len(symbols) == 1:
+            out[symbols[0]] = out.pop(keys[0])
+            notes.append(f"the value given for {keys[0]} was read as the value of {symbols[0]}")
+    return out, notes
+
+
 def _is_undefined(value: sp.Expr) -> bool:
     return bool(
         value.has(sp.zoo, sp.nan, sp.oo, -sp.oo) or value.is_finite is False or not value.is_number
@@ -581,6 +600,7 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
             given[holder] = (name, number)
         else:
             given[_clean_name(name)] = (name, number)
+    given, notes = match_underscores(given, by_name)
     missing = sorted(set(by_name) - set(given))
     if missing:
         raise NumericRefusal(
@@ -589,7 +609,6 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
             f"no value was given for {', '.join(missing)}; every symbol needs a number the user gave"
             + _difference_hint(data, missing),
         )
-    notes: list[str] = []
     unused = sorted(n for n in given if n not in by_name)
     if unused:
         notes.append(f"values given for names the expression does not contain: {', '.join(unused)}")

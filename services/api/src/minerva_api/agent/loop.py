@@ -349,8 +349,9 @@ NOTICE_REASONING = 9_000
 CLOSING_REASONING = 15_000
 GO_ON = "Go on from it, do not start over, and let a tool check the decisive step"
 ANSWER_FROM_IT = (
-    "If it reached a result, give that result in your answer; where its steps disagree, give the one that is worked "
-    "out completely, not a later doubt"
+    "If it reached a result, give that result in your answer. Its steps may start from different readings of the "
+    "question: read the user's message again, keep the step that uses what it states, and give that step's result; a "
+    "doubt with nothing worked out behind it does not count against it. Do not ask the user for what the message states"
 )
 
 
@@ -2158,7 +2159,7 @@ async def _run_turn(
                 }
             )
             all_malformed = all(c.malformed or not c.name for c in calls)
-            step_failures: set[tuple[str, object]] = set()  # what failed in this step's calls
+            step_failures: set[str] = set()  # the tools that failed in this step's calls
             # An answer written beside its tool calls is already on the page: the first result says so, or the model
             # writes the whole answer once more below it.
             answered_already = (
@@ -2278,8 +2279,8 @@ async def _run_turn(
                     refusal = _error(call.name, NEEDS_CHOICE, ErrorCategory.NEEDS_USER_CHOICE.value)
                 policy: str | None = None
                 fresh_signature = False  # this call failed about something not reported before
-                # The same failure as another call of this step: those calls were sent together, before the
-                # model could read the first refusal, so they count as one failure.
+                # Another call of this step to the same tool failed: those calls were sent together, before the
+                # model could read the first refusal, so they count as one failure, whatever each names.
                 same_failure = False
                 if (
                     refusal is None
@@ -2462,16 +2463,8 @@ async def _run_turn(
                             failed_seen[key] = output.for_model
                         signature = failure_signature(output)
                         reported = failure_signatures.setdefault(call.name, set())
-                        # Invalid arguments name a position (`matrices.1`), so one mistake reads differently.
-                        failed_as = (
-                            call.name,
-                            signature
-                            or (
-                                output.for_model if output.arguments_valid else "invalid arguments"
-                            ),
-                        )
-                        same_failure = failed_as in step_failures
-                        step_failures.add(failed_as)
+                        same_failure = call.name in step_failures
+                        step_failures.add(call.name)
                         if signature is not None and signature not in reported:
                             # A failure about something not reported before is the model converging on a
                             # readable input: it does not use up the budget. The same one again does, so a

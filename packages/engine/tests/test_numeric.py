@@ -425,3 +425,20 @@ def test_a_root_of_digamma() -> None:
         digits=12,
     )
     assert r.status is Status.OK and r.values[0].decimal == "1.46163214497"
+
+
+def test_a_value_is_matched_to_a_name_that_differs_by_its_underscore_only_when_unambiguous() -> (
+    None
+):
+    r = run(action="evaluate", expression=r"\frac{n_1}{n_1 + n_{2}}", values={"n1": "3", "n2": "5"})
+    assert r.status is Status.OK and r.values[0].decimal.startswith("0.375")
+    assert "the value given for n1 was read as the value of n_1" in r.notes
+    r = run(action="evaluate", expression="n1 + 1", values={"n_1": "3"}, format="text")
+    assert r.status is Status.OK and r.values[0].decimal.startswith("4")
+    # both names stand in the expression, two keys are spelt alike, or the name is another one: refused as before
+    both = run(action="evaluate", expression="n1 + n_1", values={"n1": "3"}, format="text")
+    assert both.reason == "missing_value" and "n_1" in both.message
+    two = run(action="evaluate", expression="a_12", values={"a1_2": "3", "a12": "4"}, format="text")
+    assert two.reason == "missing_value"
+    other = run(action="evaluate", expression="n_2", values={"n1": "3"})
+    assert other.reason == "missing_value"

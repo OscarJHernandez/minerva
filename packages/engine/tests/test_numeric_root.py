@@ -189,3 +189,8 @@ def test_an_equation_with_left_and_right_brackets_is_solved() -> None:
 def test_a_real_relation_is_still_refused(sign: str) -> None:
     result = root(expression=f"n {sign} 7", variable="n", lower="6", upper="8")
     assert result.status is not Status.OK and not result.values
+
+
+def test_a_parameter_named_without_its_underscore_is_read_and_said() -> None:
+    r = root(expression="x^2 = a_1", variable="x", lower="0", upper="3", values={"a1": "4"})
+    assert r.status is Status.OK and any("a1 was read as the value of a_1" in n for n in r.notes)

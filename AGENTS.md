@@ -394,7 +394,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   no result), and a count that would still end it asks once
   for the answer in an ordinary call without tools (`ANSWER_NOW_NOTICE`, thinking and second look as usual;
   `debug.replaced_stop`). If the model writes nothing, the turn ends as it would have. The time limit never moves. The
-  same refusal of one tool several times within one step counts as one failure: the model had not read it yet.
+  failure of one tool several times within one step counts as one failure, whatever each call names: the model
+  had not read it yet.
 - Answer twice (`agent/two_replies.py`, `MINERVA_AGENT_ANSWER_TWICE`, default off; thinking turns on the operator's Ollama host
   only, about three times as long): the turn runs twice from the same conversation, each attempt with its own copies of
   everything the loop changes and its own limits, and one call without tools compares the two finished replies. The first is
