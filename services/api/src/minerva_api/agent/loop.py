@@ -913,6 +913,25 @@ def prose_tool_name(text: str) -> str | None:
     return name if isinstance(name, str) and name in TOOLS else None
 
 
+MAX_RESULT_LINE = 3000  # characters of one line of a tool result; digits cost about a token each
+_LINE_CUT = (
+    " [... {n} more characters: too long to repeat here. The card shows all of it. Use the result id if there is one, "
+    "or ask a tool for the number or the simpler form you need; never copy it out.]"
+)
+
+
+def without_long_lines(text: str) -> str:
+    """A tool result for the model with every formula of thousands of characters cut: several of them filled the
+    window, and the reply stopped in the middle of its reasoning."""
+    lines = []
+    for line in text.split("\n"):
+        if len(line) > MAX_RESULT_LINE and ("$" in line or "\\" in line):
+            keep = MAX_RESULT_LINE // 5
+            line = line[:keep] + _LINE_CUT.format(n=len(line) - keep)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def looks_like_tool_call(text: str) -> bool:
     """Did the model write a tool call as prose (`{"name": "simplify", "arguments": {...}}`)?"""
     return prose_tool_name(text) is not None
@@ -2691,7 +2710,9 @@ async def _run_turn(
                     trace, result_ids, debug, tracer
                 )  # before the client can see it
                 yield {"event": "card", "data": output.card.model_dump(mode="json")}
-                content = output.for_model + (f"\n{store.note_for(result_id)}" if result_id else "")
+                content = without_long_lines(output.for_model) + (
+                    f"\n{store.note_for(result_id)}" if result_id else ""
+                )
                 if dead_end_note:
                     content += "\n" + dead_end_note
                 if dropped:

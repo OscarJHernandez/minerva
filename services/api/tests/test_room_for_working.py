@@ -352,3 +352,18 @@ def test_two_variables_in_one_call_are_said_to_be_one_mixed_partial(ctx: ToolCon
     assert "derivative=$0$" in both
     assert "ONE derivative, by a and then by b (a mixed partial)" in both
     assert "mixed partial" not in text("a")
+
+
+def test_a_formula_of_thousands_of_characters_is_cut_for_the_model() -> None:
+    from minerva_api.agent.loop import without_long_lines
+
+    text = "status=ok\nresult: $" + "1+" * 5000 + "1$\nCheck passed: numeric"
+    cut = without_long_lines(text)
+    assert len(cut) < 1200 and "more characters" in cut and cut.endswith("Check passed: numeric")
+    assert without_long_lines("status=ok\nresult: $x + 1$") == "status=ok\nresult: $x + 1$"
+
+
+def test_digits_of_a_tool_result_count_as_tokens() -> None:
+    from minerva_api.agent.budget import estimate_tokens, message_chars
+
+    assert estimate_tokens(message_chars({"role": "tool", "content": "7" * 7000})) >= 7000

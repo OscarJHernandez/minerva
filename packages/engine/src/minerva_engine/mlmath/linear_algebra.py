@@ -29,9 +29,9 @@ from .common import (
     matrix,
     numeric_zero,
     rational,
-    row,
     to_mp,
 )
+from .common import row as exact_row
 
 Action = Literal[
     "eigen",
@@ -43,11 +43,14 @@ Action = Literal[
     "projection",
     "least_squares",
     "pca",
+    "inverse",
     "inverse_update",
     "norms",
 ]
 
 MAX_SIZE = 6
+MAX_EXACT_LATEX = 600  # characters of an exact row
+DECIMALS = 12
 
 
 class LinearAlgebraInput(BaseModel):
@@ -62,6 +65,7 @@ class LinearAlgebraInput(BaseModel):
             "qr: Gram-Schmidt QR. lu: LU with row permutation. cholesky: A = L L^T. projection: projector onto "
             "the column space and the four fundamental subspaces (and the projection of `vector`). least_squares: "
             "minimise |A x - b|^2 (optionally with a ridge penalty). pca: principal components of data rows. "
+            "inverse: A^{-1}, exactly and in decimals. "
             "inverse_update: Sherman-Morrison/Woodbury inverse of A + U C V^T. norms: trace, determinant, rank, norms."
         )
     )
@@ -110,6 +114,14 @@ Reason = Literal[
 class LinearAlgebraResult(FieldToolReport):
     action: Action | None = None
     reason: Reason | None = None
+
+
+def row(label: str, value: sp.Basic | sp.MatrixBase | str | int) -> FieldToolRow:
+    """An exact entry nobody can read (nested roots of large numbers) is given in decimals, and the label says so."""
+    exact = exact_row(label, value)
+    if len(exact.latex) <= MAX_EXACT_LATEX or isinstance(value, str | int) or value.free_symbols:
+        return exact
+    return exact_row(f"{label}, rounded to {DECIMALS} digits", value.evalf(DECIMALS))
 
 
 def _refuse(action: str, status: Status, reason: Reason, message: str) -> LinearAlgebraResult:
@@ -694,6 +706,37 @@ def _pca(data: sp.Matrix, divisor: Literal["n", "n-1"] | None) -> LinearAlgebraR
     )
 
 
+def _inverse(a: sp.Matrix) -> LinearAlgebraResult:
+    if (refused := _square("inverse", a)) is not None:
+        return refused
+    if a.det() == 0:
+        return _refuse("inverse", Status.UNSUPPORTED, "singular", "det A = 0, so A has no inverse.")
+    inverse = a.inv()
+    with mp.workdps(DIGITS):
+        # Elimination in floating point at 60 digits shares nothing with the exact inverse.
+        numeric = to_mp(a) ** -1
+        size = max(abs(x) for x in numeric)
+        agrees = all(
+            abs(numeric[i, j] - mp.mpmathify(sp.N(inverse[i, j], DIGITS + 10)))
+            <= mp.mpf("1e-40") * size
+            for i in range(a.rows)
+            for j in range(a.cols)
+        )
+    return _finish(
+        "inverse",
+        [
+            row("A^{-1}", inverse),
+            row("A^{-1} in decimals", inverse.evalf(DECIMALS)),
+            row("Determinant of A", a.det()),
+        ],
+        [
+            check("A A^{-1} = I exactly", is_zero_matrix(a * inverse - sp.eye(a.rows))),
+            check("Agrees with an independent mpmath inverse at 60 digits", agrees),
+        ],
+        "Inverse of A.",
+    )
+
+
 def _inverse_update(
     a: sp.Matrix, u: sp.Matrix, v: sp.Matrix, c: sp.Matrix | None
 ) -> LinearAlgebraResult:
@@ -845,6 +888,7 @@ def linear_algebra(data: LinearAlgebraInput) -> LinearAlgebraResult:
             )
         ),
         "pca": lambda: _pca(a, data.covariance_divisor),
+        "inverse": lambda: _inverse(a),
         "inverse_update": lambda: (
             _inverse_update(a, u, v, c)
             if u is not None and v is not None

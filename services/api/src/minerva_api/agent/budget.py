@@ -52,8 +52,16 @@ def without_notice_reasoning(message: dict[str, Any]) -> dict[str, Any]:
     return {**message, "content": notice.group(1) + "[repeated below]" + notice.group(3)}
 
 
+_DIGIT = re.compile(r"\d")
+
+
 def message_chars(message: dict[str, Any]) -> int:
-    chars = len(str(message.get("content") or "")) + MESSAGE_OVERHEAD_CHARS
+    content = str(message.get("content") or "")
+    chars = len(content) + MESSAGE_OVERHEAD_CHARS
+    if (
+        message.get("role") == "tool"
+    ):  # exact results are mostly digits, and a digit is a token of its own
+        chars += int(len(_DIGIT.findall(content)) * (CHARS_PER_TOKEN - 1))
     if (notice := _notice_reasoning(message)) is not None:
         chars += int(len(notice.group(2)) * (THINKING_WEIGHT - 1))
     chars += int(len(str(message.get("thinking") or "")) * THINKING_WEIGHT)
