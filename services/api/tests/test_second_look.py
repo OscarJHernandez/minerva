@@ -430,3 +430,13 @@ def test_a_remark_about_an_unseen_first_wording_is_left_out() -> None:
     # A reply the user has seen may be corrected by name.
     seen = "The mean is $4$. My earlier reply said $3$; that was wrong."
     assert second_look.settle(seen, draft) == seen
+
+
+def test_an_ending_that_hands_the_work_back_is_a_finding() -> None:
+    def handed_back(draft: str) -> bool:
+        return any("asking the user what to do" in f for f in second_look.findings(draft, [], []))
+
+    assert handed_back("The plain test does not apply: $z = 1.9$ is too large. Which do you want?")
+    assert handed_back("$p = 0.04$. If you want the clustered version, say the word.")
+    assert not handed_back("The corrected statistic is $z = 1.5$, so it is not significant.")
+    assert not handed_back("Would you like me to start? " + "The result is $3$. " * 30)

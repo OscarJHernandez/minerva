@@ -193,6 +193,19 @@ def without_findings(text: str) -> str:
     return text.strip().partition("\n")[2].strip()
 
 
+# An ending that hands the work back: "Which do you want?", "say the word", "confirm the premise and I can run it".
+_LEAVES_CHOICE = re.compile(
+    r"\bwhich (?:\w+ ){0,3}(?:do|would|did) you (?:want|like|prefer|mean)\b|\b(?:do you )?want me to\b"
+    r"|\bwould you like me to\b|\bsay the word\b|\bif you (?:want|confirm|tell me)\b|\blet me know (?:which|if|whether)\b"
+    r"|\bshall I\b",
+    re.IGNORECASE,
+)
+
+
+def leaves_the_choice(draft: str) -> bool:
+    return bool(_LEAVES_CHOICE.search(draft[-ENDING:]))
+
+
 def asks_back(draft: str, trace: Sequence[TraceStep]) -> bool:
     """The draft asks the user something and no tool result of the turn was accepted, and either a tool refused for
     want of a premise or no tool ran and the draft ends by asking what the user meant. A choice only the user may
@@ -492,6 +505,11 @@ def findings(
         )
     elif (missing := unstated_result(draft, trace)) is not None:
         found.append(f"The last checked result, ${missing}$, is not stated in the draft.")
+    if leaves_the_choice(draft):
+        found.append(
+            "The draft ends by asking the user what to do next. If that stands in place of something they asked for, work "
+            "it out now from what they have given and state the result."
+        )
     return found[:MAX_FINDINGS]
 
 

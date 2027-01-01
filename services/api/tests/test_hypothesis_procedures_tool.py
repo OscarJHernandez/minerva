@@ -47,3 +47,13 @@ def test_holm_through_the_tool(ctx: ToolContext) -> None:
         alpha="0.05",
     )
     assert out.status == "ok" and "1,2" in out.for_model
+
+
+def test_a_refused_premise_says_how_to_go_on_when_the_user_described_dependence(
+    ctx: ToolContext,
+) -> None:
+    args = {"action": "test", "test": "binomial", "successes": 60, "trials": 100, "null_value": 0.5}
+    refused = execute("hypothesis_test", args, ctx)
+    assert refused.status == "conditions_not_satisfied"
+    assert "do not ask them to confirm it" in refused.for_model
+    assert "do not ask them" not in run(ctx, **args).for_model
