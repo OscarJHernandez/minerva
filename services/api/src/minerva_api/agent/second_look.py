@@ -67,6 +67,17 @@ _ONE_CORRECTION = re.compile(
     re.IGNORECASE,
 )
 _THE_DRAFT = re.compile(r"\b(t)(?:he|his)\s+(?:\w+\s+)?draft\b(?!\s+of\b)", re.IGNORECASE)
+# "My earlier draft said the sum; that was wrong." and ", with one correction to my earlier wording": a report on text
+# the user never saw.
+_MY_DRAFT = re.compile(
+    r"(?<=[.!?:*])[ ]+(?:my|the)\s+(?:earlier|previous|first|initial|original)\s+draft\b[^.\n]*(?:\.(?=\d)[^.\n]*)*\.(?=\s|\Z)",
+    re.IGNORECASE,
+)
+_MY_WORDING = re.compile(
+    r",?\s+(?:with|after)\s+(?:one|a)\s+(?:\w+\s+)?(?:correction|change|fix)\s+to\s+my\s+"
+    r"(?:earlier|previous|first|initial|original)\s+(?:wording|draft)\b",
+    re.IGNORECASE,
+)
 _EXCEPT = re.compile(r"\b(?:except|but|up\s+to|until)\b", re.IGNORECASE)
 _RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|approx|sim|simeq|to|propto)\b")
 _SCRIPT = re.compile(r"[_^]\s*(?:\{[^{}]*\}|\\?\w)")
@@ -236,6 +247,7 @@ def _for_the_user(text: str, draft: str, name: str) -> str:
     user's and stays."""
     if re.search(r"\bdraft\b", draft, re.IGNORECASE):
         return text
+    text = _MY_WORDING.sub("", _MY_DRAFT.sub("", text))
     cut = _DRAFT_VERDICT.sub("", text)
     if cut != text:
         text = cut[0].upper() + cut[1:]

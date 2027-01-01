@@ -415,3 +415,18 @@ def test_the_findings_of_a_cut_look_are_read_apart_from_its_reply() -> None:
     assert second_look.keeps(read("Found: the same value.\nReply: KEEP"))
     request = second_look.conclude_request("z = 1.9")
     assert request.index("z = 1.9") < request.index("Found:") < request.index("Reply:")
+
+
+def test_a_remark_about_an_unseen_first_wording_is_left_out() -> None:
+    draft = "The check passes: the mean is $3$, and the spread equals the total share."
+    reply = (
+        "The check passes, with one correction to my earlier wording.\n\n- The mean is $3$.\n"
+        '- The spread is the share $p = 0.25$. My earlier draft said "total share"; that was wrong by 0.5.\n- Done.'
+    )
+    shown = second_look.settle(reply, draft)
+    assert shown == (
+        "The check passes.\n\n- The mean is $3$.\n- The spread is the share $p = 0.25$.\n- Done."
+    )
+    # A reply the user has seen may be corrected by name.
+    seen = "The mean is $4$. My earlier reply said $3$; that was wrong."
+    assert second_look.settle(seen, draft) == seen
