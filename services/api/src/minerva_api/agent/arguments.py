@@ -127,6 +127,9 @@ def _note(field: str, before: str, after: str, why: str) -> Normalization:
     )
 
 
+_EMPTY: tuple[Any, ...] = (None, "", "{}", "[]", "null", {}, [])
+
+
 def _split_names(text: str) -> list[str] | None:
     pieces = [p.strip().strip("'\"") for p in text.strip().strip("[]").split(",")]
     if pieces and all(_NAME.fullmatch(p) for p in pieces):
@@ -191,6 +194,13 @@ def repair_arguments(
     fields = model.model_fields
     out = dict(arguments)
     notes: list[Normalization] = []
+
+    # A strict tool refuses a call for an argument it does not have. One that is empty says nothing: leave it out.
+    if model.model_config.get("extra") == "forbid":
+        known = set(fields) | {f.alias for f in fields.values() if f.alias}
+        for name in [n for n in out if n not in known and out[n] in _EMPTY]:
+            notes.append(_note(name, "empty", "left out", "this tool has no such argument"))
+            del out[name]
 
     if model.__name__ in {"StochasticProcessInput", "FreeFieldKernelInput"}:
         parameters = out.get("parameters")
