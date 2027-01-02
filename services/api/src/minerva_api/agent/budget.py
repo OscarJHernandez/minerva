@@ -44,8 +44,24 @@ def _notice_reasoning(message: dict[str, Any]) -> re.Match[str] | None:
     )
 
 
+def without_notice_reasoning(message: dict[str, Any]) -> dict[str, Any]:
+    """A notice of the loop without the reasoning it carries, for when a later notice repeats it."""
+    notice = _notice_reasoning(message)
+    if notice is None:
+        return message
+    return {**message, "content": notice.group(1) + "[repeated below]" + notice.group(3)}
+
+
+_DIGIT = re.compile(r"\d")
+
+
 def message_chars(message: dict[str, Any]) -> int:
-    chars = len(str(message.get("content") or "")) + MESSAGE_OVERHEAD_CHARS
+    content = str(message.get("content") or "")
+    chars = len(content) + MESSAGE_OVERHEAD_CHARS
+    if (
+        message.get("role") == "tool"
+    ):  # exact results are mostly digits, and a digit is a token of its own
+        chars += int(len(_DIGIT.findall(content)) * (CHARS_PER_TOKEN - 1))
     if (notice := _notice_reasoning(message)) is not None:
         chars += int(len(notice.group(2)) * (THINKING_WEIGHT - 1))
     chars += int(len(str(message.get("thinking") or "")) * THINKING_WEIGHT)
@@ -154,26 +170,36 @@ def _shortened(group: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+OLDER_ANSWER_CHARS = 800  # of an answer before the last exchange; its question keeps WORDS_CHARS
 WORDS_CHARS = 2000  # what is kept of each message of the last exchange when only its words fit
 WORDS_NOTE = "\n[... shortened to fit the context window ...]\n"
 
 
-def _words(text: str) -> str:
+def _words(text: str, most: int = WORDS_CHARS) -> str:
     """The beginning and the end of a long text: a question starts at one, a result stands at the other."""
-    if len(text) <= WORDS_CHARS:
+    if len(text) <= most:
         return text
-    head = WORDS_CHARS * 2 // 5
-    return text[:head].rstrip() + WORDS_NOTE + text[head - WORDS_CHARS :].lstrip()
+    head = most * 2 // 5
+    return text[:head].rstrip() + WORDS_NOTE + text[head - most :].lstrip()
 
 
-def _in_words(group: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+def _in_words(
+    group: Sequence[dict[str, Any]], answer_chars: int = WORDS_CHARS
+) -> list[dict[str, Any]]:
     """An exchange as what was asked and what was finally answered, without its tool calls and their results."""
     out: list[dict[str, Any]] = []
     for role in ("user", "assistant"):
         said = [str(m.get("content") or "") for m in group if m.get("role") == role]
         said = [text for text in said if text.strip()]
         if said:
-            out.append({"role": role, "content": _words(said[-1])})
+            out.append(
+                {
+                    "role": role,
+                    "content": _words(
+                        said[-1], answer_chars if role == "assistant" else WORDS_CHARS
+                    ),
+                }
+            )
     return out
 
 
@@ -191,10 +217,11 @@ def fit_history_shortening(
     the caller learns it from the estimate and says so. An earlier turn that does not fit whole is kept
     with its tool results shortened when that fits (the conversation itself is never lost to one large
     result, QA 2026-12-16: a follow-up to a turn of large handbook results lost the whole turn); only
-    when even that does not fit are it and every older turn left out. The exchange just before the new message
-    is what a follow-up refers to: up to `words_limit_tokens` (the caller's less pessimistic limit) it is still
-    kept in words, the question and the answer without the tool calls (hidden set 2, 2026-12-26: large tool
-    descriptions pushed it out and the model answered another question).
+    when even that does not fit is it, and every older turn, kept in words up to `words_limit_tokens` (the caller's
+    less pessimistic limit): the question and the answer without the tool calls, the answer of an older exchange
+    shorter than that of the last one (hidden set 2, 2026-12-26: large tool descriptions pushed the last exchange
+    out and the model answered another question; 2027-01-01: the first message, which defined the problem, was
+    gone in the third turn and the model guessed its coefficients). What does not fit even so is left out, oldest first.
     """
     groups = turns(history)
     if not groups:
@@ -204,23 +231,28 @@ def fit_history_shortening(
     budget = limit_tokens * CHARS_PER_TOKEN
     shortened = 0
     in_words = 0  # messages an exchange kept in words no longer has: shortened, not left out
+    only_words = False
     for group in reversed(groups[:-1]):
-        size = sum(message_chars(m) for m in group)
-        if used + size > budget:
-            short = _shortened(group)
-            size = sum(message_chars(m) for m in short)
+        if not only_words:
+            whole = group
+            size = sum(message_chars(m) for m in whole)
             if used + size > budget:
-                words = _in_words(group)
-                size = sum(message_chars(m) for m in words)
-                if len(kept) == 1 and words and used + size <= words_limit_tokens * CHARS_PER_TOKEN:
-                    kept.append(words)
-                    in_words = len(group) - len(words)
-                    shortened += len(group)
-                break
-            shortened += sum(1 for a, b in zip(group, short, strict=True) if a is not b)
-            group = short
-        kept.append(group)
+                whole = _shortened(group)
+                size = sum(message_chars(m) for m in whole)
+            if used + size <= budget:
+                shortened += sum(1 for a, b in zip(group, whole, strict=True) if a is not b)
+                kept.append(whole)
+                used += size
+                continue
+            only_words = True
+        words = _in_words(group, WORDS_CHARS if len(kept) == 1 else OLDER_ANSWER_CHARS)
+        size = sum(message_chars(m) for m in words)
+        if not words or used + size > words_limit_tokens * CHARS_PER_TOKEN:
+            break
+        kept.append(words)
         used += size
+        in_words += len(group) - len(words)
+        shortened += len(group)
     kept.reverse()
     flat = [m for g in kept for m in g]
     return flat, len(history) - len(flat) - in_words, shortened

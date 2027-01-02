@@ -148,13 +148,23 @@ WIDE_POINTS = 8
 
 
 def numeric_detail(
-    a: sp.Expr, b: sp.Expr, *, seed: int = 20260101, max_points: int = 12, digits: int = DIGITS
+    a: sp.Expr,
+    b: sp.Expr,
+    *,
+    seed: int = 20260101,
+    max_points: int = 12,
+    digits: int = DIGITS,
+    where_defined: bool = False,
 ) -> tuple[int, int, int]:
     """Return (points_checked, points_agreed, points_skipped).
 
     Two tranches: the ordinary region and a much wider one. A point where exactly one side is a
     genuine pole counts as a disagreement (the two expressions have different domains); a point
     where both are undefined, or evaluation failed, is skipped and counted.
+
+    `where_defined` compares only where `a` is defined: a pole of `a` is no sample point (an integer sample
+    lands on the zeros of a cancelled denominator, where a complex one never does). The caller must report the
+    points that were excluded (`restrictions.domain_restrictions`). A pole of `b` alone still counts against it.
     """
     if contains_indexed(a) or contains_indexed(b):
         return 0, 0, 0  # one sample per free symbol cannot represent indexed data
@@ -182,6 +192,8 @@ def numeric_detail(
             values = {s: _sample(s, rng, wide=wide, spread=max(1, len(symbols))) for s in symbols}
             va = evaluate_a(values)
             vb = evaluate_b(values)
+            if where_defined and va is _POLE:
+                continue  # outside the domain that is compared
             if (va is _POLE) != (vb is _POLE):
                 checked += 1  # defined on one side only: different domains
                 got += 1
@@ -241,6 +253,7 @@ def verify_with_witness(
     symbolic: bool = True,
     max_points: int = 12,
     probe: bool = True,
+    where_defined: bool = False,
 ) -> tuple[Verification, Counterexample | None]:
     """`verify_equal` and, when a targeted probe disproved the identity, the point where it fails.
 
@@ -274,7 +287,10 @@ def verify_with_witness(
             None,
         )
     checked, agreed, skipped = numeric_detail(
-        original, candidate, max_points=max(max_points, MIN_VALID_POINTS)
+        original,
+        candidate,
+        max_points=max(max_points, MIN_VALID_POINTS),
+        where_defined=where_defined,
     )
     symbolic_zero = False
     if symbolic:
@@ -366,6 +382,7 @@ def verify_equal(
     symbolic: bool = True,
     max_points: int = 12,
     probe: bool = True,
+    where_defined: bool = False,
 ) -> Verification:
     """Numeric agreement is what decides `passed`; the symbolic zero test is extra evidence.
 
@@ -374,10 +391,15 @@ def verify_equal(
     `MIN_VALID_POINTS`) lowers the sample size for the many screening checks of a search; the
     reported chain is re-verified with the default. When the random points agree, targeted probes
     (`counterexample.py`) look for a disagreement near boundaries, branch cuts and large integers;
-    `probe=False` skips them. Agreement is evidence, never proof.
+    `probe=False` skips them. Agreement is evidence, never proof. `where_defined`: see `numeric_detail`.
     """
     return verify_with_witness(
-        original, candidate, symbolic=symbolic, max_points=max_points, probe=probe
+        original,
+        candidate,
+        symbolic=symbolic,
+        max_points=max_points,
+        probe=probe,
+        where_defined=where_defined,
     )[0]
 
 

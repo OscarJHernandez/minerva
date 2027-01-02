@@ -564,3 +564,23 @@ def test_wrong_iterate_is_withheld(monkeypatch) -> None:  # type: ignore[no-unty
     assert result.status is Status.NOT_VERIFIED and not result.rows
     newton = run(action="newton", objective="x**4", variables=["x"], point=["1"], steps=2)
     assert newton.status is Status.NOT_VERIFIED and not newton.rows
+
+
+def test_a_log_likelihood_with_large_counts_has_its_maximum_and_decimals() -> None:
+    # simplify would write 7000 log(p) as log(p**7000), too long to print.
+    result = run(action="stationary", objective="7000*log(p) + 3000*log(1 - p)", variables=["p"])
+    assert result.status is Status.OK
+    shown = {r.label: r.latex for r in result.rows}
+    assert r"\frac{7}{10}" in shown["Stationary point 1"]
+    assert "7000" in shown["f at stationary point 1"]
+    assert shown["f at stationary point 1, rounded"].startswith("-6108.64")
+    assert "Stationary point 1, rounded" not in shown  # a short fraction needs no decimal
+    # p = a b with a = P(both), two parameters: the cell shares 0.3, 0.2, 0.5 are matched exactly.
+    two = run(
+        action="stationary",
+        objective="3001*log(a*b) + 2003*log(a*(1 - b)) + 4999*log(1 - a)",
+        variables=["a", "b"],
+    )
+    shown = {r.label: r.latex for r in two.rows}
+    assert two.status is Status.OK and "0.50024993" in shown["Stationary point 1, rounded"]
+    assert "0.59972022" in shown["Stationary point 1, rounded"]

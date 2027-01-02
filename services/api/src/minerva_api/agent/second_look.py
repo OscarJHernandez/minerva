@@ -37,6 +37,9 @@ ENDING = 400  # characters at the end of a draft where a question back to the us
 CLAIM_SECONDS = 20.0  # for the claim check of the draft
 # A reply with less than this share of the draft's length cannot be the complete corrected reply.
 FRAGMENT_SHARE = 1 / 3
+# A reply that talks about the draft and is still this long, with this share of the draft's formulas, is the draft
+# written again: it replaces the draft, or the user reads the same answer twice.
+REWRITE_SHARE = 0.6
 MIN_SLIP_DIGITS = 4  # significant digits of a draft number before it can be called a copying slip
 
 # KEEP as an answer: it opens the first line as a word of its own, or it ends a line.
@@ -57,7 +60,24 @@ _DRAFT_VERDICT = re.compile(
     r"\A\W*(?:the|my|this)\s+(?:\w+\s+)?draft\s+(?:is|was)\s+(?:\w+\s+)?(?:wrong|incorrect)\s*:\W*?\s+(?=\S)",
     re.IGNORECASE,
 )
+# "One correction to the draft: ..." as the opening of a complete new reply.
+_ONE_CORRECTION = re.compile(
+    r"\A\W*(?:there\s+(?:is|was)\s+|i\s+(?:found|made|have)\s+)?(?:only\s+)?(?:one|a|an|a\s+single)\s+(?:single\s+|small\s+|minor\s+)?"
+    r"(?:error|mistake|slip|problem|issue|correction|change)\b[^:.\n]{0,60}[:.]\W*?\s+(?=\S)",
+    re.IGNORECASE,
+)
 _THE_DRAFT = re.compile(r"\b(t)(?:he|his)\s+(?:\w+\s+)?draft\b(?!\s+of\b)", re.IGNORECASE)
+# "My earlier draft said the sum; that was wrong." and ", with one correction to my earlier wording": a report on text
+# the user never saw.
+_MY_DRAFT = re.compile(
+    r"(?<=[.!?:*])[ ]+(?:my|the)\s+(?:earlier|previous|first|initial|original)\s+draft\b[^.\n]*(?:\.(?=\d)[^.\n]*)*\.(?=\s|\Z)",
+    re.IGNORECASE,
+)
+_MY_WORDING = re.compile(
+    r",?\s+(?:with|after)\s+(?:one|a)\s+(?:\w+\s+)?(?:(?:correction|change|fix)\s+to|(?:part|point)\s+(?:of|in))\s+my\s+"
+    r"(?:earlier|previous|first|initial|original)\s+(?:wording|draft)\b(?:\s+(?:needing|that\s+needs)\s+(?:a\s+)?\w+)?",
+    re.IGNORECASE,
+)
 _EXCEPT = re.compile(r"\b(?:except|but|up\s+to|until)\b", re.IGNORECASE)
 _RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|approx|sim|simeq|to|propto)\b")
 _SCRIPT = re.compile(r"[_^]\s*(?:\{[^{}]*\}|\\?\w)")
@@ -142,15 +162,57 @@ CONCLUDE_REQUEST = (
 )
 
 
+# Below the tool results of a second look: the reply written after them comes several messages after the request that
+# said the draft is unseen ("I should not have implied that ...").
+AFTER_CHECK = (
+    "[Minerva] The user has still not seen your draft. When the check is done, write the complete reply to their message as "
+    "if it were your first: no mention of a draft, of earlier wording or of what you should have said, and nothing taken "
+    f"back that they never read. If the check found the draft right, answer with the single word {KEEP}."
+)
+
+
 def conclude_request(reasoning: str) -> str:
-    """The end of a second look that was stopped while it reasoned, with the request to say what it found."""
+    """The end of a second look that was stopped while it reasoned, with the request to say what it found. The findings
+    come first, in a line of their own (`without_findings`): asked for the reply alone, a model without reasoning
+    copied the draft's verdict beside reasoning that had overturned it."""
     return (
         "[Minerva] Your check of the draft was stopped before you wrote anything. This is the end of your own reasoning; "
         f"nothing in it was checked by a tool:\n<reasoning>\n{reasoning.strip()}\n</reasoning>\n"
-        "Do not go on reasoning. If it established that the draft is wrong, write the complete corrected reply for the user "
-        "now, and say which step no tool checked. If it found no definite error, or did not settle the question, answer with "
-        f"the single word {KEEP}."
+        "Do not go on reasoning. Answer in exactly this form:\n"
+        "Found: one line with the results and the verdict your reasoning reached for the user's question, and whether the "
+        "draft's answer says the same. The user does not see this line.\n"
+        f"Reply: the single word {KEEP} if the draft says the same, or if the reasoning found no definite error or did not "
+        "settle the question. Otherwise the complete corrected reply for the user: it opens with the verdict you found, not "
+        "the draft's, gives the numbers you found, drops every statement of the draft that does not fit them, and says "
+        "which step no tool checked."
     )
+
+
+_FOUND = re.compile(r"\A[\W_]*Found[\W_]*:", re.IGNORECASE)
+_REPLY = re.compile(r"^[*_# ]*Reply[*_ ]*:[*_ ]*", re.IGNORECASE | re.MULTILINE)
+
+
+def without_findings(text: str) -> str:
+    """The reply of an answer to `conclude_request`: what follows `Reply:`, or what follows the `Found:` line. Empty
+    when only findings were written, and then the draft stands."""
+    if not _FOUND.match(text):
+        return _REPLY.sub("", text, count=1) if _REPLY.match(text) else text
+    if start := _REPLY.search(text):
+        return text[start.end() :].strip()
+    return text.strip().partition("\n")[2].strip()
+
+
+# An ending that hands the work back: "Which do you want?", "say the word", "confirm the premise and I can run it".
+_LEAVES_CHOICE = re.compile(
+    r"\bwhich (?:\w+ ){0,3}(?:do|would|did) you (?:want|like|prefer|mean)\b|\b(?:do you )?want me to\b"
+    r"|\bwould you like me to\b|\bsay the word\b|\bif you (?:want|confirm|tell me)\b|\blet me know (?:which|if|whether)\b"
+    r"|\bshall I\b",
+    re.IGNORECASE,
+)
+
+
+def leaves_the_choice(draft: str) -> bool:
+    return bool(_LEAVES_CHOICE.search(draft[-ENDING:]))
 
 
 def asks_back(draft: str, trace: Sequence[TraceStep]) -> bool:
@@ -207,10 +269,37 @@ def _for_the_user(text: str, draft: str, name: str) -> str:
     user's and stays."""
     if re.search(r"\bdraft\b", draft, re.IGNORECASE):
         return text
+    text = _MY_WORDING.sub("", _MY_DRAFT.sub("", text))
     cut = _DRAFT_VERDICT.sub("", text)
     if cut != text:
         text = cut[0].upper() + cut[1:]
     return _THE_DRAFT.sub(lambda m: name[0].upper() + name[1:] if m[1] == "T" else name, text)
+
+
+def _formulas(text: str) -> set[str]:
+    return {normalize(_fractions(s.value)) for s in split_segments(text, set()) if s.type != "text"}
+
+
+def _written_again(text: str, draft: str) -> bool:
+    """The reply repeats most of the draft, so it is the whole answer and not a remark about it."""
+    had = _formulas(draft)
+    return (
+        len(text) >= REWRITE_SHARE * len(draft)
+        and bool(had)
+        and len(had & _formulas(text)) >= REWRITE_SHARE * len(had)
+    )
+
+
+def _without_report(text: str) -> str:
+    """A complete reply without an opening paragraph that only reports a correction: dropped when the rest states
+    every formula of it, otherwise kept without the words about the draft."""
+    opening, _, rest = text.partition("\n\n")
+    cut = _ONE_CORRECTION.sub("", opening)
+    if cut == opening or not wants_look(rest):
+        return text
+    if _formulas(opening) <= _formulas(rest):
+        return rest.lstrip()
+    return f"{cut[0].upper()}{cut[1:]}\n\n{rest.lstrip()}"
 
 
 def settle(reply: str, draft: str) -> str | None:
@@ -219,16 +308,19 @@ def settle(reply: str, draft: str) -> str | None:
     - `KEEP`, or a reply without mathematics the draft lacks: the draft stands. Two exceptions: "fine except ..."
       is added below the draft, and a rewrite of comparable length (it may only leave something out) replaces it.
     - A correction that is about the draft (it calls the draft otherwise right, or names its one error), has its
-      number in plain words only, or is under a third of the draft's length: added below the draft.
+      number in plain words only, or is under a third of the draft's length: added below the draft. Not when it also
+      writes most of the draft again (`_written_again`): then it is the new reply.
     - Anything else is the complete new reply, without an opening that reports on the draft. Neither the word `KEEP` nor
       "the draft" is shown.
     """
     if keeps(reply):
         return None
     text = re.sub(rf"\b{KEEP}\b", "Keep", reply.strip())
-    about = bool(_SAYS_FINE.search(text))
+    again = _written_again(text, draft)
+    about = bool(_SAYS_FINE.search(text)) and not again
     fragment = about or len(text) < FRAGMENT_SHARE * len(draft) or not wants_look(text)
     if not fragment:
+        text = _without_report(text) if again else text
         rest = _ABOUT_DRAFT.sub("", text)
         return _for_the_user(rest if wants_look(rest) else text, draft, "my first attempt")
     if _adds_mathematics(text, draft) or (about and _EXCEPT.search(text)):
@@ -422,6 +514,11 @@ def findings(
         )
     elif (missing := unstated_result(draft, trace)) is not None:
         found.append(f"The last checked result, ${missing}$, is not stated in the draft.")
+    if leaves_the_choice(draft):
+        found.append(
+            "The draft ends by asking the user what to do next. If that stands in place of something they asked for, work "
+            "it out now from what they have given and state the result."
+        )
     return found[:MAX_FINDINGS]
 
 
@@ -430,12 +527,18 @@ def notice(found: Sequence[str], setup: str = "") -> str:
     listed = "".join(f"\n- {f}" for f in found)
     return (
         "[Minerva] The user has not seen your draft yet. Compare it once with the user's message:\n"
-        "1. Does it answer every part that was asked, for the quantity, units and conditions that were given?\n"
+        "1. Does it answer every part that was asked, for the quantity, units and conditions that were given? If your own "
+        "working reached a simpler or more direct answer to the question than the draft gives, that is a gap: test it with a "
+        "tool and give it. The quantity the user first asked about is never an extra topic: a tail, a bound or a step "
+        "on the way to it does not stand in for it.\n"
         "2. Do the method and formula fit those conditions (dependence, replacement, which quantities are known, "
         "boundary and initial conditions, signs)?\n"
         "3. If the user stated a result, a step or a belief, does the draft say plainly whether it is right, and where it "
         "fails? A draft that gives the right numbers and is silent about it is not finished: add the verdict. Call it wrong only if a tool result or a complete derivation shows it.\n"
         "4. Was any count, sum or number worked out by hand? Then check it with a tool now.\n"
+        "   A tool that evaluated a formula did not check that it is the right formula. For a formula you set up yourself, "
+        "test the set-up too: probabilities must add up to 1, each term must have the right units or range, the data given "
+        "must come back out of it, and it must agree with the one used earlier in this conversation.\n"
         "5. Compare every result the draft states with the tool results and with your own earlier working: is it the "
         "quantity asked for (not its square, its inverse or a shifted version), with the same sign, order of entries and "
         "convention, and can all its statements hold together?"

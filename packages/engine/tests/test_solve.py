@@ -169,3 +169,12 @@ def test_wrong_twin_a_perturbed_root_still_fails_vieta(monkeypatch: pytest.Monke
     monkeypatch.setattr(sp.Poly, "nroots", nudged)
     r = solve("(u - 1)(1 + 2u^2 - 2u^3) = 0", "u")
     assert r.status is Status.NOT_VERIFIED and not r.roots
+
+
+def test_an_equation_that_always_holds_is_said_to_hold_and_not_refused_as_unreadable() -> None:
+    for equation, unknown in (("2(x+1) = 2x+2", "x"), ("a x - a x = 0", "x"), ("3 = 3", None)):
+        r = solve(equation, unknown)
+        assert r.status is Status.UNSUPPORTED and "nothing to solve" in r.message and not r.roots
+    # A near miss is not "the same", and a missing unknown stays an input error.
+    assert "nothing to solve" not in solve("2(x+1) = 2x+3", "x").message
+    assert solve("y = 2", "x").status is Status.PARSE_ERROR

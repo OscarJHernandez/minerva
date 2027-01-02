@@ -497,3 +497,15 @@ def test_brackets_that_are_not_a_json_list_of_text_stay_one_formula(text: str) -
     sent = {"equations": [text], "unknowns": ["x"], "variable": "t"}
     out, _ = repair_arguments(ODE, sent)
     assert out["equations"] == [text]
+
+
+def test_an_empty_argument_a_strict_tool_lacks_is_left_out() -> None:
+    from minerva_engine.hypothesis.common import HypothesisInput
+
+    call = {"action": "test", "test": "one_sample_z"}
+    for empty in ("{}", "", {}, None):
+        cleaned, notes = repair_arguments(HypothesisInput, {**call, "assumptions": empty})
+        assert cleaned == call and len(notes) == 1
+    # One that says something is not dropped: the tool refuses the call and names it.
+    kept, _ = repair_arguments(HypothesisInput, {**call, "assumptions": {"n": ["positive"]}})
+    assert "assumptions" in kept

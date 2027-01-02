@@ -627,6 +627,11 @@ def test_an_equation_beside_a_typeset_operator_does_not_lose_a_term() -> None:
     assert read("and x = 3 \u00d7 14 here") == []
     assert read("Use n - 1 = 7 only then.") == ["n - 1 = 7"]
     assert read("Result \u2014 x = 3 holds") == ["x = 3"]
+    # The operator that joined the lost term is left at an end of the run.
+    assert read("Coins: 2\u00b77 + 6 = 20, so ten") == []
+    assert read("so x = 2 + 3\u00b7y here") == []
+    assert read("so that + 6 = 20 here") == []
+    assert read("so x = 2\nand -3 = y here") == ["x = 2", "-3 = y"]
 
 
 def test_spinor_questions_load_the_dirac_tools() -> None:

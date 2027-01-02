@@ -22,6 +22,7 @@ Two tools, both pure text handling that never reads a formula:
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Sequence
 
 MARKERS = ("<channel|>", "<|channel>", "<|channel|>")
 _MARKER = re.compile(r"<\|?channel\|?>")
@@ -139,3 +140,98 @@ class ReasoningGate:
         if keep:
             text, self._buffer = text[:-keep], text[-keep:]
         return text
+
+
+# A line that only announces the next action ("OK, let me make the call now."). Long reasoning can end in hundreds.
+_ANNOUNCES = re.compile(
+    r"^\W*(?:(?:ok(?:ay)?|so|now|actually|wait|hmm|alright|good|yes)\b[\s,.:]*)*"
+    r"(?:i(?:'|\u2019)?ll|i will|let me|let(?:'|\u2019)s|i should|i need to|i really need|i want to|i can|i am going|"
+    r"i(?:'|\u2019)m going|making|using|calling|time to|just)\b",
+    re.IGNORECASE,
+)
+_STATES = re.compile(
+    r"[=<>\u2264\u2265\u2260\u2248]|\\(?:le|ge|ne|leq|geq|neq|approx|sim|propto|to)\b"
+)
+
+
+_INTERNALS = re.compile(r"@[re]\d|\bload(?:ing)?\b[^.\n]{0,40}\btools?\b", re.IGNORECASE)
+
+
+def without_tool_talk(text: str, tool_names: Collection[str], first: bool) -> str:
+    """The words beside a tool call without the lines about Minerva's own parts (a result id, a tool's name, loading
+    tools) and, after the first such words of the turn, without lines that only announce the next action. A line that
+    states mathematics stays."""
+    kept = []
+    for line in text.split("\n"):
+        internal = _INTERNALS.search(line) or any(
+            "_" in name and re.search(rf"\b{name}\b", line) for name in tool_names
+        )
+        announces = _ANNOUNCES.match(line) and not _STATES.search(line)
+        if (internal and not _STATES.search(line)) or (announces and not first):
+            continue
+        kept.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
+_AGAIN_SHARE = 0.45  # shared word triples; in 24 recorded turns: 0.48 and 1.0 when repeated, otherwise at most 0.25
+_AGAIN_TRIPLES = 10  # a shorter text is left alone
+
+
+def _triples(text: str) -> set[tuple[str, ...]]:
+    words = re.findall(r"\w+", text.lower())
+    return {tuple(words[i : i + 3]) for i in range(len(words) - 2)}
+
+
+def _display_formulas(text: str) -> set[str]:
+    return {re.sub(r"[\s.,;]", "", f) for f in re.findall(r"\$\$(.+?)\$\$", text, re.DOTALL)}
+
+
+def without_said_again(earlier: str, answer: str) -> str:
+    """`earlier` (text written beside tool calls), or nothing when the final answer says it again.
+
+    It goes as a whole or not at all: a paragraph or a formula taken out of it leaves a sentence that leads to
+    nothing. It goes only if the answer also has each of its displayed formulas and its numbers of three or more
+    digits, and if each of its longer paragraphs is said again, so nothing the user can read only there is lost.
+    """
+    said = _triples(answer)
+    paragraphs = [_triples(p) for p in re.split(r"\n\s*\n", earlier) if not _display_formulas(p)]
+    long = [p for p in paragraphs if len(p) >= _AGAIN_TRIPLES]
+    again = (
+        bool(long)
+        and all(len(p & said) >= _AGAIN_SHARE * len(p) for p in long)
+        and set(_LONG_NUMBER.findall(earlier)) <= set(_LONG_NUMBER.findall(answer))
+        and _display_formulas(earlier) <= _display_formulas(answer)
+    )
+    return "" if again else earlier
+
+
+_LONG_NUMBER = re.compile(r"\d[\d.]*\d\d")
+
+
+def without_loops(thinking: str) -> str:
+    """Reasoning without lines that were already said and without lines that only announce a next action, so that its
+    end is the last working and not a loop. Nothing is rewritten; text with no such line comes back as it is."""
+    seen: set[str] = set()
+    kept: list[str] = []
+    for line in thinking.split("\n"):
+        key = re.sub(r"[^\w=+\-*/^<>\\]+", "", line).lower()
+        if key and (key in seen or (_ANNOUNCES.match(line) and not _STATES.search(line))):
+            continue
+        seen.add(key)
+        kept.append(line)
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return text or thinking.strip()
+
+
+def working_so_far(calls: Sequence[str], last_chars: int, earlier_chars: int, total: int) -> str:
+    """The end of the reasoning of each call of a turn, in order: most of the last one, less of those before it, the
+    newest first when not all fit. A call that went astray at the end must not be all that is handed on."""
+    parts: list[str] = []
+    room = total
+    for text in reversed([c.strip() for c in calls if c.strip()]):
+        most = min(room, earlier_chars if parts else last_chars)
+        if most < min(len(text), 500):
+            break
+        parts.append(("[...] " if len(text) > most else "") + text[-most:])
+        room -= most if len(text) > most else len(text)
+    return "\n\n(next step)\n".join(reversed(parts))

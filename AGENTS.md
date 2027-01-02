@@ -179,6 +179,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   again "to be safe" and do not remove the estimate before a model call. `Tool.schema()` drops Pydantic's generated titles
   because `statistics` plus `numeric` had grown past the default window, which silently dropped every earlier turn
   (`test_every_group_leaves_room_for_the_conversation`): shorten descriptions before adding to a full group.
+  At the start of a turn `toolsets.make_room` leaves out groups that only a keyword loaded when the descriptions would not
+  leave about a seventh of the window for the turn's own steps and up to a sixth for the conversation (never a group whose
+  tool was used, that was loaded by name, or the best match of the latest message; `debug.groups_left_out`; the model can
+  load them). History that fits neither whole nor shortened is kept in words, every exchange and not only the last one.
 - Tool names and notation (`docs/agent-reliability.md`): the prompt never writes a group name next to a tool name with a
   period; `toolsets.resolve_tool_name` accepts only closed aliases (`<group>.<tool>` when the group holds the tool,
   `functions.<tool>`, case/space) and every other name stays `unknown_tool` (never redirect). The LaTeX parser refuses
@@ -371,16 +375,27 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `TurnInfo.snapshot.draft` only, so an error, a cut, an empty or malformed answer or an unexpected exception shows it (the
   exception is still logged) and Stop stores it; a server summary that closes the turn replaces it. It has at least `LOOK_STEPS` model and
   `LOOK_CALLS` tool calls of its own, failures before the draft do not count against it, and a limit that would end it asks once for its
-  conclusion (`conclude_look`, no tools, may use the grace time) instead of showing a draft it may have refuted.
+  conclusion (`conclude_look`, no tools, may use the grace time) instead of showing a draft it may have refuted. A look
+  cut while reasoning answers `Found: ...` first and `Reply: ...` second (`conclude_request`); only the reply is settled and shown.
   `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
   The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
+  A reply that opens with a correction but writes most of the draft again (`_written_again`) replaces the draft.
+  An answer written beside a tool call is on the page already: the first result of that step says so (`ALREADY_SHOWN_NOTE`),
+  so the model adds what the check changed instead of the whole answer again.
+- Working handed on inside a turn (`reasoning.without_loops`, `working_so_far`; only with `MINERVA_AGENT_KEEP_REASONING`): the
+  notices after a cut and for the closing call carry the end of EVERY call's reasoning, without repeated lines and lines
+  that only announce an action, because the last call may have lost a result an earlier one reached. It is never shown,
+  stored as a result or treated as evidence. In a closing only result equations get ` (not checked by a tool)`, each once
+  (`loop._worth_a_mark`); the formula marks of the interface are unchanged. The closing request ends with
+  `WRITE_NOW`, below the reasoning; a closing call that gives a tool call or nothing is asked once more while there is time.
 - Time left (`AgentLimits.use_time_left`, `MINERVA_AGENT_USE_TIME_LEFT`, default on; thinking turns on the operator's Ollama
   host only): step, tool-call and repeated-call counts bound time, so while at least a third of `max_seconds` (and the
   wrap-up reserve) is left a turn may use twice the steps and tool calls (calls only until `MAX_FRUITLESS` in a row gave
   no result), and a count that would still end it asks once
   for the answer in an ordinary call without tools (`ANSWER_NOW_NOTICE`, thinking and second look as usual;
   `debug.replaced_stop`). If the model writes nothing, the turn ends as it would have. The time limit never moves. The
-  same refusal of one tool several times within one step counts as one failure: the model had not read it yet.
+  failure of one tool several times within one step counts as one failure, whatever each call names: the model
+  had not read it yet.
 - Answer twice (`agent/two_replies.py`, `MINERVA_AGENT_ANSWER_TWICE`, default off; thinking turns on the operator's Ollama host
   only, about three times as long): the turn runs twice from the same conversation, each attempt with its own copies of
   everything the loop changes and its own limits, and one call without tools compares the two finished replies. The first is
@@ -394,6 +409,13 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `MINERVA_AGENT_SETUP_CHECK`, `MINERVA_AGENT_ANSWER_CONDITIONALLY` and `MINERVA_AGENT_KEEP_REASONING` (the end of a call's reasoning stays
   in this turn's requests as `thinking`, `loop._carried`; never shown, stored as reply, replayed later or sent to OpenRouter). What was measured, with
   which settings: `docs/agent-reliability.md`, "Answer twice".
+- Full ending (`AgentLimits.full_ending`, `MINERVA_AGENT_FULL_ENDING`, default off until measured; thinking turns on the
+  operator's Ollama host only): a turn that ends without an answer (time, steps, repeated calls) gets its closing call with
+  thinking on, up to 180 s of reasoning and 270 s in all beside the turn's own time, with every tool result and as much of the
+  turn's reasoning as the window holds (`FULL_ENDING_NOTICE`: general instructions, no rule about one kind of question). Cut,
+  empty or failed, it falls back to the short closing call, which gets that reasoning too. Claim check, marks and the server's
+  summary stay as they are; a held draft is still shown without any closing call. `TurnInfo.on_full_ending` hands an evaluation the short
+  call's request from the same state. `docs/agent-reliability.md`, "An ending with time to think".
 - Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and

@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     # A turn with thinking on the operator's model host may go past its step and tool-call counts while at least a
     # third of its time is left (`AgentLimits.use_time_left`); the time limit is unchanged.
     agent_use_time_left: bool = True
+    # Under test, off until measured: a turn that ran out of time or steps writes its answer in a call that may reason,
+    # with the whole work of the turn and time of its own (`AgentLimits.full_ending`). Same condition as above.
+    agent_full_ending: bool = False
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content
     # (expressions, tool arguments or results, model text); see docs/observability.md.

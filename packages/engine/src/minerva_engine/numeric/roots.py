@@ -254,6 +254,7 @@ def root(data: NumericInput, limits: Limits) -> NumericResult:
             "invalid_number",
             f"{data.variable.strip()} is the unknown, so it gets no value: give the bracket instead",
         )
+    given, read_as = compute.match_underscores(given, by_name)
     missing = sorted(set(by_name) - set(given))
     if missing:
         raise _refuse(
@@ -401,6 +402,7 @@ def root(data: NumericInput, limits: Limits) -> NumericResult:
         f" = {to_latex(right)}" if right_text is not None else " = 0"
     )
     notes = [
+        *read_as,
         scan,
         "exactly one sign change was found in the bracket, so this is a root in it, not necessarily the only one",
         "not an exact value: a numerical root to the digits shown",

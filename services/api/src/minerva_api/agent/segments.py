@@ -166,6 +166,10 @@ def _starts_line(text: str, position: int) -> bool:
 # not `1 = 7`.
 _TYPESET_BEFORE = re.compile(r".*[\u2212\u2013\u00d7\u00b7\u00f7\u00b1]")
 _TYPESET_AFTER = re.compile(r"[\u2212\u00d7\u00b7\u00f7\u00b1].*")
+# Nor is `+ 6 = 20` when the sentence has `2\u00b77 + 6 = 20`, or `x = 2 +` when it has `x = 2 + 3\u00b7y`: an operator
+# between the run and its neighbour on the line says that a term was lost.
+_OPENS_OPERATOR = re.compile(r"[+*/^]|-\s")
+_ENDS_OPERATOR = re.compile(r"[-+*/^]\Z")
 
 
 def _unmatched_close(body: str) -> bool:
@@ -226,6 +230,8 @@ def _bare_equations(text: str) -> list[tuple[int, int]]:
             and not (
                 j < len(tokens) and j not in line_starts and _TYPESET_AFTER.fullmatch(tokens[j][2])
             )
+            and not (i > 0 and i not in line_starts and _OPENS_OPERATOR.match(body))
+            and not _ENDS_OPERATOR.search(body)
         ):
             spans.append((start, end))
         i = following

@@ -22,7 +22,12 @@ from minerva_api.agent.loop import (
 )
 from minerva_api.agent.openrouter import openrouter_messages
 from minerva_api.agent.params import EffectiveParams
-from minerva_api.agent.reasoning import ReasoningGate, clean_reply
+from minerva_api.agent.reasoning import (
+    ReasoningGate,
+    clean_reply,
+    without_said_again,
+    without_tool_talk,
+)
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -56,7 +61,8 @@ class Recorder:
                 await asyncio.sleep(0.01)
                 yield Chunk(thinking=f"idea{i} ")
         turn = self.turns.pop(0)
-        yield Chunk(tool_calls=[turn]) if isinstance(turn, ToolCall) else Chunk(text=turn)
+        for part in turn if isinstance(turn, list) else [turn]:
+            yield Chunk(tool_calls=[part]) if isinstance(part, ToolCall) else Chunk(text=part)
         yield Chunk(usage=Usage(finish_reason="stop"))
 
 
@@ -212,6 +218,12 @@ class Switching(Recorder):
     [
         (True, "The derivative is $f'(x) = 3x^2$.", "end"),
         (True, "KEEP", "draft"),
+        (True, "Found: it is $3x$, as in the draft.\nReply: KEEP", "draft"),
+        (
+            True,
+            "Found: it is $3x^2$.\nReply: No, it is $f'(x) = 3x^2$.",
+            "No, it is $f'(x) = 3x^2$.",
+        ),
         (False, "unused", "draft"),
     ],
 )
@@ -222,11 +234,11 @@ def test_a_second_look_cut_while_reasoning_says_what_it_found(
     draft = "The derivative is $f'(x) = 3x$."
     llm = Switching(draft, end, cut_at=1)
     message, shown = play(ctx, llm, "Differentiate $x^3$.", second_look=True, keep_reasoning=keep)
-    assert shown == (draft if shown_is == "draft" else end)
+    assert shown == {"draft": draft, "end": end}.get(shown_is, shown_is)
     assert llm.unthinking == int(keep) and len(llm.requests) == 2 + int(keep)
     if keep:
         assert "idea" in llm.requests[2][-1]["content"]
-        assert message["debug"]["second_look"] == ("kept" if end == "KEEP" else "revised")
+        assert message["debug"]["second_look"] == ("kept" if shown_is == "draft" else "revised")
 
 
 @pytest.mark.parametrize("keep", [True, False])
@@ -351,7 +363,7 @@ def test_only_the_model_host_of_the_operator_gets_the_reasoning() -> None:
 
 
 def test_reasoning_in_a_notice_is_counted_and_shortened_but_never_the_users_own_text() -> None:
-    notice = {"role": "user", "content": _reasoning_so_far("old " * 1000 + "END", WRAP_UP_NOTICE)}
+    notice = {"role": "user", "content": _reasoning_so_far(["old " * 1000 + "END"], WRAP_UP_NOTICE)}
     assert message_chars(notice) > len(notice["content"]) * 1.3
     (cut,) = drop_thinking([notice], 2000, newest=True)
     assert cut["content"].startswith(WRAP_UP_NOTICE) and cut["content"].endswith(
@@ -373,7 +385,7 @@ def test_reasoning_gives_way_before_the_conversation_does() -> None:
     turn = [
         {"role": "assistant", "content": "", "thinking": "t" * 9000},
         {"role": "tool", "content": "result"},
-        {"role": "user", "content": _reasoning_so_far("r" * 2000, WRAP_UP_NOTICE)},
+        {"role": "user", "content": _reasoning_so_far(["r" * 2000], WRAP_UP_NOTICE)},
     ]
     kept, dropped, shortened, current = fit_request(
         history, turn, system_chars=3000, tools_chars=0, num_ctx=4096, num_predict=1024
@@ -383,7 +395,7 @@ def test_reasoning_gives_way_before_the_conversation_does() -> None:
     assert size <= (4096 - 1024) * CHARS_PER_TOKEN
     assert current[1:] == turn[1:] and not current[0].get("thinking")
     # Where not even the question fits beside the newest reasoning, that reasoning is shortened, not the question.
-    turn[2] = {"role": "user", "content": _reasoning_so_far("r" * 9000, WRAP_UP_NOTICE)}
+    turn[2] = {"role": "user", "content": _reasoning_so_far(["r" * 9000], WRAP_UP_NOTICE)}
     kept, _, _, current = fit_request(
         history, turn, system_chars=3000, tools_chars=0, num_ctx=4096, num_predict=1024
     )
@@ -454,3 +466,49 @@ def test_a_repeated_reasoning_block_is_not_shown(size: int) -> None:
 def test_the_look_asks_for_a_verdict_on_what_the_user_believes() -> None:
     assert "silent about it is not finished" in second_look.notice([])
     assert "belief the user states" in second_look.SETUP_REQUEST
+
+
+def test_words_beside_a_tool_call_lose_the_talk_about_tools() -> None:
+    names = ["solve_conditions", "series"]
+    text = (
+        "The `@r2` reference isn't accepted inside `solve_conditions`.\n\nNow let me load numeric tools.\n\n"
+        "The model gives $P = a + b$.\n\nThe series converges for small $x$."
+    )
+    kept = "The model gives $P = a + b$.\n\nThe series converges for small $x$."
+    assert without_tool_talk(text, names, first=False) == kept
+    # The first words of the turn may say what comes; later ones may not.
+    opening = "I'll set up the likelihood for the model."
+    assert without_tool_talk(opening, names, first=True) == opening
+    assert without_tool_talk(opening, names, first=False) == ""
+
+
+def test_an_opening_said_again_in_the_answer_is_shown_once() -> None:
+    again = "The beads are not independent, since they come in 1250 pairs, so the variance of the total is larger than usual."
+    answer = f"**No**, not at the 5% level.\n\n{again} Corrected z = 1.71."
+    own = "For a single bead the mean is zero and the spread is one, which fixes the scale of the whole problem."
+    assert without_said_again(again, answer) == ""
+    # It goes as a whole or not at all: nothing is cut out of the middle.
+    assert without_said_again(f"{again}\n\n{own}", answer) == f"{again}\n\n{own}"
+    formula = f"{again}\n\n$$z = 1.71$$"
+    assert without_said_again(formula, answer) == formula
+    assert without_said_again(formula, answer + "\n\n$$ z = 1.71. $$") == ""
+    # A number the answer lacks keeps the paragraph, and so does a short line.
+    other = again.replace("1250", "1350")
+    assert without_said_again(other, answer) == other
+    assert (
+        without_said_again("The beads are not independent.", answer)
+        == "The beads are not independent."
+    )
+
+
+def test_the_turn_shows_a_repeated_opening_once(ctx: ToolContext) -> None:
+    opening = "The gap depends on how the numbers sit, so count the pairs at each distance and divide by all of the pairs."
+    call = ToolCall(name="simplify", arguments={"latex": "x + x"})
+    llm = Recorder([opening, call], f"It is small.\n\n{opening} That gives two.")
+    message, _ = play(ctx, llm, "How big is the gap?")
+    assert message["text"].count("The gap depends") == 1
+    assert str(message["blocks"]).count("The gap depends") == 1
+
+
+def test_the_look_asks_for_a_simpler_answer_already_found() -> None:
+    assert "simpler or more direct answer" in second_look.notice([])

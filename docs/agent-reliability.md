@@ -423,6 +423,21 @@ the right result stood in the turn's own reasoning, its draft or a tool result, 
   a later turn. When the window fills, the oldest go first, before any of the conversation. A call that ended the turn
   while reasoning hands the end of it to the closing call. Every call of a turn, the closing one too, is fitted to the
   window by one function (`budget.fit_request`); a reply that repeats the handed-over block is shown without it.
+- **What is handed on is every call's working, not the end of the last call's** (January 2027, one conversation read in
+  full). Tool descriptions of groups loaded by single words took 35,900 of 36,900 tokens, so the carried reasoning and
+  the first message of the conversation were dropped; the closing call saw only the end of the last call, a loop, and
+  contradicted a result derived three times before. Now keyword-only groups give way (`toolsets.make_room`), older
+  exchanges are kept in words, and the notices carry a cleaned part of each call (`reasoning.working_so_far`).
+- **A closing call that wrote a tool call lost the answer** (January 2027, a second conversation). No tool is offered there, so
+  the call was dropped and the user got the server's fixed sentence, although both estimates stood in the working. The
+  request now ends with the order to write (the working above it may end with a plan to call a tool), and a closing
+  without words is asked once more while there is time. In the same turn `differentiate` by two variables gave the
+  correct mixed partial 0 where the two first derivatives were meant; its text now says which one it is.
+- **A cut second look kept the verdict it had overturned** (same conversation). Its reasoning had the right statistic and the
+  opposite verdict, and the call for its conclusion, made without reasoning, copied the verdict of the draft. It now writes the
+  findings in a line of their own first (`Found:`, never shown) and the reply after them (`Reply:`, `without_findings`).
+- **A sum beside a typeset dot was read without its first term.** `2·7 + 6 = 20` in prose gave the equation `+ 6 = 20`, which
+  the server reported as wrong to the model and to the user. A run that starts or ends with an operator is not read now.
 - **A missing independence is answered in words.** Only the user can state it, so the conditional answer that replaces a
   bare question is asked for without tools (`second_look.user_only_premise`): a tool call would present the guess as their word.
 - **The second look ended without an answer** (14 of 29 kept drafts). It now has at least three model calls and four tool
@@ -454,13 +469,29 @@ is left:
 
 The time limit is unchanged. Three more causes from the same reading were removed for every turn:
 
-- The same refusal of one tool several times in one step counts as one failure, and so do invalid arguments
+- Several failures of one tool in one step count as one failure, whatever each names, and so do invalid arguments
   whatever position they name. The calls were sent together, before the model could read the first refusal, and used to
   exhaust the tool's retries at once.
+- `evaluate_numeric` reads a value given for `n1` as the value of `n_1` (and the other way round) when nothing else can be
+  meant, and says so in its notes.
 - Inputs that were refused although their meaning is clear are read: a name with a doubled backslash (`\\theta`) and an
   inverse written `A^{-1}` in a matrix expression. `simplify` gives the decimal value of every number it returns.
 - When the previous question and answer do not fit beside large tool descriptions, their words are kept and only the calls
   between them are left out. A follow-up was answered as if it were a new question.
+
+## An ending with time to think
+
+Off by default, under test. Switch it on with `MINERVA_AGENT_FULL_ENDING=true`; it applies to turns with thinking on the
+operator's own model host. A turn that runs out of time or steps without an answer used to end in one short call without
+reasoning. In a blind reading of 32 replies, of the five such endings one was right, and in most of the weak replies the right answer
+already stood somewhere in the turn's work. The full ending reads that work again: all tool results and the reasoning of
+every call, as much as the window holds. It may reason for 180 s and takes at most 270 s, beside the turn's own time. If it
+is cut or writes nothing, the short call answers as before.
+
+On the saved work of those 32 turns (script outside Minerva, two seeds, blind grades, right 1 and partly right 0.5) such a
+step gave 22 and 24.5 points against 20.5; 1.75 of the average gain of 2.75 came from the five turns without an answer.
+That step was also used where a draft existed, so it says little about this switch alone: the measurement on unread
+conversations is still to come.
 
 ## Answer twice and keep the better reply
 

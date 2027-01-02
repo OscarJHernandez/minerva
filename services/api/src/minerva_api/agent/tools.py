@@ -1462,8 +1462,9 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
                 + "; this is the result); "
                 if result.decimal is not None
                 else "result=none (the input is unchanged: no rewrite was applied, so there is no "
-                "simplified form to report; this is the answer, so do not try the same input with another "
-                "tool to get one); "
+                "simplified form to report; this is the answer. Do not send the same input to another tool, and do not tell the user that "
+                "no simpler form exists. If you have a simpler form in mind, test it once with "
+                "`check_identity`: this expression = your form); "
             )
         )
         + (
@@ -1527,6 +1528,13 @@ def _enumeration_note(e: Any) -> str:
 _SIDES_ONLY = (
     "this shows only that these two sides are equal: it confirms a formula of the user only if that formula is one "
     "side and the other side comes from the problem itself"
+)
+
+
+TO_SOLVE_HINT = (
+    "To find the values that satisfy it, or to check values you already have, call solve_conditions with all the "
+    "conditions and their unknowns (at most five; group `algebraic`), or solve_polynomial for one polynomial "
+    "equation. Do not send it here again."
 )
 
 
@@ -1615,6 +1623,8 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     text = "; ".join(parts) + "; " + result.message
     if result.status.value == "resource_limit" and "too long" in result.message:
         text += " " + TOO_LONG_HINT
+    if result.status.value == "unsupported" and "an equation to solve" in result.message:
+        text += " " + TO_SOLVE_HINT
     return ToolOutput(card, text, known, result.status.value)
 
 
@@ -1684,6 +1694,7 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         )
         + result.message
         + "".join(f" note: {n}" for n in result.notes)
+        + (_mixed_partial_note(result) if result.result_latex else "")
     )
     known = [
         x
@@ -1701,6 +1712,18 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         [*known, *result.restrictions_latex],
         result.status.value,
         operation=_derivative_record(result, args),
+    )
+
+
+def _mixed_partial_note(result: DifferentiateResult) -> str:
+    """Two variables in one call are one mixed partial. A model that wanted the two first derivatives of a
+    log-likelihood read its correct 0 as a fault of the tool (QA chat b02)."""
+    names = [v.name for v in result.variables]
+    if len(names) < 2:
+        return ""
+    return (
+        f" note: This is ONE derivative, by {' and then by '.join(names)} (a mixed partial), not the separate first "
+        "derivatives. For a gradient or score equations, call the tool once per variable."
     )
 
 

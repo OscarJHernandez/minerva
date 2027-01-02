@@ -6177,7 +6177,7 @@ capabilities:
     status: available
     group: machine-learning
     where: [chat, api]
-    summary: Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.
+    summary: Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, the inverse, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.
     limits:
       - "Matrices up to 6 by 6 with exact entries. The PCA divisor and the ridge penalty are the user's choice and are never defaulted."
     examples:
@@ -6185,6 +6185,10 @@ capabilities:
         title: SVD of a 2 by 2 matrix, checked by reconstruction
         op: linear_algebra
         request: { "action": "svd", "matrix": [["3", "0"], ["4", "5"]] }
+      - id: ml-la-inverse
+        title: Inverse of a 2 by 2 matrix, exactly and in decimals
+        op: linear_algebra
+        request: { "action": "inverse", "matrix": [["2", "1"], ["1", "3"]] }
 
   - id: ml-optimisation
     title: Convexity, Lagrange multipliers, KKT, duality and descent methods

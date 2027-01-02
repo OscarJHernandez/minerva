@@ -363,6 +363,22 @@ def test_a_difference_read_as_a_product_names_the_key_that_makes_it_one() -> Non
     assert "difference" not in ask({"x": "1"}, "x + y").message
 
 
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        (r"\pi c^2 \sinh(7/c)", lambda c: mp.pi * c**2 * mp.sinh(7 / c)),
+        (r"c \cosh(3/c)", lambda c: c * mp.cosh(3 / c)),
+        (r"2^c + \sqrt{c}", lambda c: 2**c + mp.sqrt(c)),
+    ],
+)
+def test_a_long_decimal_in_a_hyperbolic_function_or_power_ends(latex: str, expected) -> None:
+    result = run(action="evaluate", expression=latex, values={"c": "5.12345678901234"})
+    assert result.status is Status.OK
+    with mp.workdps(40):
+        want = expected(mp.mpf("5.12345678901234"))
+        assert abs(mp.mpf(result.values[0].decimal or "0") / want - 1) < mp.mpf("1e-9")
+
+
 def test_logarithms_at_values_with_many_decimals_are_not_combined() -> None:
     """`simplify` combines `c log a` into `log(a^c)`; for a value with many decimals that never ended."""
     expression = r"\frac{3}{4}\log(x) - \frac{1}{4}\log(5x+3) - x\frac{x+7}{5x+3}"
@@ -425,3 +441,20 @@ def test_a_root_of_digamma() -> None:
         digits=12,
     )
     assert r.status is Status.OK and r.values[0].decimal == "1.46163214497"
+
+
+def test_a_value_is_matched_to_a_name_that_differs_by_its_underscore_only_when_unambiguous() -> (
+    None
+):
+    r = run(action="evaluate", expression=r"\frac{n_1}{n_1 + n_{2}}", values={"n1": "3", "n2": "5"})
+    assert r.status is Status.OK and r.values[0].decimal.startswith("0.375")
+    assert "the value given for n1 was read as the value of n_1" in r.notes
+    r = run(action="evaluate", expression="n1 + 1", values={"n_1": "3"}, format="text")
+    assert r.status is Status.OK and r.values[0].decimal.startswith("4")
+    # both names stand in the expression, two keys are spelt alike, or the name is another one: refused as before
+    both = run(action="evaluate", expression="n1 + n_1", values={"n1": "3"}, format="text")
+    assert both.reason == "missing_value" and "n_1" in both.message
+    two = run(action="evaluate", expression="a_12", values={"a1_2": "3", "a12": "4"}, format="text")
+    assert two.reason == "missing_value"
+    other = run(action="evaluate", expression="n_2", values={"n1": "3"})
+    assert other.reason == "missing_value"

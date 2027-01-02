@@ -249,6 +249,9 @@ def test_the_last_exchange_is_kept_in_words_when_its_calls_do_not_fit() -> None:
     ]
     limits: dict[str, Any] = {"fixed_chars": 0, "limit_tokens": 700}
     kept, dropped, shortened = fit_history_shortening(history, **limits, words_limit_tokens=1000)
+    # With room left, the exchange before it is there in words too (2027-01-01: the one that set the problem was gone).
+    assert kept[:2] == convo(2)[-2:] and shortened == 6 and dropped == len(convo(2)) - 2
+    kept, dropped, shortened = fit_history_shortening(history, **limits, words_limit_tokens=700)
     assert [m["role"] for m in kept] == ["user", "assistant", "user"]
     assert kept[0]["content"] == "find the mode" and "tool_calls" not in kept[1]
     assert kept[1]["content"].startswith("START") and kept[1]["content"].endswith("the mode is 3")

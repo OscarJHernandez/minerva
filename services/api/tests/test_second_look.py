@@ -78,7 +78,8 @@ def test_a_revised_reply_replaces_the_draft_everywhere(ctx: ToolContext) -> None
 
 
 def test_the_second_look_may_call_a_tool_first(ctx: ToolContext) -> None:
-    message, shown, _ = play(ctx, DRAFT, CALL, "It is $3x^2$, so the value at 2 is $12$.")
+    message, shown, llm = play(ctx, DRAFT, CALL, "It is $3x^2$, so the value at 2 is $12$.")
+    assert llm.last[2].endswith(second_look.AFTER_CHECK)
     assert [t["name"] for t in message["trace"]] == ["differentiate"]
     assert "f'(2) = 6" not in shown and "12" in message["text"]
     assert message["stop_reason"] == "completed"
@@ -400,3 +401,52 @@ def test_an_opening_that_reports_on_the_draft_is_not_shown() -> None:
     # Only a report on the draft is cut: the user's own words about a corrected answer stay.
     kept = "Your step fails at the end. Corrected answer: " + reply
     assert second_look.settle(kept, DRAFT) == kept
+
+
+def test_the_findings_of_a_cut_look_are_read_apart_from_its_reply() -> None:
+    read = second_look.without_findings
+    reply = "No: with the pairs kept together z = 1.9.\n\nSo it is not significant."
+    assert read(f"Found: z = 1.9, not significant; the draft says yes.\nReply: {reply}") == reply
+    assert read(f"**Found:** z = 1.9.\n\n**Reply:** {reply}") == reply
+    assert read(f"Found: z = 1.9.\n{reply}") == reply
+    assert read(f"Reply: {reply}") == reply
+    assert read(reply) == reply
+    assert read("I found: nothing new.") == "I found: nothing new."
+    assert read("Found: the same value.") == ""
+    assert second_look.keeps(read("Found: the same value.\nReply: KEEP"))
+    request = second_look.conclude_request("z = 1.9")
+    assert request.index("z = 1.9") < request.index("Found:") < request.index("Reply:")
+
+
+def test_a_remark_about_an_unseen_first_wording_is_left_out() -> None:
+    draft = "The check passes: the mean is $3$, and the spread equals the total share."
+    reply = (
+        "The check passes, with one correction to my earlier wording.\n\n- The mean is $3$.\n"
+        '- The spread is the share $p = 0.25$. My earlier draft said "total share"; that was wrong by 0.5.\n- Done.'
+    )
+    shown = second_look.settle(reply, draft)
+    assert shown == (
+        "The check passes.\n\n- The mean is $3$.\n- The spread is the share $p = 0.25$.\n- Done."
+    )
+    part = reply.replace(
+        "one correction to my earlier wording", "one part of my earlier wording needing correction"
+    )
+    assert second_look.settle(part, draft) == shown
+    # A reply the user has seen may be corrected by name.
+    seen = "The mean is $4$. My earlier reply said $3$; that was wrong."
+    assert second_look.settle(seen, draft) == seen
+
+
+def test_an_ending_that_hands_the_work_back_is_a_finding() -> None:
+    def handed_back(draft: str) -> bool:
+        return any("asking the user what to do" in f for f in second_look.findings(draft, [], []))
+
+    assert handed_back("The plain test does not apply: $z = 1.9$ is too large. Which do you want?")
+    assert handed_back("$p = 0.04$. If you want the clustered version, say the word.")
+    assert not handed_back("The corrected statistic is $z = 1.5$, so it is not significant.")
+    assert not handed_back("Would you like me to start? " + "The result is $3$. " * 30)
+
+
+def test_the_second_look_asks_to_test_the_set_up_and_not_only_the_arithmetic() -> None:
+    asked = second_look.notice([])
+    assert "did not check that it is the right formula" in asked and "add up to 1" in asked

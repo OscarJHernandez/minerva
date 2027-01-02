@@ -58,3 +58,13 @@ def test_a_pole_on_one_side_only_counts_as_disagreement() -> None:
     checked, agreed, _ = numeric_detail(1 / (x - x), sp.Integer(1))
     assert checked > 0
     assert agreed == 0
+
+
+def test_comparing_where_the_original_is_defined() -> None:
+    n = sp.Symbol("n", integer=True)
+    before, after = n * (n + 1) / sp.binomial(n, 2), 2 * (n + 1) / (n - 1)
+    assert not verify_equal(before, after).passed  # n = 0: a pole on one side only
+    assert verify_equal(before, after, where_defined=True).passed
+    assert not verify_equal(after, before, where_defined=True).passed  # a new pole still counts
+    assert not verify_equal(before, 2 * (n + 1) / n, where_defined=True).passed
+    assert not verify_equal(before, after * (1 + sp.Rational(1, 10**6)), where_defined=True).passed

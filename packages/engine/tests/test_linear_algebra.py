@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import sympy as sp
 from minerva_engine import Engine, LinearAlgebraInput, Status
 from minerva_engine.mlmath import linear_algebra as la
@@ -139,3 +140,30 @@ def test_through_the_sandboxed_engine() -> None:
         LinearAlgebraInput(action="lu", matrix=[["0", "1"], ["2", "3"]])
     )
     assert result.status is Status.OK and result.duration_ms is not None
+
+
+def test_inverse_is_exact_and_in_decimals_and_a_singular_matrix_is_refused() -> None:
+    result = run(action="inverse", matrix=[["2", "1"], ["1", "3"]])
+    assert result.status is Status.OK and all(c.passed for c in result.checks)
+    assert r"\frac{3}{5}" in result.rows[0].latex and "0.6" in result.rows[1].latex
+    assert run(action="inverse", matrix=[["1", "2"], ["2", "4"]]).reason == "singular"
+    assert run(action="inverse", matrix=[["1", "2", "3"], ["2", "4", "5"]]).reason == "not_square"
+
+
+def test_a_wrong_inverse_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    right = la.sp.Matrix.inv
+    monkeypatch.setattr(
+        la.sp.MutableDenseMatrix, "inv", lambda self: right(self) * (1 + la.sp.Rational(1, 10**6))
+    )
+    assert run(action="inverse", matrix=[["2", "1"], ["1", "3"]]).status is Status.NOT_VERIFIED
+
+
+def test_unreadably_long_exact_entries_are_given_in_decimals() -> None:
+    big = [
+        ["19395907123457/1000003", "160871234567/1000033"],
+        ["160871234567/1000033", "110634171234567/1000037"],
+    ]
+    result = run(action="svd", matrix=big)
+    assert result.status is Status.OK
+    assert all(len(r.latex) <= 1000 for r in result.rows)
+    assert any("rounded to 12 digits" in r.label for r in result.rows)

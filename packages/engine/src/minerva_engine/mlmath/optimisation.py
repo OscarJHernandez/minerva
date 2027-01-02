@@ -47,6 +47,9 @@ RATIONAL_DIGIT_CAP = 1500
 WORK_DIGITS = 100
 REL_TOL = mp.mpf("1e-25")
 
+LOG_MERGE = (
+    20  # with a larger number in it, an expression keeps its logarithms apart (`_simplified`)
+)
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,11}$")
 _RESERVED = frozenset(
     {"E", "I", "pi", "oo", "nan", "zoo", "sin", "cos", "tan", "exp", "log", "ln", "sqrt", "Abs"}
@@ -353,7 +356,18 @@ def _at(expr: sp.Basic, point: dict[sp.Symbol, sp.Expr]) -> sp.Expr:
     value = expr.subs(point)
     if value.has(sp.zoo, sp.nan, sp.oo, -sp.oo) or not _is_real_number(value):
         raise _Undefined
-    return sp.simplify(value) if not value.is_Rational else value
+    return value if value.is_Rational else _simplified(value)
+
+
+def _simplified(value: sp.Expr) -> sp.Expr:
+    """`simplify` without its merging of logarithms when a number in the expression is large: it writes
+    `7000 log(p)` as `log(p**7000)`, whose integer has thousands of digits and cannot be printed."""
+    logs = value.atoms(sp.log)
+    if not logs or max((abs(int(n.p)) for n in value.atoms(sp.Rational)), default=0) <= LOG_MERGE:
+        return sp.simplify(value)
+    names = {term: sp.Dummy(real=True) for term in logs}
+    back = {name: sp.log(sp.simplify(term.args[0])) for term, name in names.items()}
+    return sp.simplify(value.xreplace(names)).xreplace(back)
 
 
 def _matrix_at(m: sp.Matrix, point: dict[sp.Symbol, sp.Expr]) -> sp.Matrix:
@@ -636,6 +650,15 @@ def _solve(equations: list[sp.Expr], unknowns: list[sp.Symbol]) -> list[dict[sp.
     return out
 
 
+def _decimals(label: str, m: sp.Matrix) -> list[FieldToolRow]:
+    """The entries to eight digits, when an exact one is not a short fraction; a reader (and the model) would
+    otherwise work them out by hand."""
+    if all(x.is_Rational and x.q <= 100 for x in m):
+        return []
+    shown = m.applyfunc(lambda x: x if x.is_Integer else sp.N(x, 8))
+    return [row(f"{label}, rounded", shown[0] if m.rows * m.cols == 1 else shown)]
+
+
 def _dedupe(solutions: list[dict[sp.Symbol, sp.Expr]]) -> list[dict[sp.Symbol, sp.Expr]]:
     seen: set[tuple[str, ...]] = set()
     out = []
@@ -702,6 +725,10 @@ def _stationary(f: sp.Expr, syms: list[sp.Symbol]) -> OptimisationResult:
             rows.append(row(f"Stationary point {kept}", sp.Matrix([sol[s] for s in syms]), verdict))
             rows.append(row(f"f at stationary point {kept}", value))
             rows.append(row(f"Hessian at stationary point {kept}", h_at))
+            at = sp.Matrix([sol[s] for s in syms])
+            rows += _decimals(f"Stationary point {kept}", at)
+            rows += _decimals(f"f at stationary point {kept}", sp.Matrix([value]))
+            rows += _decimals(f"Hessian at stationary point {kept}", h_at)
             grad_zero &= all(sp.simplify(g.subs(sol)) == 0 for g in grad)
             xs = _point_mp(sol, syms)
             try:

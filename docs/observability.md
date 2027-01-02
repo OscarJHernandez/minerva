@@ -110,6 +110,7 @@ Settings (see `.env.example`):
 | `MINERVA_AGENT_MAX_SECONDS_THINKING` | 600 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
 | `MINERVA_AGENT_MAX_TOOL_CALLS` | 12 | tool calls per answer |
 | `MINERVA_SHUTDOWN_GRACE_SECONDS` | 5 | how long a server that is told to stop waits for the answers being written; after that they are stopped and what they had is stored. Before that, open requests (a page reading an answer) get 20 s and are then cut off; the page asks again for the stored reply. The Helm chart sets it from `api.shutdownGraceSeconds` (2400) |
+| `MINERVA_AGENT_FULL_ENDING` | `false` | a thinking turn that ran out of time or steps writes its answer in a call that may reason, up to 270 s longer; `debug.llm_calls` shows it with purpose `full_ending` |
 | `MINERVA_AGENT_ANSWER_TWICE` | `false` | answer a thinking turn twice and keep the reply the model judges better; each attempt has the limits above to itself. `debug.second_reply` says `kept_first`, `took_second`, `no_pick` or `failed`; `debug.other_reply` and `debug.comparison` keep the reply that was not shown and what the comparison wrote (conversation content: debug mode and the copied report only, never the log), `debug.second_reply_retries` counts a second attempt that gave nothing and was run once more |
 | `MINERVA_AGENT_USE_TIME_LEFT` | `true` | thinking turns on the operator's Ollama host: while at least a third of the turn's time is left, up to twice as many steps and tool calls are allowed, and a count that would still end the turn asks the model for its answer instead (`debug.replaced_stop` names that count). The time limit is unchanged |
 
@@ -284,7 +285,8 @@ loop was cancelled); the prose that arrived is stored unchecked. Same access rul
   call, but a tool that gives one twice in a row is not run again in the turn (`policy: dead_end`,
   `debug.dead_end_tools`) and the model is told to answer. Each model call records its `purpose` (`step` or
   `wrap_up`) and `tools_offered`; `debug.group_causes` says why each tool group was loaded (`earlier`,
-  `keyword:<keyword>`, `tool_used`, `load_tools`, `direct_call`, `route`). The same last call is made when the turn
+  `keyword:<keyword>`, `tool_used`, `load_tools`, `direct_call`, `route`) and
+  `debug.groups_left_out` which ones gave way to the conversation. The same last call is made when the turn
   ends at `step_limit` or `tool_call_limit` (a turn that spent every step on tool calls used to end with
   the stop sentence alone, issue 137). Its formulas go through the usual claim check; any tool call it
   returns is dropped. When that call cannot be made (no time left) or gives nothing usable (empty, a

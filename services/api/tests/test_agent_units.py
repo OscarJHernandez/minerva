@@ -1212,8 +1212,9 @@ def test_total_tool_calls_are_capped_whatever_the_steps(ctx: ToolContext) -> Non
     assert msg["truncated"] is True and "limit" in msg["text"]
     assert msg["stop_reason"] == "tool_call_limit"
     assert len(cards_of(msg)) == 4
-    # The cap ends the tool calls; one last call without tools lets the model say what was established.
-    assert len(llm.seen) == 3
+    # The cap ends the tool calls; a last call without tools lets the model say what was established, asked once more
+    # because this model wrote nothing.
+    assert len(llm.seen) == 4
     assert llm.tools_seen[-1] == []
     refused = [m["content"] for m in llm.seen[-1] if m["role"] == "tool"][4:]
     assert all("not run" in r for r in refused)

@@ -34,7 +34,7 @@ from __future__ import annotations
 import math
 import re
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from fractions import Fraction
 from typing import Any
 
@@ -42,6 +42,7 @@ import mpmath as mp
 import numpy as np
 import scipy.special
 import sympy as sp
+from sympy.functions.elementary.hyperbolic import HyperbolicFunction
 
 from ..build import MAX_NARROW_ARGUMENT, RESERVED_NAMES
 from ..errors import LimitError, MinervaMathError, diagnostic_of
@@ -327,6 +328,25 @@ def _clean_name(name: str) -> str:
     return re.sub(r"[\\{}\s]", "", name)
 
 
+def match_underscores[V](
+    given: dict[str, V], names: Collection[str]
+) -> tuple[dict[str, V], list[str]]:
+    """A value under `n1` is the value of `n_1` (and the other way round) when nothing else can be meant: the
+    expression has no symbol `n1`, no value was given for `n_1`, and no other key or symbol is spelt alike. Each such
+    reading is returned as a note."""
+    spelt: dict[str, list[str]] = {}
+    for name in {*given, *names}:
+        spelt.setdefault(name.replace("_", ""), []).append(name)
+    out, notes = dict(given), []
+    for alike in sorted(sorted(v) for v in spelt.values()):
+        keys = [n for n in alike if n in given and n not in names]
+        symbols = [n for n in alike if n in names and n not in given]
+        if len(alike) == 2 and len(keys) == 1 and len(symbols) == 1:
+            out[symbols[0]] = out.pop(keys[0])
+            notes.append(f"the value given for {keys[0]} was read as the value of {symbols[0]}")
+    return out, notes
+
+
 def _is_undefined(value: sp.Expr) -> bool:
     return bool(
         value.has(sp.zoo, sp.nan, sp.oo, -sp.oo) or value.is_finite is False or not value.is_number
@@ -334,17 +354,27 @@ def _is_undefined(value: sp.Expr) -> bool:
 
 
 def _tidy(value: sp.Expr) -> sp.Expr:
-    """`simplify`, but never combining logarithms with large rational coefficients.
+    """`simplify`, kept away from what it turns into integers with millions of digits when a large number is present.
 
-    `simplify` runs `logcombine`, which turns `c log a` into `log(a^c)`: for c = 1226079/354772 that is an integer
-    with millions of digits (7 s and more for one evaluation). With a large number present every logarithm is an
-    opaque symbol while the rest is tidied.
+    It combines `c log a` into `log(a^c)` (c = 1226079/354772: 7 s and more for one evaluation), splits `2^(p/q)`
+    into `2^(p//q) 2^(r/q)`, and expands hyperbolic functions of a long decimal without end. So each logarithm and
+    each power with a large exponent is an opaque symbol while the rest is tidied, and hyperbolic functions are
+    written with exponentials, which it handles.
     """
-    large = any(max(abs(n.p), n.q) > TIDY_NUMBER for n in value.atoms(sp.Rational))
-    if not (large and value.has(sp.log)):
+    if not any(_is_large(n) for n in value.atoms(sp.Rational)):
         return sp.simplify(value)
-    hidden = {log: sp.Dummy() for log in value.atoms(sp.log)}
-    return sp.simplify(value.xreplace(hidden)).xreplace({d: log for log, d in hidden.items()})
+    opaque = value.atoms(sp.log) | {
+        p for p in value.atoms(sp.Pow) if p.exp.is_Rational and _is_large(p.exp)
+    }
+    hidden = {part: sp.Dummy() for part in opaque}
+    out = value.xreplace(hidden)
+    if out.has(HyperbolicFunction):
+        out = out.rewrite(sp.exp)
+    return sp.simplify(out).xreplace({d: part for part, d in hidden.items()})
+
+
+def _is_large(n: sp.Rational) -> bool:
+    return bool(max(abs(n.p), n.q) > TIDY_NUMBER)
 
 
 def _exact_value(expr: sp.Expr, values: Mapping[sp.Symbol, sp.Expr]) -> sp.Expr:
@@ -581,6 +611,7 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
             given[holder] = (name, number)
         else:
             given[_clean_name(name)] = (name, number)
+    given, notes = match_underscores(given, by_name)
     missing = sorted(set(by_name) - set(given))
     if missing:
         raise NumericRefusal(
@@ -589,7 +620,6 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
             f"no value was given for {', '.join(missing)}; every symbol needs a number the user gave"
             + _difference_hint(data, missing),
         )
-    notes: list[str] = []
     unused = sorted(n for n in given if n not in by_name)
     if unused:
         notes.append(f"values given for names the expression does not contain: {', '.join(unused)}")

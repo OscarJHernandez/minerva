@@ -119,6 +119,12 @@ _ANSWER_OBJECT = re.compile(
     rf"|\b{_DEMAND}\b{_GAP}\bthe\s+{_OPTIMAL}\s+{_OBJECT}\s+(?:itself|explicitly|in\s+closed\s+form)\b",
     re.IGNORECASE,
 )
+# "What shape does it take?" asks for the answer too, unless the message also asks for a hint.
+_ANSWER_QUESTION = re.compile(
+    rf"\b(?:what|which)\s+{_OBJECT}\s+(?:does|do|will|would)\s+[^.?!,;]{{1,60}}?\s"
+    r"(?:take|form|adopt|settle|follow)\b",
+    re.IGNORECASE,
+)
 # Doing the solving for the user. "I will solve it myself" and "let me solve it" are the user's own work.
 _SOLVE_VERB = re.compile(
     r"\bsolve\s+(?:it|this|that|them|everything|the\s+(?:whole\s+)?(?:problem|exercise|question|puzzle))"
@@ -195,6 +201,10 @@ def asks_for_solution(text: str) -> bool:
         _positive(stripped, _SOLUTION)
         or _positive(stripped, _ANSWER_OBJECT, first_person_guard=True)
         or _positive(stripped, _SOLVE_VERB, first_person_guard=True)
+        or (
+            _positive(stripped, _ANSWER_QUESTION, first_person_guard=True)
+            and not asks_for_hint(text)
+        )
     )
 
 

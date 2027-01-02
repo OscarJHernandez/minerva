@@ -27,5 +27,6 @@ def server_limits(
         answer_conditionally=s.agent_answer_conditionally,
         answer_twice=s.agent_answer_twice and extra,
         use_time_left=s.agent_use_time_left and extra,
+        full_ending=s.agent_full_ending and extra,
         second_look=s.agent_second_look and extra,
     )

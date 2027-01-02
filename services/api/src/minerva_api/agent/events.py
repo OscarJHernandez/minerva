@@ -244,7 +244,8 @@ class LLMCallDebug(BaseModel):
     ms: int
     text_chars: int
     tool_calls: int
-    # `step` (a call that may call tools) or `wrap_up` (the last call without tools after an early stop).
+    # `step` (a call that may call tools) or `wrap_up` (the last call without tools after an early stop)
+    # or `full_ending` (the same with thinking and time of its own, `AgentLimits.full_ending`).
     purpose: str = "step"
     first_token_ms: int | None = None
     finish_reason: str | None = None  # stop | length | tool_calls | other | error | timeout
@@ -385,6 +386,8 @@ class TurnDebug(BaseModel):
     # `load_tools`, `direct_call` (the model called a tool of a group not loaded yet) or `route`. A keyword is
     # the part of the user's message that matched the group's pattern: conversation content, debug only.
     group_causes: dict[str, str] = Field(default_factory=dict)
+    # Groups only a keyword asked for, left out so the conversation and the turn's own steps fit (`toolsets.make_room`).
+    groups_left_out: list[str] = Field(default_factory=list)
     # Which subsystem the first failure points at (`diagnosis.diagnose`); empty before it was added.
     diagnosis: dict[str, Any] = Field(default_factory=dict)
     context_window: int = 0

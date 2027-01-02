@@ -21785,7 +21785,7 @@
         "HTTP API"
       ],
       "needs_model": false,
-      "summary": "Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.",
+      "summary": "Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, the inverse, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.",
       "limits": [
         "Matrices up to 6 by 6 with exact entries. The PCA divisor and the ridge penalty are the user's choice and are never defaulted."
       ],
@@ -21833,6 +21833,38 @@
             "U^T U = I and V^T V = I exactly",
             "Singular values agree with an independent mpmath SVD at 60 digits",
             "Moore-Penrose conditions A A^+ A = A and A^+ A A^+ = A^+, symmetric A A^+ and A^+ A"
+          ],
+          "notes": []
+        },
+        {
+          "id": "ml-la-inverse",
+          "title": "Inverse of a 2 by 2 matrix, exactly and in decimals",
+          "op": "linear_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"inverse\", \"matrix\": [[\"2\", \"1\"], [\"1\", \"3\"]]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "A^{-1}",
+              "latex": "\\left[\\begin{matrix}\\frac{3}{5} & - \\frac{1}{5}\\\\- \\frac{1}{5} & \\frac{2}{5}\\end{matrix}\\right]"
+            },
+            {
+              "label": "A^{-1} in decimals",
+              "latex": "\\left[\\begin{matrix}0.6 & -0.2\\\\-0.2 & 0.4\\end{matrix}\\right]"
+            },
+            {
+              "label": "Determinant of A",
+              "latex": "5"
+            }
+          ],
+          "checks": [
+            "A A^{-1} = I exactly",
+            "Agrees with an independent mpmath inverse at 60 digits"
           ],
           "notes": []
         }
