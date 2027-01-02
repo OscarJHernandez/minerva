@@ -244,7 +244,8 @@ class LLMCallDebug(BaseModel):
     ms: int
     text_chars: int
     tool_calls: int
-    # `step` (a call that may call tools) or `wrap_up` (the last call without tools after an early stop).
+    # `step` (a call that may call tools) or `wrap_up` (the last call without tools after an early stop)
+    # or `full_ending` (the same with thinking and time of its own, `AgentLimits.full_ending`).
     purpose: str = "step"
     first_token_ms: int | None = None
     finish_reason: str | None = None  # stop | length | tool_calls | other | error | timeout

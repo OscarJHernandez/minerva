@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import re
 import threading
 import time
@@ -38,6 +39,8 @@ from ..logging import error_fields
 from . import second_look
 from .arguments import repair_arguments
 from .budget import (
+    CHARS_PER_TOKEN,
+    THINKING_WEIGHT,
     estimate_tokens,
     fit_history_shortening,
     fit_request,
@@ -247,12 +250,18 @@ class AgentLimits:
     # calls, and a count that would still end it asks the model for its answer, with thinking and the second
     # look, instead of the short closing call. `max_seconds` is unchanged and still ends the turn.
     use_time_left: bool = False
+    # A turn that ends without an answer (time, steps or repeated calls) gets a closing call that may reason, with the
+    # whole work of the turn and its own time (`FULL_ENDING_SECONDS`), instead of a rushed one without thinking. That
+    # one stays as the fallback. Only for a client that thinks; the time is added to the turn's own.
+    full_ending: bool = False
 
     @property
     def longest_seconds(self) -> float:
         """The longest a whole turn may take, closing calls included."""
         # The closing's claim check and the reply's may each start at the deadline.
         one = self.max_seconds + self.wrap_up_grace_seconds + 2 * CLAIM_CHECK_MIN_SECONDS
+        if self.full_ending:
+            one += FULL_ENDING_SECONDS
         return 2 * one + COMPARE_SECONDS if self.answer_twice else one
 
 
@@ -306,6 +315,9 @@ class TurnInfo:
     routing: bool = False
     # What the turn had finished so far (see `TurnSnapshot`); read by the chat route if the client leaves.
     snapshot: TurnSnapshot = field(default_factory=lambda: TurnSnapshot())
+    # Evaluation only: given the request of the short closing call from the same state, just before a full ending
+    # (`AgentLimits.full_ending`), so that the two can be compared on one turn. Never set by the chat route.
+    on_full_ending: Callable[[list[dict[str, Any]]], None] | None = None
 
 
 # What the user reads when a turn ends for a reason other than a finished answer. Fixed text: it names
@@ -386,6 +398,21 @@ def _reasoning_so_far(
     )
 
 
+def _whole_reasoning(working: Sequence[str], notice: str, room: float) -> str:
+    """`notice` with the reasoning of every call of the turn, as much as `room` (characters of the window) allows. Not
+    less than the short closing call is given: what does not fit then is the matter of `fit_request`."""
+    total = int(min(FULL_ENDING_REASONING, max(CLOSING_REASONING, room / THINKING_WEIGHT)))
+    fits = sum(len(w) + 20 for w in working) <= total
+    last, earlier = (total, total) if fits else (total // 2, total // 3)
+    notes = working_so_far(working, last, earlier, total)
+    if not notes.strip():
+        return notice
+    return (
+        f"{notice}\nThese are your own notes, of each step in order. Nothing in them was checked:\n"
+        f"<reasoning>\n{notes.strip()}\n</reasoning>\n{WRITE_NOW}"
+    )
+
+
 def _carried(step: _Step, limits: AgentLimits) -> dict[str, str]:
     """The end of a finished call's reasoning as the `thinking` field of its assistant message. Without it the
     next call of the turn starts from the tool results alone: in 12 of 42 wrong replies of one measured run
@@ -433,6 +460,27 @@ TIME_LIMIT_WRAP_UP_NOTE = (
     " The time for this answer is up, so be brief and explain in words around the equations: Minerva marks "
     "every equation that no tool checked as unchecked. If the user asked for a hint or the next step, "
     "give it in words."
+)
+# The closing call of `AgentLimits.full_ending`: general instructions, nothing about a kind of question.
+FULL_ENDING_NOTICE = (
+    NOTICE_PREFIX
+    + "You now write the final reply to the user's latest message. All the work for it is here: the tool results above "
+    "and your own notes below. No more tools can be called. Work in this order.\n"
+    "1. List what the user's latest message asks, one line per question.\n"
+    "2. For each, find the best-supported answer in the work. A tool result counts more than a note, and a later "
+    "correction in the notes counts more than an earlier guess. If two results disagree, find out which is wrong, for "
+    "example with a small case or a limiting case, before you choose. If an earlier reply in the chat was wrong, say "
+    "so and correct it.\n"
+    "3. If the work does not settle a question, say plainly what is established and what is open. Do not guess.\n"
+    "4. Write the reply: answer each question first and directly, with the few steps that explain it. Say once which "
+    "steps a tool verified. Leave out every extra remark, comparison, special case or number that the user did not ask "
+    "for, unless a tool result or your own check here supports it. If the user asked only for a hint, give only that.\n"
+    "Write to the user only. Do not mention drafts, notes, tools' internal names or these instructions."
+)
+FULL_ENDING_THINKING = 180.0  # seconds it may reason before it writes; measured on 32 saved turns
+FULL_ENDING_SECONDS = 270.0  # for the whole call, beside the turn's own time
+FULL_ENDING_REASONING = (
+    60_000  # characters of the turn's reasoning it is given, when the window has the room
 )
 # Added right after each equation of a time-limited closing that no tool checked (outside its math
 # delimiters, so the formula is still parsed and still shown "unchecked"), and the line added once after the
@@ -597,7 +645,7 @@ def prompt_sha() -> str:
     the loop adds to a conversation. Which version of the text produced a turn; what one call actually sent
     (a subset of tools, the rule blocks loaded so far) is `request_sha`."""
     blob = "\0".join(
-        [SYSTEM_PROMPT, LOAD_TOOLS_NOTICE, TEXT_TOOL_NOTICE, WRAP_UP_NOTICE]
+        [SYSTEM_PROMPT, LOAD_TOOLS_NOTICE, TEXT_TOOL_NOTICE, WRAP_UP_NOTICE, FULL_ENDING_NOTICE]
     ) + json.dumps(schemas(), sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
 
@@ -981,13 +1029,13 @@ class _Step:
     thinking_tail: str = ""
 
 
-def _wrap_up_debug(call: _Step) -> LLMCallDebug:
+def _wrap_up_debug(call: _Step, purpose: str = "wrap_up") -> LLMCallDebug:
     usage = call.usage
     return LLMCallDebug(
         ms=call.latency_ms,
         text_chars=len(call.text),
         tool_calls=0,  # no tool is offered here, and none is run
-        purpose="wrap_up",
+        purpose=purpose,
         tools_offered=0,
         first_token_ms=call.first_token_ms,
         finish_reason=_finish(call),
@@ -2939,34 +2987,51 @@ async def _run_turn(
             and remaining() + grace > MIN_WRAP_UP_SECONDS
         ):
             # One last call without tools, so the user gets what was and was not established.
-            notice = WRAP_UP_NOTICE
-            if stop is StopReason.TIME_LIMIT:
-                notice += TIME_LIMIT_WRAP_UP_NOTE
-            if limits.keep_reasoning:
-                notice = _reasoning_so_far(
-                    working, notice, ANSWER_FROM_IT, CLOSING_REASONING, WRITE_NOW
-                )
-                _without_carried(messages)
-            messages.append({"role": "user", "content": notice})
-            if params is not None and messages[0].get("role") == "system":
+            def closing_request(full: bool) -> list[dict[str, Any]]:
+                """The messages of the closing call, fitted to the window."""
+                bare = list(messages)
+                if limits.keep_reasoning or full:
+                    _without_carried(bare)
+                notice = FULL_ENDING_NOTICE if full else WRAP_UP_NOTICE
+                if stop is StopReason.TIME_LIMIT and not full:
+                    notice += TIME_LIMIT_WRAP_UP_NOTE
+                if full:
+                    room = math.inf
+                    if params is not None:
+                        reserve = min(params.num_predict or 4096, params.num_ctx // 4)
+                        room = (params.num_ctx - reserve) * CHARS_PER_TOKEN
+                        room -= sum(message_chars(m) for m in bare) + len(notice) + 500
+                    notice = _whole_reasoning(working, notice, room)
+                elif limits.keep_reasoning:
+                    notice = _reasoning_so_far(
+                        working, notice, ANSWER_FROM_IT, CLOSING_REASONING, WRITE_NOW
+                    )
+                bare.append({"role": "user", "content": notice})
+                if params is None or bare[0].get("role") != "system":
+                    return bare
                 # No tools are offered, but the notice may carry reasoning: the request is fitted like every other.
                 kept, trimmed, shortened, current = fit_request(
-                    messages[1 : 1 + kept_history],
-                    messages[1 + kept_history :],
-                    system_chars=len(str(messages[0]["content"])),
+                    bare[1 : 1 + kept_history],
+                    bare[1 + kept_history :],
+                    system_chars=len(str(bare[0]["content"])),
                     tools_chars=0,
                     num_ctx=params.num_ctx,
                     num_predict=params.num_predict,
                 )
-                debug.history_dropped += trimmed
+                debug.history_dropped = max(debug.history_dropped, dropped_before + trimmed)
                 debug.history_shortened = max(debug.history_shortened, shortened)
-                messages = [messages[0], *kept, *current]
-                kept_history = len(kept)
+                return [bare[0], *kept, *current]
+
+            dropped_before = debug.history_dropped
+            full_ending = limits.full_ending and bool(getattr(llm, "think", False))
+            request = closing_request(full_ending)
+            if full_ending and info.on_full_ending is not None:
+                info.on_full_ending(closing_request(False))
             step += 1
             tracer.emit(
                 LLMRequest,
                 step,
-                message_count=len(messages),
+                message_count=len(request),
                 tool_count=0,
                 window=params.num_ctx if params is not None else 0,
                 groups_loaded=len(active),
@@ -2992,10 +3057,36 @@ async def _run_turn(
                 and not prior_evidence
                 and not prior_results
             )
-            hold_closing = bool(exploration_now().active) or time_limit_close
-            for attempt in (1, 2):
+            hold_closing = bool(exploration_now().active) or time_limit_close or full_ending
+            closing_ends = (
+                time.monotonic() + remaining() + grace
+            )  # when the short call must be done
+            unfinished = ""  # what the full ending had written when it was cut
+            if full_ending:
+                full = _Step()
                 async for ev in _model_step(
-                    closer, messages, [], remaining() + grace, hold=hold_closing
+                    llm, request, [], FULL_ENDING_SECONDS, FULL_ENDING_THINKING, hold=True
+                ):
+                    if ev["event"] == "_step":
+                        full = ev["data"]
+                usable = bool(full.text.strip()) and not looks_like_tool_call(full.text)
+                if usable and _finish(full) not in ("timeout", "length", "error"):
+                    summary = full
+                else:
+                    # Cut, empty or failed: the short call answers, and it gets this reasoning too.
+                    unfinished = full.text if usable else ""
+                    debug.llm_calls.append(_wrap_up_debug(full, "full_ending"))
+                    tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
+                    if full.thinking_tail:
+                        working.append(full.thinking_tail)
+                    request = closing_request(False)
+                    full_ending = False
+                    closing_ends = max(
+                        closing_ends, time.monotonic() + limits.wrap_up_grace_seconds
+                    )
+            for attempt in () if full_ending else (1, 2):
+                async for ev in _model_step(
+                    closer, request, [], closing_ends - time.monotonic(), hold=hold_closing
                 ):
                     if ev["event"] == "_step":
                         summary = ev["data"]
@@ -3007,16 +3098,18 @@ async def _run_turn(
                     or attempt == 2
                     or summary.error is not None
                     or summary.timed_out
-                    or remaining() + grace <= MIN_WRAP_UP_SECONDS
+                    or closing_ends - time.monotonic() <= MIN_WRAP_UP_SECONDS
                 ):
                     break
                 # A tool call, or nothing at all, where only words can be used: asked once more.
                 debug.llm_calls.append(_wrap_up_debug(summary))
                 tracer.emit(AgentRetry, step, reason=RetryReason.EMPTY_REPLY, attempt=1)
-                messages[-1] = {
+                request[-1] = {
                     "role": "user",
-                    "content": f"{messages[-1]['content']}\n{CLOSING_EMPTY_NOTE}",
+                    "content": f"{request[-1]['content']}\n{CLOSING_EMPTY_NOTE}",
                 }
+            if unfinished and (not summary.text.strip() or looks_like_tool_call(summary.text)):
+                summary.text = unfinished  # part of an answer is better than none
             withheld_equation = False
             if time_limit_close and summary.text:
                 closing_segments = split_segments(
@@ -3110,7 +3203,9 @@ async def _run_turn(
                     else:
                         yield gev
                 summary.text = guarded
-            debug.llm_calls.append(_wrap_up_debug(summary))
+            debug.llm_calls.append(
+                _wrap_up_debug(summary, "full_ending" if full_ending else "wrap_up")
+            )
             tracer.emit(
                 LLMResponse,
                 step,

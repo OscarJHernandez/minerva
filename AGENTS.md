@@ -409,6 +409,13 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `MINERVA_AGENT_SETUP_CHECK`, `MINERVA_AGENT_ANSWER_CONDITIONALLY` and `MINERVA_AGENT_KEEP_REASONING` (the end of a call's reasoning stays
   in this turn's requests as `thinking`, `loop._carried`; never shown, stored as reply, replayed later or sent to OpenRouter). What was measured, with
   which settings: `docs/agent-reliability.md`, "Answer twice".
+- Full ending (`AgentLimits.full_ending`, `MINERVA_AGENT_FULL_ENDING`, default off until measured; thinking turns on the
+  operator's Ollama host only): a turn that ends without an answer (time, steps, repeated calls) gets its closing call with
+  thinking on, up to 180 s of reasoning and 270 s in all beside the turn's own time, with every tool result and as much of the
+  turn's reasoning as the window holds (`FULL_ENDING_NOTICE`: general instructions, no rule about one kind of question). Cut,
+  empty or failed, it falls back to the short closing call, which gets that reasoning too. Claim check, marks and the server's
+  summary stay as they are; a held draft is still shown without any closing call. `TurnInfo.on_full_ending` hands an evaluation the short
+  call's request from the same state. `docs/agent-reliability.md`, "An ending with time to think".
 - Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and

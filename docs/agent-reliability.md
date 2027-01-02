@@ -479,6 +479,20 @@ The time limit is unchanged. Three more causes from the same reading were remove
 - When the previous question and answer do not fit beside large tool descriptions, their words are kept and only the calls
   between them are left out. A follow-up was answered as if it were a new question.
 
+## An ending with time to think
+
+Off by default, under test. Switch it on with `MINERVA_AGENT_FULL_ENDING=true`; it applies to turns with thinking on the
+operator's own model host. A turn that runs out of time or steps without an answer used to end in one short call without
+reasoning. In a blind reading of 32 replies, of the five such endings one was right, and in most of the weak replies the right answer
+already stood somewhere in the turn's work. The full ending reads that work again: all tool results and the reasoning of
+every call, as much as the window holds. It may reason for 180 s and takes at most 270 s, beside the turn's own time. If it
+is cut or writes nothing, the short call answers as before.
+
+On the saved work of those 32 turns (script outside Minerva, two seeds, blind grades, right 1 and partly right 0.5) such a
+step gave 22 and 24.5 points against 20.5; 1.75 of the average gain of 2.75 came from the five turns without an answer.
+That step was also used where a draft existed, so it says little about this switch alone: the measurement on unread
+conversations is still to come.
+
 ## Answer twice and keep the better reply
 
 Off by default. Switch it on with `MINERVA_AGENT_ANSWER_TWICE=true` (chart: `api.llm.agentEnv`). It applies only to turns with

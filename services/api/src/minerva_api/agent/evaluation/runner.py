@@ -56,6 +56,7 @@ async def observe(
     on_visible_event: Callable[[str, Mapping[str, Any]], None] | None = None,
     semantic_tools: bool = False,
     hybrid: HybridPlan | None = None,
+    on_full_ending: Callable[[list[dict[str, Any]]], None] | None = None,
 ) -> Observation:
     """Drive one turn and record what happened. Never raises: a crashed turn is an observation too.
 
@@ -100,7 +101,7 @@ async def observe(
             ctx,
             limits,
             params=params,
-            info=TurnInfo(routing=routing),
+            info=TurnInfo(routing=routing, on_full_ending=on_full_ending),
             **turn.agent_kwargs(),
         ):
             kind, data = event["event"], event["data"]
